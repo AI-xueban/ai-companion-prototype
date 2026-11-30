@@ -155,6 +155,8 @@ Page({
     publishedTitle: '', publishedTargetCount: 0, publishedClasses: '', publishedDeadline: '', publishedSubmitDeadline: '', publishedItemCount: 0,
     publishing: false,
     previewOpen: false,
+    previewExpanded: false,
+    previewRequirementsOpen: true,
     previewClasses: '', previewStudents: '', previewItems: [] as Array<{ id: string; title: string; instruction: string; type: string }>,
   },
   draftRecipients(draft:ReturnType<typeof emptyDraft>){return DEMO_STUDENTS.filter(s=>draft.classIds.includes(s.classId)&&(draft.recipientModes[s.classId]!=='selected'||draft.targetStudentIds.includes(s.id)));},
@@ -792,10 +794,16 @@ Page({
   changeItemTitle(event: WechatMiniprogram.CustomEvent<{ value: string }>) { const index = Number(event.currentTarget.dataset.index); const items = this.data.draft.items.map((item, offset) => offset === index ? { ...item, title: event.detail.value } : item); this.setData({ draft: { ...this.data.draft, items }, demoPasteActive: false }); this.refreshDraft(); },
   changeItemInstruction(event: WechatMiniprogram.CustomEvent<{ value: string }>) { const index = Number(event.currentTarget.dataset.index); const items = this.data.draft.items.map((item, offset) => offset === index ? { ...item, instruction: event.detail.value } : item); this.setData({ draft: { ...this.data.draft, items }, demoPasteActive: false }); this.refreshDraft(); },
   changeItemType(event: WechatMiniprogram.CustomEvent<{ value: string }>) { const index = Number(event.currentTarget.dataset.index); const type = TYPES[Number(event.detail.value)]; if (!type) return; const items = this.data.draft.items.map((item, offset) => offset === index ? { ...item, submitType: type } : item); this.setData({ draft: { ...this.data.draft, items }, demoPasteActive: false }); this.refreshDraft(); },
-  previewPublish() { return this.nextCompose(); },
-  closePreview(){this.setData({previewOpen:false});},
+  previewPublish() {
+    if(this.data.mode!=='compose'||this.data.readOnly||this.data.publishing)return;
+    if(!this.nextCompose())return;
+    this.setData({previewOpen:true,previewExpanded:false,previewRequirementsOpen:true});
+  },
+  togglePreview(){this.setData({previewExpanded:!this.data.previewExpanded});},
+  togglePreviewRequirements(){this.setData({previewRequirementsOpen:!this.data.previewRequirementsOpen});},
+  closePreview(){this.setData({previewOpen:false,previewExpanded:false});},
   confirmPublish(){
-    if(this.data.readOnly||this.data.publishing||this.data.mode!=='compose'||this.data.recipientPickerOpen)return;
+    if(this.data.readOnly||this.data.publishing||this.data.previewOpen||this.data.mode!=='compose'||this.data.recipientPickerOpen)return;
     const session=getSession(),profile=session?.profile;if(!profile||!session?.expiresAt||session.expiresAt<=Date.now())return;
     const draft=this.data.draft,allowed=subjectClassIds(profile,this.data.scope,draft.subject),error=homeworkPublishError(draft);
     if(this.data.rosterSignature&&this.currentRosterSignature()!==this.data.rosterSignature){this.refreshDraft();return this.composeValidationError('接收名单或任教权限已变化，请核对当前班级和学生后再发布。','recipients');}
