@@ -1,7 +1,6 @@
 import type { UniversalQuizQuestion } from '../components/Quiz/UniversalQuizView';
 import { getPointDifficulty, type PointKnowledgeDetails } from '../components/PersonalizedLearning/pointKnowledgeDetails';
 import { knowledgePracticeLevels, type KnowledgePracticeDifficulty } from './knowledgePracticeConfig';
-import pointLinePlaneSolidCover from '../assets/knowledge-video-point-line-plane-solid-demo.jpg';
 
 type Item = [string, string[], number, string];
 type Resource = { steps: string[]; questions: Item[] };
@@ -121,7 +120,7 @@ export function getBookChapterVideoResource(subject: string, chapterName: string
   };
 }
 
-export type KnowledgeVideo = { id: string; title: string; coverUrl?: string; durationSec: number; steps: string[]; simulated: boolean };
+export type KnowledgeVideo = { id: string; title: string; durationSec: number; steps: string[]; simulated: boolean };
 
 /** One sample per in-section point; never borrow unrelated questions to fill a paper. */
 export function getBookSectionPretest(subject: string, points: { id: string; name: string }[], health: Record<string, { status: string }>, details: Record<string, PointKnowledgeDetails>) {
@@ -138,18 +137,16 @@ export function getBookSectionPretest(subject: string, points: { id: string; nam
   return { entries, questions: entries.map(entry => entry.question), simulated: entries.some(entry => entry.simulated), missingDifficultyPoints };
 }
 
-function makePrototypeVideos(scope: string, title: string, steps: string[], coverUrl?: string): KnowledgeVideo[] {
+function makePrototypeVideos(scope: string, title: string, steps: string[]): KnowledgeVideo[] {
   return Array.from({ length: 9 }, (_, index) => ({
     // Preserve existing IDs and order so flattening the list keeps saved viewing records.
-    id: `${scope}:topic-${Math.floor(index / 3)}:video-${index % 3}`, title: index === 0 ? title : `例题${index}`, coverUrl,
+    id: `${scope}:topic-${Math.floor(index / 3)}:video-${index % 3}`, title: index === 0 ? title : `例题${index}`,
     durationSec: 20 + (index % 3) * 5, steps, simulated: true,
   }));
 }
 
 export function getBookPointVideos(subject: string, point: { id: string; name: string }): KnowledgeVideo[] {
-  return makePrototypeVideos(`point-video:${subject}:${point.id}`, point.name,
-    getBookPointResource(subject, point).steps,
-    subject === '数学' && point.name === '点、线、面、体' ? pointLinePlaneSolidCover : undefined);
+  return makePrototypeVideos(`point-video:${subject}:${point.id}`, point.name, getBookPointResource(subject, point).steps);
 }
 
 /** Temporary source record; use each source title verbatim, without sync video categories. */
