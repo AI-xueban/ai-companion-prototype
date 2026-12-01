@@ -273,7 +273,7 @@ export function LearningPathStepList({
 
         return (
           <React.Fragment key={step.key}>
-            {knowledgeTitle ? (index === 0 || step.topicTitle !== steps[index - 1].topicTitle) && <p className={`${index > 0 ? 'mt-4' : ''} mb-2 text-[13px] font-semibold text-slate-700`}>{step.topicTitle || knowledgeTitle}</p> : showPhase && (
+            {knowledgeTitle ? step.topicTitle && (index === 0 || step.topicTitle !== steps[index - 1].topicTitle) && <p className={`${index > 0 ? 'mt-4' : ''} mb-2 text-[13px] font-semibold text-slate-700`}>{step.topicTitle}</p> : showPhase && (
               <div className={`flex items-center gap-2 ${index > 0 ? 'mt-3' : ''} mb-2`}>
                 <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-600">
                   {phaseMeta.label}

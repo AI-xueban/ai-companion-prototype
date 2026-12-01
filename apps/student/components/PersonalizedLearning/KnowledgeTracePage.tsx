@@ -1,95 +1,114 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ChevronDown, ChevronUp } from 'lucide-react';
+import React, { useEffect, useId, useMemo, useRef } from 'react';
+import { ArrowLeft } from 'lucide-react';
 import type { Point } from './bookLearningGraph';
-import { getPointTrace, type TracePoint } from './pointTrace';
-import { pointColors } from './PointLearningCard';
+import { buildStageTrace, flattenStageTrace, type StageTraceIndex, type StageTraceNode } from './stagePointTrace';
+import { PointLearningCard, pointColors } from './PointLearningCard';
+import type { PointKnowledgeDetails } from './pointKnowledgeDetails';
+import { pointStatusLabels } from '../../services/bookKnowledgeProgress';
 import { getPrototypePointHealth } from './prototypePointHealth';
 import { selectPointMistakes } from '../../services/knowledgePointMistakes';
 import type { MistakeItem } from '../../types';
 import './knowledgeTracePage.css';
 
 type Props = {
-  origin: Point; selected: Point; onSelect: (point: Point) => void; subject: string;
-  index: Record<string, TracePoint>; bookLabel: string;
+  origin: Point; selected: Point | null; onSelect: (point: Point | null) => void; subject: string;
+  index: StageTraceIndex;
   context: string; commonTypes: Record<string, string[]>; mistakes: MistakeItem[];
+  pointDetails?: Record<string, PointKnowledgeDetails>;
   healthOverrides?: Record<string, ReturnType<typeof getPrototypePointHealth>>;
   onBack: () => void; onLearn: (point: Point) => void; onCorrect: (point: Point) => void;
 };
+const ROW_HEIGHT = 132;
+const TOP = 14;
+type DisplayNode = { point: Point; trace?: StageTraceNode; children: DisplayNode[] };
+
+function layoutTrace(origin: Point, route: StageTraceNode[]) {
+  const childTree = (node: StageTraceNode): DisplayNode => ({ point: node.point, trace: node, children: node.children.map(childTree) });
+  const previousTree = (index: number): DisplayNode[] => {
+    const node = route[index];
+    return node ? [{ point: node.point, trace: node, children: [...previousTree(index + 1), ...node.children.map(childTree)] }] : [];
+  };
+  const root: DisplayNode = { point: origin, children: route[0]?.relation === 'previous' ? previousTree(0) : route.map(childTree) };
+  const widths = new Map<DisplayNode, number>();
+  const measure = (node: DisplayNode): number => {
+    const width = Math.max(1, node.children.reduce((sum, child) => sum + measure(child), 0));
+    widths.set(node, width);
+    return width;
+  };
+  const columns = measure(root);
+  const nodes: { node: DisplayNode; x: number; y: number; width: number }[] = [];
+  const edges: { id: string; x1: number; y1: number; x2: number; y2: number; previous: boolean }[] = [];
+  const place = (node: DisplayNode, left: number, depth: number, source?: (typeof nodes)[number]) => {
+    const width = widths.get(node)!;
+    const placed = { node, x: (left + width / 2) / columns * 100, y: TOP + depth * ROW_HEIGHT, width: width / columns * 100 };
+    nodes.push(placed);
+    if (source) {
+      const hasCaption = !source.node.trace || (source.node.trace.relation === 'child' && source.node.point.name === origin.name);
+      edges.push({ id: node.point.id, x1: source.x, y1: source.y + (hasCaption ? 105 : 86), x2: placed.x, y2: placed.y - 5, previous: node.trace?.relation === 'previous' });
+    }
+    let offset = left;
+    for (const child of node.children) { place(child, offset, depth + 1, placed); offset += widths.get(child)!; }
+  };
+  place(root, 0, 0);
+  return { nodes, edges, columns, height: Math.max(...nodes.map(node => node.y)) + 102 };
+}
 
 export function KnowledgeTracePage(props: Props) {
-  const chain = useMemo(() => getPointTrace(props.index, props.origin), [props.index, props.origin.id]);
-  const selectedNode = useRef<HTMLLIElement>(null);
-  const routeScroll = useRef<HTMLDivElement>(null);
-  const lastVisibleNode = useRef<HTMLLIElement>(null);
-  const revealNext = useRef(false);
-  const [visibleCount, setVisibleCount] = useState(2);
-  const [detailsOpen, setDetailsOpen] = useState(true);
-  const selected = chain.slice(1, visibleCount).find(node => node.id === props.selected.id);
+  const healthFor = (id: string) => props.healthOverrides?.[id] ?? getPrototypePointHealth(props.context, id);
+  const route = useMemo(() => buildStageTrace(props.index, props.origin.id, id =>
+    (props.healthOverrides?.[id] ?? getPrototypePointHealth(props.context, id)).status),
+  [props.index, props.origin.id, props.context, props.healthOverrides]);
+  const selectionId = props.selected?.id;
+  const selected = flattenStageTrace(route).find(node => node.point.id === selectionId) ?? route[0];
   useEffect(() => {
-    setDetailsOpen(true);
-  }, [props.selected.id]);
+    if (selectionId !== selected?.point.id) props.onSelect(selected?.point ?? null);
+  }, [selectionId, selected, props.onSelect]);
+  const origin = props.index[props.origin.id] ?? props.origin;
+  const layout = layoutTrace(origin, route);
+  const markerId = useId().replace(/[^\w-]/g, '');
+  const selectedButton = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    const nextSelected = chain.slice(1).find(node => node.id === props.selected.id) ?? chain[1];
-    setVisibleCount(Math.max(2, chain.findIndex(node => node.id === nextSelected?.id) + 1));
-    if (nextSelected && nextSelected.id !== props.selected.id) props.onSelect(nextSelected);
-  }, [chain]);
-  useEffect(() => {
-    if (revealNext.current) return;
-    selectedNode.current?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
-  }, [chain, props.selected.id, detailsOpen]);
-  useEffect(() => {
-    if (!revealNext.current) return;
-    revealNext.current = false;
-    const viewport = routeScroll.current;
-    const node = lastVisibleNode.current;
-    if (!viewport || !node) return;
-    const distance = node.getBoundingClientRect().bottom - viewport.getBoundingClientRect().bottom + 14;
-    if (distance > 0) viewport.scrollBy({ top: distance, behavior: 'smooth' });
-  }, [visibleCount]);
-  const healthForPoint = (id: string) => props.healthOverrides?.[id] ?? getPrototypePointHealth(props.context, id);
-  const health = healthForPoint(selected?.id ?? props.origin.id);
-  const pending = selected ? selectPointMistakes(props.mistakes, props.subject, selected.name) : [];
-  const toggleNext = (index: number) => {
-    if (index + 1 < visibleCount) {
-      revealNext.current = false;
-      setVisibleCount(index + 1);
-      if (chain.findIndex(node => node.id === props.selected.id) > index) props.onSelect(chain[Math.max(1, index)]);
-    } else {
-      revealNext.current = true;
-      setVisibleCount(index + 2);
-      setDetailsOpen(true);
-      props.onSelect(chain[index + 1]);
-    }
-  };
-  return <div className="bkl-trace-page">
-    <header className="bkl-trace-header"><button onClick={props.onBack} aria-label="返回知识图谱"><ArrowLeft size={20} /></button><h1>知识点溯源</h1><small>本册 {Math.max(0, chain.length - 1)} 个前序知识点</small></header>
-      <main className="bkl-trace-route" aria-label="溯源知识路径">
-        <div ref={routeScroll} className="bkl-trace-route-scroll">
-          {!chain.length ? <p className="bkl-trace-empty">本教材暂无该知识点的溯源数据</p> : <>
-            <ol>{chain.slice(0, visibleCount).map((node, i) => {
-              const status = healthForPoint(node.id).status;
-              const isSelected = selected?.id === node.id;
-              const isOrigin = node.id === props.origin.id;
-              const isExpanded = i + 1 < visibleCount;
-              const hasNext = i < chain.length - 1;
-              const isDetailOpen = isSelected && detailsOpen;
-              return <li key={node.id} className={`${hasNext ? 'has-next' : ''} ${isExpanded ? 'is-path-open' : ''} ${isOrigin ? 'is-origin' : ''}`} ref={element => { if (isSelected) selectedNode.current = element; if (i === Math.min(visibleCount, chain.length) - 1) lastVisibleNode.current = element; }}>
-                <i className="bkl-trace-dot" style={{ background: isOrigin ? '#b9bbc5' : pointColors[status] }} aria-hidden="true" />
-                <article className={`bkl-trace-point ${isSelected ? 'is-selected' : ''} ${isOrigin ? 'is-origin' : ''}`}>
-                <button className="bkl-trace-step" aria-label={`${node.name}${isOrigin ? '，当前学习' : ''}`} aria-pressed={isSelected} aria-expanded={isOrigin ? undefined : isDetailOpen} disabled={isOrigin} onClick={isOrigin ? undefined : () => { if (isSelected) setDetailsOpen(open => !open); else { setDetailsOpen(true); props.onSelect(node); } }}>
-                <strong title={node.name}>{node.name}</strong>
-                {isOrigin ? <span className="bkl-trace-origin">当前学习</span> : isDetailOpen ? <ChevronUp size={17} /> : <ChevronDown size={17} />}
-                </button>
-                {isDetailOpen && selected && <div className="bkl-trace-details" aria-label={`${node.name}学习详情`}>
-                  <div className="bkl-trace-academic"><strong>{props.bookLabel}</strong></div>
-                  <div className="bkl-trace-detail-bottom"><div className="bkl-trace-summary"><div><span>健康分 <b style={{ color: pointColors[health.status] }}>{health.score == null ? '—' : Math.round(health.score * 10) / 10}</b></span>{!!props.commonTypes[selected.id]?.length && <span>常考：{props.commonTypes[selected.id].join('、')}</span>}</div><p>待攻克 {health.weak}　待复习 {health.reviewing}　已掌握 {health.mastered}</p></div><div className="bkl-trace-actions">{!!pending.length && <button onClick={() => props.onCorrect(selected)}>订正错题（{pending.length}）</button>}<button className="bkl-trace-learn" onClick={() => props.onLearn(selected)}>去学习 →</button></div></div>
-                </div>}
-                </article>
-                {hasNext && <button className="bkl-trace-toggle" aria-expanded={isExpanded} aria-label={`${isExpanded ? '收起' : '展开'}${node.name}的前序知识点`} onClick={() => toggleNext(i)}>{isExpanded ? <ChevronUp size={15} /> : <ChevronDown size={15} />}</button>}
-              </li>;
-            })}</ol>
-          </>}
+    if (!selectionId) return;
+    selectedButton.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [selectionId]);
+  const health = selected ? healthFor(selected.point.id) : undefined;
+  const pending = selected ? selectPointMistakes(props.mistakes, props.subject, selected.point.name) : [];
+  return <section className="bkl-trace-page" aria-label="查漏补缺">
+    <header className="bkl-trace-header"><button onClick={props.onBack} aria-label="返回知识图谱"><ArrowLeft size={20} /></button><h1>查漏补缺</h1></header>
+    <main className="trace-workspace">
+      {selected && health && <aside className="trace-detail-pane" aria-label="已选溯源知识点">
+        <PointLearningCard point={selected.point} health={health} commonTypes={props.commonTypes[selected.point.id]}
+          details={props.pointDetails?.[selected.point.id]} onLearn={() => props.onLearn(selected.point)}
+          correction={pending.length ? { count: pending.length, onClick: () => props.onCorrect(selected.point) } : undefined} />
+      </aside>}
+      <div className="trace-path-scroll" role="region" aria-label="知识点溯源图谱">
+        <div className="trace-graph" style={{ minWidth: layout.columns * 88, height: layout.height }}>
+          <svg className="trace-edges" aria-hidden="true" focusable="false">
+            <defs><marker id={markerId} viewBox="0 0 8 8" markerWidth="8" markerHeight="8" refX="8" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L8 4 L0 8 Z" /></marker></defs>
+            {layout.edges.map(edge => <line key={edge.id} className={edge.previous ? 'is-previous' : undefined} x1={edge.x1 + '%'} y1={edge.y1} x2={edge.x2 + '%'} y2={edge.y2} markerEnd={'url(#' + markerId + ')'} />)}
+          </svg>
+          {layout.nodes.map(({ node, x, y, width }) => {
+            const active = node.point.id === selected?.point.id;
+            const status = healthFor(node.point.id).status;
+            const statusLabel = pointStatusLabels[status];
+            const sameNameChild = node.trace?.relation === 'child' && node.point.name === origin.name;
+            const style = { left: x + '%', top: y, width: 'min(' + width + '%, 160px)' };
+            const content = <>
+              <span className="trace-gem-shell" aria-hidden="true"><i className="trace-gem" style={{ background: pointColors[status] }} /></span>
+              <strong>{node.point.name}</strong>
+              {!node.trace && <small>当前学习 · {statusLabel}</small>}
+              {sameNameChild && <small>下级知识点</small>}
+            </>;
+            return node.trace ? <button key={node.point.id} data-point-id={node.point.id}
+              className={'trace-node' + (active ? ' is-selected' : '') + (node.trace.boundary ? ' is-boundary' : '')}
+              style={style} ref={active ? selectedButton : undefined} aria-pressed={active}
+              aria-label={node.point.name + (sameNameChild ? '，下级知识点' : '') + '，' + statusLabel}
+              onClick={() => props.onSelect(node.point)}>{content}</button>
+              : <div key={node.point.id} className="trace-node trace-origin" style={style}>{content}</div>;
+          })}
         </div>
-      </main>
-  </div>;
+        {!route.length && <div className="trace-empty">当前没有可继续溯源的知识点</div>}
+      </div>
+    </main>
+  </section>;
 }

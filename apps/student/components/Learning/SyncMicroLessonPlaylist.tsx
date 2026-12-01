@@ -264,7 +264,7 @@ const SyncMicroLessonPlaylist: React.FC<SyncMicroLessonPlaylistProps> = ({
                   <ListMusic size={14} />
                   <span className="text-xs font-black">播放列表</span>
                 </div>
-                {scopeLabel ? (
+                {scopeLabel && !knowledgeTitle ? (
                   <p className="text-sm font-black text-slate-900 mt-1 truncate">{scopeLabel}</p>
                 ) : null}
               </div>

@@ -1,7 +1,7 @@
 export const knowledgePracticeCounts = {
-  基础: [2, 3, 1, 0, 0],
-  进阶: [0, 1, 4, 1, 0],
-  拓展: [0, 0, 1, 3, 2],
+  基础: [1, 2, 0, 0, 0],
+  进阶: [0, 1, 2, 0, 0],
+  拓展: [0, 0, 0, 2, 1],
 } as const;
 
 export type KnowledgePracticeDifficulty = keyof typeof knowledgePracticeCounts;

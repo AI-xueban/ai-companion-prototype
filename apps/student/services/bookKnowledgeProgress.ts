@@ -1,7 +1,8 @@
+import type { KnowledgePracticeDifficulty } from '../data/knowledgePracticeConfig';
 const KEY = 'ai_friend_book_knowledge_progress_v1';
 export type PointStatus = 'unknown' | 'exploring' | 'weak' | 'reviewing' | 'mastered';
 export type QuestionHealthState = 'mastered' | 'reviewing' | 'weak';
-export type BookPointProgress = { watched?: boolean; practiced?: boolean; pretestCompleted?: boolean; prototypeRevision?: number; correctCount?: number; totalCount?: number; questionStates?: Record<string, QuestionHealthState>; lastHealthSessionId?: string };
+export type BookPointProgress = { watched?: boolean; practiced?: boolean; pretestCompleted?: boolean; prototypeRevision?: number; correctCount?: number; totalCount?: number; questionStates?: Record<string, QuestionHealthState>; lastHealthSessionId?: string; stagePracticeRecommendation?: { difficulty: KnowledgePracticeDifficulty; completedDifficulty: KnowledgePracticeDifficulty; beforeStatus: PointStatus; afterStatus: PointStatus; sessionId: string } };
 export const pointStatusLabels: Record<PointStatus, string> = { unknown: '未知', exploring: '探索中', weak: '待攻克', reviewing: '待复习', mastered: '已掌握' };
 /** PRD: aggregate current question states, never substitute session accuracy or completion. */
 export function getPointHealth(progress: BookPointProgress) {
@@ -66,4 +67,24 @@ export function applyPointPractice(
   }
   return { ...previous, practiced: true, correctCount: result.correctCount, totalCount: result.totalCount,
     questionStates, lastHealthSessionId: result.sessionId };
+}
+
+const stageDifficulties = ['基础', '进阶', '拓展'] as const;
+const stageStatusRank: Record<PointStatus, number> = { unknown: 0, exploring: 0, weak: 0, reviewing: 1, mastered: 2 };
+export function getRecommendedStagePractice(progress: BookPointProgress): KnowledgePracticeDifficulty {
+  return progress.stagePracticeRecommendation?.difficulty ?? '基础';
+}
+export function nextStagePractice(difficulty: KnowledgePracticeDifficulty, before: PointStatus, after: PointStatus): KnowledgePracticeDifficulty {
+  const change = Math.sign(stageStatusRank[after] - stageStatusRank[before]);
+  return stageDifficulties[Math.max(0, Math.min(2, stageDifficulties.indexOf(difficulty) + change))];
+}
+/** Only a completed, valid stage practice updates its own point's recommendation. */
+export function applyStagePractice(previous: BookPointProgress, result: Parameters<typeof applyPointPractice>[1], difficulty: KnowledgePracticeDifficulty, beforeStatus: PointStatus, simulated = false): BookPointProgress {
+  const next = applyPointPractice(previous, result, simulated);
+  if (next === previous) return previous;
+  const afterStatus = getPointHealth(next).status;
+  return { ...next, stagePracticeRecommendation: {
+    difficulty: nextStagePractice(difficulty, beforeStatus, afterStatus), completedDifficulty: difficulty,
+    beforeStatus, afterStatus, sessionId: result.sessionId,
+  } };
 }

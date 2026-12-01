@@ -5,28 +5,80 @@ import assert from 'node:assert/strict';
 import {fileURLToPath} from 'node:url';
 import ts from 'typescript';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
-function load(file,deps={}){
+function load(file,deps={},globals={}){
  const output=ts.transpileModule(fs.readFileSync(path.join(root,file),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
- const exports={};vm.runInNewContext(output,{exports,require:name=>{if(!(name in deps))throw Error(name);return deps[name];}});return exports;
+ const exports={};vm.runInNewContext(output,{exports,...globals,require:name=>{if(!(name in deps))throw Error(name);return deps[name];}});return exports;
 }
 const config=load('data/knowledgePracticeConfig.ts');
 const details=load('components/PersonalizedLearning/pointKnowledgeDetails.ts');
-const resources=load('data/bookKnowledgeResources.ts',{'./knowledgePracticeConfig':config,'../components/PersonalizedLearning/pointKnowledgeDetails':details});
-const allocations={基础:[2,3,1,0,0],进阶:[0,1,4,1,0],拓展:[0,0,1,3,2]};
+const resources=load('data/bookKnowledgeResources.ts',{'./knowledgePracticeConfig':config,'../components/PersonalizedLearning/pointKnowledgeDetails':details,'../assets/knowledge-video-point-line-plane-solid-demo.jpg':{default:'demo-cover.jpg'}});
+const allocations={基础:[1,2,0,0,0],进阶:[0,1,2,0,0],拓展:[0,0,0,2,1]};
 for(const [difficulty,allocation] of Object.entries(allocations))for(const name of ['数轴','未接入知识点']){
  const paper=resources.getBookPointPractice('数学',{id:name,name},difficulty);
- assert.equal(paper.questions.length,6);
+ assert.equal(paper.questions.length,3);
  assert.deepEqual(Array.from({length:5},(_,index)=>paper.questions.filter(q=>q.difficulty===index+1).length),allocation);
- assert.equal(new Set(paper.questions.map(q=>q.id)).size,6);
- assert.equal(new Set(paper.questions.map(q=>q.content.stem)).size,6);
+ assert.equal(new Set(paper.questions.map(q=>q.id)).size,3);
+ assert.equal(new Set(paper.questions.map(q=>q.content.stem)).size,3);
  assert.equal(paper.simulated,true);
  for(const question of paper.questions.filter(q=>q.id.startsWith('book-practice-preview-')))assert.ok(question.content.stem.includes('流程模拟题'));
 }
+const savedPoints=new Map();
+const pointProgress=load('services/bookKnowledgeProgress.ts',{}, {localStorage:{getItem:key=>savedPoints.get(key)??null,setItem:(key,value)=>savedPoints.set(key,value)}});
+const stages=['基础','进阶','拓展'];
+const ranks={unknown:0,exploring:0,weak:0,reviewing:1,mastered:2};
+assert.equal(pointProgress.getRecommendedStagePractice({}),'基础');
+for(const stage of stages)for(const before of Object.keys(ranks))for(const after of Object.keys(ranks)){
+ const expected=stages[Math.max(0,Math.min(2,stages.indexOf(stage)+Math.sign(ranks[after]-ranks[before])))];
+ assert.equal(pointProgress.nextStagePractice(stage,before,after),expected,`${stage}: ${before} → ${after}`);
+}
+const result={sessionId:'stage-result',correctCount:3,totalCount:3,questions:[{questionId:'a',isCorrect:true},{questionId:'b',isCorrect:true},{questionId:'c',isCorrect:true}]};
+const practiced=pointProgress.applyStagePractice({},result,'基础','unknown');
+assert.equal(practiced.stagePracticeRecommendation.afterStatus,'reviewing');
+assert.equal(pointProgress.getRecommendedStagePractice(practiced),'进阶','rise from unknown advances only one stage');
+assert.equal(pointProgress.applyStagePractice(practiced,result,'基础','unknown'),practiced,'same result must not shift the recommendation twice');
+const improved=pointProgress.applyStagePractice(practiced,{...result,sessionId:'second'},'进阶','reviewing');
+assert.equal(pointProgress.getRecommendedStagePractice(improved),'拓展');
+const dropped=pointProgress.applyStagePractice(improved,{...result,sessionId:'third',correctCount:0,questions:result.questions.map(q=>({...q,isCorrect:false}))},'拓展','mastered');
+assert.equal(pointProgress.getRecommendedStagePractice(dropped),'进阶','even a two-rank decline moves only one practice stage');
+const simulated=pointProgress.applyStagePractice({},result,'进阶','weak',true);
+assert.equal(pointProgress.getRecommendedStagePractice(simulated),'进阶','same rank follows the completed stage, including a manually selected stage');
+pointProgress.writeBookPointProgress('bookA','point1',practiced);
+assert.equal(pointProgress.getRecommendedStagePractice(pointProgress.readBookPointProgress('bookA','point1')),'进阶','saved recommendation survives returning to the point');
+assert.equal(pointProgress.getRecommendedStagePractice(pointProgress.readBookPointProgress('bookB','point1')),'基础','recommendations cannot leak between books');
+assert.equal(pointProgress.getRecommendedStagePractice(pointProgress.readBookPointProgress('bookA','point2')),'基础','recommendations cannot leak between points');
+const prototypeHealth=load('components/PersonalizedLearning/prototypePointHealth.ts',{'../../services/bookKnowledgeProgress':pointProgress});
+assert.equal(prototypeHealth.getPrototypePointHealth('bookA','point1').status,'reviewing','completed practice health replaces the initial display-only seed');
 const graph=load('components/PersonalizedLearning/bookLearningGraph.ts');
+const savedVideos=new Map();
+const syncProgress=load('services/syncMicroLessonProgress.ts',{}, {localStorage:{getItem:key=>savedVideos.get(key)??null}});
+const videoProgress=load('components/PersonalizedLearning/knowledgeVideoProgress.ts',{
+ '../../services/syncMicroLessonProgress':syncProgress,
+ '../../services/bookKnowledgeProgress':{readBookPointProgress:()=>({})},
+});
+const videos=[{id:'v1',durationSec:100},{id:'v2',durationSec:100},{id:'v3',durationSec:100}];
+const saveWatch=(context,index,sec,updatedAt)=>{
+ const id=syncProgress.makeSectionVideoProgressId(videoProgress.knowledgeVideoItemId(context,videos[index].id),index);
+ savedVideos.set('sync-lesson-progress-'+id,JSON.stringify({currentSec:sec,maxPlayedSec:sec,effectiveSec:sec,durationSec:100,updatedAt}));
+};
+assert.equal(videoProgress.getKnowledgeVideoEntry('book1','point1',videos).video.id,'v1');
+assert.equal(videoProgress.getKnowledgeVideoEntry('book1','point1',videos).hasHistory,false);
+saveWatch('book1',0,30,10);saveWatch('book1',2,50,20);
+let entry=videoProgress.getKnowledgeVideoEntry('book1','point1',videos);
+assert.equal(entry.video.id,'v3','latest watched video, not first unfinished video');
+assert.equal(entry.watch.ratio,50);
+saveWatch('book1',1,100,30);
+entry=videoProgress.getKnowledgeVideoEntry('book1','point1',videos);
+assert.equal(entry.video.id,'v2','a finished last-viewed video remains the resume target');
+assert.equal(entry.watchedCount,1);
+assert.equal(videoProgress.getKnowledgeVideoEntry('book2','point1',videos).hasHistory,false,'book progress remains isolated');
+assert.equal(videoProgress.getKnowledgeVideoEntry('book1','point1',[]).video,undefined);
 const leaf=(id)=>({point:{id,name:'一个需要两行显示的较长知识点名称'},children:[]});
 const branch={point:{id:'branch',name:'章节知识点'},children:[leaf('c1'),{point:{id:'deep',name:'多层知识点'},children:[leaf('d1'),leaf('d2')]},leaf('c3'),leaf('c4')]};
 for(const roots of [Array.from({length:9},(_,i)=>leaf('p'+i)),[branch,...Array.from({length:5},(_,i)=>leaf('root'+i))]]){
  const layout=graph.layoutBookGraph([{catalog:{},points:[],roots}]);
+ const rootNodes=layout.nodes.filter(node=>node.depth===0);
+ assert.equal(new Set(rootNodes.map(node=>node.y)).size,1,'same-level mainline must stay in one horizontal row');
+ assert.ok(rootNodes.every((node,index)=>!index||node.x>rootNodes[index-1].x),'mainline keeps textbook order from left to right');
  for(let a=0;a<layout.nodes.length;a++)for(let b=a+1;b<layout.nodes.length;b++){
   const n=layout.nodes[a],m=layout.nodes[b];
   assert.ok(Math.abs(n.x-m.x)>=150||Math.abs(n.y-m.y)>=160,'node and two-line label boxes overlap');
@@ -34,6 +86,11 @@ for(const roots of [Array.from({length:9},(_,i)=>leaf('p'+i)),[branch,...Array.f
  for(const edge of layout.edges){
   const commands=graph.knowledgeEdgePath(edge,layout.nodes,'branch',24).match(/[ML][\d.,-]+/g);
   const vertices=commands.map(command=>command.slice(1).split(',').map(Number));
+  if(edge.kind==='child'){
+   assert.equal(commands.length,2,'child connection must be one straight arrow without elbows');
+   assert.ok(vertices[0][1]>edge.from.y+98,'child arrow starts below the parent caption');
+   assert.equal(Math.sign(vertices[0][0]-edge.from.x),Math.sign(edge.to.x-edge.from.x),'child arrow leaves from its own side of the parent caption');
+  }
   for(let i=1;i<vertices.length;i++)for(const node of layout.nodes){
    const label={left:node.x-62,right:node.x+62,top:node.y+(node.depth?26:29),bottom:node.y+98};
    const [a,b]=[vertices[i-1],vertices[i]];
@@ -44,4 +101,10 @@ for(const roots of [Array.from({length:9},(_,i)=>leaf('p'+i)),[branch,...Array.f
   }
  }
 }
-console.log('PASS: all practice allocations, six distinct preview questions, explicit simulation, two-line label spacing and edge clearance.');
+const focusLayout=graph.layoutBookGraph([{catalog:{},points:[],roots:Array.from({length:9},(_,i)=>leaf('f'+i))}]);
+for(const [id,expected] of [['f0',['f0','f1','f2','f3','f4']],['f4',['f2','f3','f4','f5','f6']],['f8',['f4','f5','f6','f7','f8']]]){
+ assert.deepEqual(Array.from(graph.bookGraphFocus(focusLayout.nodes,focusLayout.edges,id),node=>node.point.id),expected,'focus includes nearest five siblings');
+}
+const childLayout=graph.layoutBookGraph([{catalog:{},points:[],roots:[branch,leaf('other')]}]);
+assert.deepEqual(Array.from(graph.bookGraphFocus(childLayout.nodes,childLayout.edges,'d2'),node=>node.point.id),['d1','d2'],'focus stays within the selected parent branch');
+console.log('PASS: three-question allocations, stage transitions and persistence, explicit simulation, two-line label spacing and edge clearance.');

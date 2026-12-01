@@ -7,7 +7,22 @@ export const knowledgeVideoItemId = (context: string, videoId: string) => `knowl
 export function getKnowledgeVideoWatch(context: string, textId: string, video: { id: string; durationSec: number }, index: number) {
   const saved = loadSyncLessonProgress(makeSectionVideoProgressId(knowledgeVideoItemId(context, video.id), index));
   if (!saved && readBookPointProgress(context, knowledgeVideoProgressId(textId, video.id)).watched) {
-    return { status: '已学完', tone: 'done' as const, ratio: 100 };
+    return { status: '已学完', tone: 'done' as const, ratio: 100, updatedAt: 0 };
   }
-  return describeWatchStatus(saved, video.durationSec);
+  return { ...describeWatchStatus(saved, video.durationSec), updatedAt: Number.isFinite(saved?.updatedAt) ? saved!.updatedAt : 0 };
+}
+
+/** The cover and playback entry must refer to the same, most recently watched video. */
+export function getKnowledgeVideoEntry<T extends { id: string; durationSec: number }>(context: string, textId: string, source: T[]) {
+  const videos = [...new Map(source.map(video => [video.id, video])).values()];
+  const watches = videos.map((video, index) => getKnowledgeVideoWatch(context, textId, video, index));
+  let index = 0;
+  let hasHistory = false;
+  watches.forEach((watch, candidate) => {
+    if (watch.ratio > 0 && (!hasHistory || watch.updatedAt > watches[index].updatedAt)) {
+      index = candidate;
+      hasHistory = true;
+    }
+  });
+  return { videos, video: videos[index], watch: watches[index], hasHistory, watchedCount: watches.filter(watch => watch.status === '已学完').length };
 }

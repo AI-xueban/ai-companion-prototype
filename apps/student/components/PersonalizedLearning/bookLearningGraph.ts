@@ -59,6 +59,18 @@ export function buildBookGraph(scope: Catalog): GraphGroup[] {
 export type PositionedKnowledgeNode = { point: Point; depth: number; x: number; y: number };
 export type KnowledgeEdge = { from: PositionedKnowledgeNode; to: PositionedKnowledgeNode; kind: 'order' | 'child' };
 
+/** Show the nearest five siblings, keeping textbook order at both ends of a row. */
+export function bookGraphFocus(nodes: PositionedKnowledgeNode[], edges: KnowledgeEdge[], selected?: string) {
+  const current = nodes.find(node => node.point.id === selected) ?? nodes[0];
+  if (!current) return [];
+  const parent = edges.find(edge => edge.kind === 'child' && edge.to.point.id === current.point.id)?.from.point.id;
+  const siblings = nodes.filter(node => node.depth === current.depth &&
+    edges.find(edge => edge.kind === 'child' && edge.to.point.id === node.point.id)?.from.point.id === parent).sort((a, b) => a.x - b.x);
+  const index = siblings.findIndex(node => node.point.id === current.point.id);
+  const start = Math.max(0, Math.min(index - 2, siblings.length - 5));
+  return siblings.slice(start, start + 5);
+}
+
 /** Reserve space for every subtree before positioning it, including third and deeper levels. */
 export function layoutBookGraph(groups: GraphGroup[]) {
   const nodes: PositionedKnowledgeNode[] = [];
@@ -67,38 +79,27 @@ export function layoutBookGraph(groups: GraphGroup[]) {
   const mainSpacing = roots.length <= 2 ? 230 : 200;
   const levelSpacing = 180;
   const span = (node: KnowledgeNode): number => Math.max(180, node.children.reduce((sum, child) => sum + span(child), 0));
-  const subtreeHeight = (node: KnowledgeNode): number => node.children.length ? levelSpacing + Math.max(...node.children.map(subtreeHeight)) : 0;
-  const columns = Math.max(1, Math.min(4, roots.length));
-  let rowTop = 45;
+  let offset = 30;
   let previous: PositionedKnowledgeNode | undefined;
-  for (let start = 0; start < roots.length; start += columns) {
-    const row = roots.slice(start, start + columns);
-    const widths = row.map(node => Math.max(mainSpacing, span(node)));
-    const rowWidth = widths.reduce((sum, width) => sum + width, 0);
-    const reversed = Math.floor(start / columns) % 2 === 1;
-    let offset = reversed ? rowWidth + 30 : 30;
-    row.forEach((root, column) => {
-      const width = widths[column];
-      const left = reversed ? offset - width : offset;
-      const place = (node: KnowledgeNode, x: number, y: number, level: number): PositionedKnowledgeNode => {
-        const positioned = { point: node.point, depth: level, x, y };
-        nodes.push(positioned);
-        let childLeft = x - span(node) / 2;
-        node.children.forEach(child => {
-          const childWidth = span(child);
-          const next = place(child, childLeft + childWidth / 2, y + levelSpacing, level + 1);
-          edges.push({ from: positioned, to: next, kind: 'child' });
-          childLeft += childWidth;
-        });
-        return positioned;
-      };
-      const positioned = place(root, left + width / 2, rowTop, 0);
-      if (previous) edges.push({ from: previous, to: positioned, kind: 'order' });
-      previous = positioned;
-      offset += reversed ? -width : width;
+  const place = (node: KnowledgeNode, x: number, y: number, level: number): PositionedKnowledgeNode => {
+    const positioned = { point: node.point, depth: level, x, y };
+    nodes.push(positioned);
+    let childLeft = x - span(node) / 2;
+    node.children.forEach(child => {
+      const childWidth = span(child);
+      const next = place(child, childLeft + childWidth / 2, y + levelSpacing, level + 1);
+      edges.push({ from: positioned, to: next, kind: 'child' });
+      childLeft += childWidth;
     });
-    rowTop += Math.max(...row.map(subtreeHeight)) + 200;
-  }
+    return positioned;
+  };
+  roots.forEach(root => {
+    const width = Math.max(mainSpacing, span(root));
+    const positioned = place(root, offset + width / 2, 45, 0);
+    if (previous) edges.push({ from: previous, to: positioned, kind: 'order' });
+    previous = positioned;
+    offset += width;
+  });
   return { nodes, edges };
 }
 
@@ -107,6 +108,14 @@ export function knowledgeEdgePath(edge: KnowledgeEdge, nodes: PositionedKnowledg
   const { from, to, kind } = edge;
   const radius = (node: PositionedKnowledgeNode, end = false) => (node.depth ? 19 : 23) + (selected === node.point.id ? 9 : 0) + (end ? 3 : 0);
   const dx = to.x - from.x, dy = to.y - from.y;
+  if (kind === 'child' && dy > 0) {
+    // Fan out from separate positions below the caption, as in the approved UI.
+    const startX = from.x + Math.max(-54, Math.min(54, dx * .35));
+    const startY = from.y + (from.depth ? 27 : 30) + 2 * fontSize * 1.4 + 10;
+    const branchX = to.x - startX, branchY = to.y - startY;
+    const distance = Math.hypot(branchX, branchY) || 1;
+    return `M${startX},${startY} L${to.x - branchX / distance * radius(to, true)},${to.y - branchY / distance * radius(to, true)}`;
+  }
   if (kind === 'order' && dy > 0 && Math.abs(dx) < 1 && !nodes.some(node => node !== from && node !== to && Math.abs(node.x - from.x) < 90 && node.y > from.y && node.y < to.y)) {
     const labelBottom = (from.depth ? 27 : 30) + 2 * fontSize * 1.4 + 10;
     return `M${from.x},${from.y + labelBottom} L${to.x},${to.y - radius(to, true)}`;

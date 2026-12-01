@@ -1,5 +1,6 @@
 
 import React, { useState, useEffect, useRef } from 'react';
+import { KnowledgeVideoFrame } from './KnowledgeVideoFrame';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronLeft, Play, Pause, ChevronRight, RotateCcw, Volume2, Settings, BookOpen, AlertTriangle, Languages, PenTool, Highlighter, ChevronDown, Check, Mic, MessageCircle, Zap, X, PanelLeft, ListMusic, SkipBack, SkipForward, ClipboardList } from 'lucide-react';
 import { Task } from '../../types';
@@ -590,11 +591,7 @@ export const VideoLesson: React.FC<VideoLessonProps> = ({ onComplete, onExit, ta
     if (knowledgePreview) {
       const steps = knowledgePreview.playlistSteps?.[activeLessonIndex] ?? knowledgePreview.steps;
       const index = Math.min(Math.max(0, steps.length - 1), Math.floor(currentTime / playbackDuration * steps.length));
-      return <div className="absolute inset-0 bg-[#171c30] flex flex-col items-center justify-center px-10 gap-6 text-white text-center">
-        <h2 className="text-2xl font-bold">{knowledgePreview.title}</h2>
-        <p className="text-xl leading-relaxed max-w-xl">{steps[index]}</p>
-        {steps.length > 0 && <span className="text-xs text-slate-400">{index + 1} / {steps.length}</span>}
-      </div>;
+      return <KnowledgeVideoFrame title={knowledgePreview.title} steps={steps} index={index} />;
     }
     if (task?.syncLesson?.coverUrl || activeSyncLesson?.cover_url) {
       return (

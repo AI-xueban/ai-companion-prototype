@@ -1,6 +1,7 @@
 import type { UniversalQuizQuestion } from '../components/Quiz/UniversalQuizView';
 import { getPointDifficulty, type PointKnowledgeDetails } from '../components/PersonalizedLearning/pointKnowledgeDetails';
 import { knowledgePracticeLevels, type KnowledgePracticeDifficulty } from './knowledgePracticeConfig';
+import pointLinePlaneSolidCover from '../assets/knowledge-video-point-line-plane-solid-demo.jpg';
 
 type Item = [string, string[], number, string];
 type Resource = { steps: string[]; questions: Item[] };
@@ -87,7 +88,7 @@ export function getBookPointPractice(subject: string, point: { id: string; name:
   const previews: Item[] = [
     [`本轮阶段练习对应哪个知识点？`, [point.name, '设备设置', '消息通知', '账户绑定'], 0, `本轮学习对象是「${point.name}」。`],
     ['练习中需要回顾知识讲解时，应查看哪个模块？', ['知识精讲', '账户设置', '消息中心', '设备管理'], 0, '知识点学练中的知识精讲用于观看对应视频。'],
-    ['一次阶段练习的题目总数是多少？', ['2道', '4道', '6道', '10道'], 2, '三类阶段练习均为6道题。'],
+    ['一次阶段练习的题目总数是多少？', ['2道', '3道', '6道', '10道'], 1, '三类阶段练习均为3道题。'],
     ['阶段练习按什么区分类型？', ['头像', '练习难度', '设备颜色', '登录方式'], 1, '专项攻克、巩固强化、挑战高阶对应不同难度配比。'],
     ['练习结果页左上角返回会进入哪里？', ['消息中心', '设备管理', '知识图谱', '账户设置'], 2, '结果页返回当前教材知识图谱。'],
     ['仅观看知识精讲视频会直接改变知识点健康分吗？', ['会自动满分', '不会', '每次加10分', '随机加分'], 1, '视频观看不直接改变练习健康分。'],
@@ -120,7 +121,7 @@ export function getBookChapterVideoResource(subject: string, chapterName: string
   };
 }
 
-export type KnowledgeVideo = { id: string; title: string; topicTitle?: string; durationSec: number; steps: string[]; simulated: boolean };
+export type KnowledgeVideo = { id: string; title: string; coverUrl?: string; durationSec: number; steps: string[]; simulated: boolean };
 
 /** One sample per in-section point; never borrow unrelated questions to fill a paper. */
 export function getBookSectionPretest(subject: string, points: { id: string; name: string }[], health: Record<string, { status: string }>, details: Record<string, PointKnowledgeDetails>) {
@@ -137,22 +138,22 @@ export function getBookSectionPretest(subject: string, points: { id: string; nam
   return { entries, questions: entries.map(entry => entry.question), simulated: entries.some(entry => entry.simulated), missingDifficultyPoints };
 }
 
-function makePrototypeVideos(scope: string, topics: string[], steps: string[]): KnowledgeVideo[] {
-  return topics.flatMap((topicTitle, group) => ['视频名称', '例题1', '例题2'].map((title, index) => ({
-    id: `${scope}:topic-${group}:video-${index}`, title, topicTitle,
-    durationSec: 20 + index * 5, steps, simulated: true,
-  })));
+function makePrototypeVideos(scope: string, title: string, steps: string[], coverUrl?: string): KnowledgeVideo[] {
+  return Array.from({ length: 9 }, (_, index) => ({
+    // Preserve existing IDs and order so flattening the list keeps saved viewing records.
+    id: `${scope}:topic-${Math.floor(index / 3)}:video-${index % 3}`, title: index === 0 ? title : `例题${index}`, coverUrl,
+    durationSec: 20 + (index % 3) * 5, steps, simulated: true,
+  }));
 }
 
 export function getBookPointVideos(subject: string, point: { id: string; name: string }): KnowledgeVideo[] {
-  return makePrototypeVideos(`point-video:${subject}:${point.id}`,
-    [`${point.name}的概念`, `${point.name}的方法应用`, `${point.name}的综合运用`],
-    getBookPointResource(subject, point).steps);
+  return makePrototypeVideos(`point-video:${subject}:${point.id}`, point.name,
+    getBookPointResource(subject, point).steps,
+    subject === '数学' && point.name === '点、线、面、体' ? pointLinePlaneSolidCover : undefined);
 }
 
 /** Temporary source record; use each source title verbatim, without sync video categories. */
 export function getBookTextVideos(subject: string, textId: string, textName: string): KnowledgeVideo[] {
-  return makePrototypeVideos(`text-video:${encodeURIComponent(subject)}:${textId}`,
-    subject === '英语' ? ['词汇与表达', '语法与句型', '阅读与交流'] : ['内容理解', '语言赏析', '表达运用'],
+  return makePrototypeVideos(`text-video:${encodeURIComponent(subject)}:${textId}`, textName,
     getBookChapterVideoResource(subject, textName).steps);
 }

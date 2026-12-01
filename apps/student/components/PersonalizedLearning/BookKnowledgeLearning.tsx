@@ -7,8 +7,8 @@ import './bookKnowledgeLearning.css';
 import { KnowledgeTracePage } from './KnowledgeTracePage';
 import { PointLearningCard } from './PointLearningCard';
 import { ChapterTrainingPanel, chapterTrainingId, pointTrainingLabels, type TextTrainingDifficulty } from './ChapterTrainingPanel';
-import { KnowledgeVideoListPage, knowledgeVideoProgressId } from './KnowledgeVideoListPage';
-import { buildBookPointIntersection, hasPointPredecessor, type PointTree } from './pointTrace';
+import type { PointTree } from './pointTrace';
+import { buildStagePointIndex, buildStageTrace } from './stagePointTrace';
 import { BookBranchGraph } from './BookBranchGraph';
 import { BookChapterPicker } from './BookChapterPicker';
 import type { PointKnowledgeDetails } from './pointKnowledgeDetails';
@@ -20,8 +20,8 @@ import { getMistakeVaultData } from '../../services/geminiService';
 import { selectPointMistakes, recordPointCorrections, registerPointMistakes } from '../../services/knowledgePointMistakes';
 import type { MistakeItem } from '../../types';
 import { getBookPointResource, getBookPointPractice, getBookPointVideos, getBookTextVideos, type KnowledgeVideo } from '../../data/bookKnowledgeResources';
-import { knowledgeVideoItemId, getKnowledgeVideoWatch } from './knowledgeVideoProgress';
-import { readBookPointProgress, writeBookPointProgress, applyPointPractice, recommendSectionPoint, prototypeChapterId, resetPrototypeChapter } from '../../services/bookKnowledgeProgress';
+import { knowledgeVideoItemId, knowledgeVideoProgressId, getKnowledgeVideoEntry } from './knowledgeVideoProgress';
+import { readBookPointProgress, writeBookPointProgress, applyPointPractice, applyStagePractice, recommendSectionPoint, prototypeChapterId, resetPrototypeChapter, type PointStatus } from '../../services/bookKnowledgeProgress';
 import { subscribeSyncLessonProgress, getSyncLessonProgressVersion } from '../../services/syncMicroLessonProgress';
 import { getPrototypePointHealth } from './prototypePointHealth';
 import { KG_SCOPE_MICRO_LESSON, sectionPracticeQuizFields } from '../../utils/kgMicroLesson';
@@ -40,7 +40,6 @@ const pointTreeLoaders = import.meta.glob('../../data/learning-books/point-trees
 const pointDetailLoaders = import.meta.glob('../../data/learning-books/point-details/*.json');
 const codes: Record<string, string> = { 数学: 'math', 语文: 'chinese', 英语: 'english', 物理: 'physics', 化学: 'chemistry', 生物: 'bio', 地理: 'geography', 历史: 'history', 道德与法治: 'politics', 科学: 'science' };
 const grades = ['一年级', '二年级', '三年级', '四年级', '五年级', '六年级'];
-const tracePracticeFields = { practiceDifficulty: 2 as const, practiceDifficultyLabel: '基础' };
 const firstLeaf = (nodes: Catalog[]): Catalog | undefined => {
   for (const node of nodes) {
     if (node.children.length) return node.children[0];
@@ -70,8 +69,7 @@ export function SubjectMap(props: Props) {
   const [retry, setRetry] = useState(0);
   const [progressRevision, updateProgress] = useState(0);
   useSyncExternalStore(subscribeSyncLessonProgress, getSyncLessonProgressVersion, getSyncLessonProgressVersion);
-  const [session, setSession] = useState<{ point: Point; context: string; resource: NonNullable<ReturnType<typeof getBookPointResource>>; phase: 'video' | 'quiz'; task: Task; chapterVideo?: boolean; chapterTraining?: boolean } | null>(null);
-  const [videoList, setVideoList] = useState<{ textId: string; title: string; context: string; videos: KnowledgeVideo[]; point?: Point } | null>(null);
+  const [session, setSession] = useState<{ point: Point; context: string; resource: NonNullable<ReturnType<typeof getBookPointResource>>; phase: 'video' | 'quiz'; task: Task; chapterVideo?: boolean; chapterTraining?: boolean; playlistVideos?: KnowledgeVideo[]; stageDifficulty?: TextTrainingDifficulty; beforePracticeStatus?: PointStatus } | null>(null);
   const lastSignal = useRef(props.learningSessionSignal);
   const academic = loadAcademicContext();
   const traceSubjectCode = codes[props.activeSubject] + (grades.includes(academic.grade) && !(academic.grade === '六年级' && academic.schoolSystem === '五四制') ? '3' : '');
@@ -83,7 +81,7 @@ export function SubjectMap(props: Props) {
     }).catch(() => { if (!cancelled) setPointTree({ code: traceSubjectCode, roots: [] }); });
     return () => { cancelled = true; };
   }, [traceSubjectCode]);
-  const bookIntersection = useMemo(() => buildBookPointIntersection(book?.children ?? [], pointTree.code === traceSubjectCode ? pointTree.roots : []), [book, pointTree, traceSubjectCode]);
+  const stageTraceIndex = useMemo(() => buildStagePointIndex(pointTree.code === traceSubjectCode ? pointTree.roots : []), [pointTree, traceSubjectCode]);
   useEffect(() => {
     let cancelled = false;
     const loader = pointDetailLoaders[`../../data/learning-books/point-details/${traceSubjectCode}.json`];
@@ -166,9 +164,8 @@ export function SubjectMap(props: Props) {
     if (activeChapter?.id !== chapter.id) setLeaf(chapter.children[0] ?? chapter);
     setPoint(null); updateProgress(value => value + 1);
   };
-  const traceBookLabel = `${book?.grade ?? academic.grade} · ${(book?.term ?? academic.term).replace('上学期', '上册').replace('下学期', '下册')}`;
   const health = Object.fromEntries(points.map(p => [p.id, getPrototypePointHealth(context, p.id, chapterDemo)]));
-  const traceHealth = traceOrigin && activeChapter
+  const traceHealth = activeChapter
     ? Object.fromEntries(buildBookGraph(activeChapter).flatMap(group => group.points).map(p => [p.id, getPrototypePointHealth(context, p.id, chapterDemo)]))
     : health;
   const recommended = recommendSectionPoint(points, health);
@@ -186,30 +183,31 @@ export function SubjectMap(props: Props) {
   const masteredCount = points.filter(p => health[p.id].status === 'mastered').length;
   const statuses = Object.fromEntries(points.map(p => [p.id, health[p.id].status]));
   const selectedHealth = point ? health[point.id] : undefined;
-  const canTrace = (id: string) => hasPointPredecessor(bookIntersection.index, id);
+  const stageHealth = Object.fromEntries(Object.keys(stageTraceIndex).map(id => [
+    id, health[id] ?? traceHealth[id] ?? getPrototypePointHealth(context, id),
+  ]));
+  const canTrace = (id: string) => !!buildStageTrace(stageTraceIndex, id, pointId => stageHealth[pointId].status).length;
   const openPoint = (p: Point, mode: 'video' | 'trace' = 'video') => {
     if (mode === 'trace') {
-      const index = bookIntersection.index;
-      const previousId = index[p.id]?.previousId;
-      const previous = previousId ? index[previousId] : undefined;
-      if (!previous) return;
-      setTraceOrigin(p); setTraceSelection(previous); return;
+      if (!canTrace(p.id)) return;
+      setTraceOrigin(p); setTraceSelection(null); return;
     }
     if (!traceOrigin) setPoint(p);
     setLearningPoint(p);
   };
   const startPointTraining = (p: Point, selectedDifficulty: TextTrainingDifficulty) => {
-    const difficulty = traceOrigin ? '基础' : selectedDifficulty;
+    const difficulty = selectedDifficulty;
     const resource = getBookPointPractice(props.activeSubject, p, difficulty);
     const id = `book-knowledge-${book?.id}-${p.id}`;
-    setSession({ point: p, context, resource, phase: 'quiz', task: {
+    setSession({ point: p, context, resource, phase: 'quiz', stageDifficulty: difficulty,
+      beforePracticeStatus: getPrototypePointHealth(context, p.id, chapterDemo).status, task: {
       ...sectionPracticeQuizFields(), id, title: `${p.name} · ${pointTrainingLabels[difficulty]}`, subject: props.activeSubject, completed: false,
-      ...(traceOrigin ? tracePracticeFields : { practiceDifficulty: difficulty === '基础' ? 2 as const : difficulty === '进阶' ? 3 as const : 4 as const, practiceDifficultyLabel: difficulty }),
+      practiceDifficulty: difficulty === '基础' ? 2 as const : difficulty === '进阶' ? 3 as const : 4 as const, practiceDifficultyLabel: difficulty,
     } });
   };
   const openChapterVideo = () => {
     if (!chapterTrainingMode || !book || !leaf) return;
-    setVideoList({ textId: leaf.id, title: leaf.name, context, videos: getBookTextVideos(props.activeSubject, leaf.id, leaf.name) });
+    openVideoSource({ textId: leaf.id, title: leaf.name, context, videos: getBookTextVideos(props.activeSubject, leaf.id, leaf.name) });
   };
   const openTextTraining = (difficulty: TextTrainingDifficulty) => {
     if (!chapterTrainingMode || !book || !leaf) return;
@@ -219,43 +217,42 @@ export function SubjectMap(props: Props) {
         ...sectionPracticeQuizFields(),
         id: `book-knowledge-training-${book.id}-${id}`,
         title: `${leaf.name} · ${difficulty}训练（流程模拟）`, subject: props.activeSubject, completed: false,
-        questionCount: 6, practiceDifficulty: difficulty === '基础' ? 2 : difficulty === '进阶' ? 3 : 4,
+        questionCount: 3, practiceDifficulty: difficulty === '基础' ? 2 : difficulty === '进阶' ? 3 : 4,
         practiceDifficultyLabel: difficulty,
       },
     });
   };
-  const playKnowledgeVideo = (video: KnowledgeVideo, source = videoList) => {
-    if (!source) return;
+  const playKnowledgeVideo = (video: KnowledgeVideo, source: { textId: string; title: string; context: string; videos: KnowledgeVideo[]; point?: Point }) => {
     const id = `book-knowledge-video-${video.id}`;
     const p = source.point;
     const resource = p ? getBookPointResource(props.activeSubject, p) : { steps: video.steps, questions: [], simulated: video.simulated };
-    setSession({ point: p ?? { id: knowledgeVideoProgressId(source.textId, video.id), name: video.title }, context: source.context, resource: { ...resource, steps: video.steps }, phase: 'video', chapterVideo: !p, task: {
+    setSession({ point: p ?? { id: knowledgeVideoProgressId(source.textId, video.id), name: video.title }, context: source.context, resource: { ...resource, steps: video.steps }, phase: 'video', chapterVideo: !p, playlistVideos: source.videos, task: {
       id, title: video.title, subject: props.activeSubject, durationMinutes: Math.ceil(video.durationSec / 60), completed: false, aiReasoning: KG_SCOPE_MICRO_LESSON,
       sectionVideoPlaylist: { items: source.videos.map(item => ({ ...item, id: knowledgeVideoItemId(source.context, item.id) })), currentIndex: source.videos.findIndex(item => item.id === video.id), scopeLabel: source.title },
     } });
   };
+  const openVideoSource = (source: { textId: string; title: string; context: string; videos: KnowledgeVideo[]; point?: Point }) => {
+    const { video, videos } = getKnowledgeVideoEntry(source.context, source.textId, source.videos);
+    if (video) playKnowledgeVideo(video, { ...source, videos });
+  };
   const openPointVideo = (p: Point) => {
     const videos = getBookPointVideos(props.activeSubject, p);
-    const watches = videos.map((video, index) => getKnowledgeVideoWatch(context, p.id, video, index));
-    const unfinished = watches.findIndex(watch => watch.ratio > 0 && watch.status !== '已学完');
-    const next = unfinished >= 0 ? unfinished : watches.findIndex(watch => watch.status !== '已学完');
-    const video = videos[Math.max(0, next)];
-    if (video) playKnowledgeVideo(video, { textId: p.id, title: p.name, context, videos, point: p });
+    openVideoSource({ textId: p.id, title: p.name, context, videos, point: p });
   };
-  const closeSession = () => { setSession(null); setCorrection(null); props.onExpeditionScreenChange?.(traceOrigin || videoList || learningPoint ? 'textbook-video' : 'main'); };
+  const closeSession = () => { setSession(null); setCorrection(null); props.onExpeditionScreenChange?.(traceOrigin || learningPoint ? 'textbook-video' : 'main'); };
   const returnResultToGraph = () => {
-    setSession(null); setLearningPoint(null); setVideoList(null); setTraceOrigin(null); setTraceSelection(null);
+    setSession(null); setLearningPoint(null); setTraceOrigin(null); setTraceSelection(null);
     props.onExpeditionScreenChange?.('main');
   };
   useEffect(() => {
-    if (session || correction || traceOrigin || videoList || learningPoint) props.onExpeditionScreenChange?.('textbook-video');
-  }, [Boolean(session || correction || traceOrigin || videoList || learningPoint), props.onExpeditionScreenChange]);
+    if (session || correction || traceOrigin || learningPoint) props.onExpeditionScreenChange?.('textbook-video');
+  }, [Boolean(session || correction || traceOrigin || learningPoint), props.onExpeditionScreenChange]);
   const themeFullScreen = view === 'theme' && themeVisited;
   if (chapterTrainingMode) return <div className="bkl-shell">
-    <main className="bkl-coming-soon" aria-label={`${props.activeSubject}知识精准学暂未开放`}>
+    <main className="bkl-coming-soon" aria-label={`${props.activeSubject}知识点学习暂未开放`}>
       <section className="bkl-coming-soon-card">
         <div className="bkl-coming-soon-art" aria-hidden="true"><span /><i /><div><BookOpen size={43} strokeWidth={1.7} /></div><Sparkles size={23} /></div>
-        <span className="bkl-coming-soon-subject">{props.activeSubject} · 知识精准学</span>
+        <span className="bkl-coming-soon-subject">{props.activeSubject} · 知识点学习</span>
         <h1>暂未开放，正在筹备中</h1>
         <p>这一科还在准备，先去其他科目练练吧。</p>
       </section>
@@ -273,7 +270,7 @@ export function SubjectMap(props: Props) {
   </div>;
   if (session) return <div className="bkl-session">
     {session.phase === 'video' ? <VideoLesson key={session.task.id} task={session.task}
-      knowledgePreview={{ title: session.chapterVideo ? session.task.sectionVideoPlaylist?.scopeLabel ?? session.point.name : session.point.name, steps: session.resource.steps, playlistSteps: (session.chapterVideo ? videoList?.videos : getBookPointVideos(props.activeSubject, session.point))?.map(video => video.steps) }}
+      knowledgePreview={{ title: session.chapterVideo ? session.task.sectionVideoPlaylist?.scopeLabel ?? session.point.name : session.point.name, steps: session.resource.steps, playlistSteps: session.playlistVideos?.map(video => video.steps) }}
       onWatched={() => { if (!session.chapterVideo) writeBookPointProgress(session.context, session.point.id, { watched: true }); updateProgress(n => n + 1); }}
       onRewardGranted={props.onKnowledgeReward}
       onExit={closeSession} onComplete={closeSession} /> :
@@ -282,18 +279,20 @@ export function SubjectMap(props: Props) {
         onSessionResult={result => {
           if (result.grantResult?.invalidLearning) return;
           const previous = readBookPointProgress(session.context, session.point.id);
-          writeBookPointProgress(session.context, session.point.id, applyPointPractice(previous, result, session.resource.simulated));
+          const next = session.stageDifficulty && session.beforePracticeStatus
+            ? applyStagePractice(previous, result, session.stageDifficulty, session.beforePracticeStatus, session.resource.simulated)
+            : applyPointPractice(previous, result, session.resource.simulated);
+          writeBookPointProgress(session.context, session.point.id, next);
           updateProgress(n => n + 1);
         }} />}
   </div>;
-  if (videoList) return <KnowledgeVideoListPage title={videoList.title} textId={videoList.textId} context={videoList.context} videos={videoList.videos} backLabel={learningPoint ? '返回知识点学练' : '返回知识精准学'} onPlay={playKnowledgeVideo} onBack={() => { setVideoList(null); props.onExpeditionScreenChange?.(learningPoint || traceOrigin ? 'textbook-video' : 'main'); }} />;
   if (learningPoint) return <section className="bkl-point-learning-page" aria-label="知识点学练">
-    <header className="bkl-personalized-header"><button type="button" aria-label={traceOrigin ? '返回知识点溯源' : '返回知识精准学'} onClick={() => { setLearningPoint(null); props.onExpeditionScreenChange?.(traceOrigin ? 'textbook-video' : 'main'); }}><ChevronLeft size={21} /><span>{traceOrigin ? '返回溯源' : '返回知识精准学'}</span></button><div className="bkl-learning-heading"><h1>知识点学练</h1><span>{learningPoint.name}</span></div><span aria-hidden="true" /></header>
-    <main className="bkl-point-learning-body"><ChapterTrainingPanel context={context} chapterId={learningPoint.id} subject={props.activeSubject} videos={getBookPointVideos(props.activeSubject, learningPoint)} fixedDifficulty={traceOrigin ? '基础' : undefined} pointStatus={(health[learningPoint.id] ?? traceHealth[learningPoint.id] ?? getPrototypePointHealth(context, learningPoint.id, chapterDemo)).status}
+    <header className="bkl-personalized-header"><button type="button" aria-label={traceOrigin ? '返回查漏补缺' : '返回知识点学习'} onClick={() => { setLearningPoint(null); props.onExpeditionScreenChange?.(traceOrigin ? 'textbook-video' : 'main'); }}><ChevronLeft size={21} /></button><div className="bkl-learning-heading"><h1>{learningPoint.name}</h1></div><span aria-hidden="true" /></header>
+    <main className="bkl-point-learning-body"><ChapterTrainingPanel context={context} chapterId={learningPoint.id} knowledgeTitle={learningPoint.name} subject={props.activeSubject} videos={getBookPointVideos(props.activeSubject, learningPoint)}
       onVideo={() => openPointVideo(learningPoint)}
       onTraining={difficulty => startPointTraining(learningPoint, difficulty)} /></main>
   </section>;
-  if (traceOrigin) return <KnowledgeTracePage origin={traceOrigin} selected={traceSelection ?? traceOrigin} onSelect={setTraceSelection} context={context} subject={props.activeSubject} index={bookIntersection.index} bookLabel={traceBookLabel} commonTypes={commonTypes} healthOverrides={{ ...traceHealth, ...health }} mistakes={vaultItems} onLearn={openPoint} onCorrect={p => {
+  if (traceOrigin) return <KnowledgeTracePage origin={traceOrigin} selected={traceSelection} onSelect={setTraceSelection} context={context} subject={props.activeSubject} index={stageTraceIndex} commonTypes={commonTypes} pointDetails={pointDetails.code === traceSubjectCode ? pointDetails.records : undefined} healthOverrides={stageHealth} mistakes={vaultItems} onLearn={openPoint} onCorrect={p => {
     const items = selectPointMistakes(vaultItems, props.activeSubject, p.name);
     if (items.length) setCorrection({ point: p, context, items });
   }} onBack={() => { setTraceOrigin(null); setTraceSelection(null); props.onExpeditionScreenChange?.('main'); }} />;
@@ -317,7 +316,7 @@ export function SubjectMap(props: Props) {
       }}>
 
         {!chapterTrainingMode && <div className="bkl-canvas-heading">{leaf && <p>共 {points.length} 个知识点 · 已掌握 {masteredCount} 个</p>}</div>}
-        {loading ? <div className="bkl-graph-empty">{chapterTrainingMode ? '正在加载课文…' : '正在加载知识点…'}</div> : error ? <div className="bkl-graph-empty" role="alert"><h3>教材数据加载失败</h3><p>请检查本地预览服务是否运行，然后重试</p><button onClick={() => setRetry(n => n + 1)}>重新加载</button></div> : !book ? <div className="bkl-graph-empty">暂无与当前教材匹配的目录，请在「我的课本」核对教材信息</div> : chapterTrainingMode ? (leaf ? <ChapterTrainingPanel key={`${context}|${leaf.id}`} context={context} chapterId={leaf.id} subject={props.activeSubject} videos={getBookTextVideos(props.activeSubject, leaf.id, leaf.name)} onVideo={openChapterVideo} onTraining={openTextTraining} /> : <div className="bkl-graph-empty">暂无可训练的课文</div>) : !points.length ? <div className="bkl-graph-empty">本节暂无教材关联的知识点</div> :
+        {loading ? <div className="bkl-graph-empty">{chapterTrainingMode ? '正在加载课文…' : '正在加载知识点…'}</div> : error ? <div className="bkl-graph-empty" role="alert"><h3>教材数据加载失败</h3><p>请检查本地预览服务是否运行，然后重试</p><button onClick={() => setRetry(n => n + 1)}>重新加载</button></div> : !book ? <div className="bkl-graph-empty">暂无与当前教材匹配的目录，请在「我的课本」核对教材信息</div> : chapterTrainingMode ? (leaf ? <ChapterTrainingPanel key={`${context}|${leaf.id}`} context={context} chapterId={leaf.id} knowledgeTitle={leaf.name} subject={props.activeSubject} videos={getBookTextVideos(props.activeSubject, leaf.id, leaf.name)} onVideo={openChapterVideo} onTraining={openTextTraining} /> : <div className="bkl-graph-empty">暂无可训练的课文</div>) : !points.length ? <div className="bkl-graph-empty">本节暂无教材关联的知识点</div> :
           <BookBranchGraph key={leaf?.id} groups={groups} selected={point?.id} onSelect={setPoint} onBackgroundClick={() => setPoint(null)} statuses={statuses} recommendedId={recommended?.id} />}
         {!chapterTrainingMode && <div className="bkl-canvas-footer"><span className="bkl-status-legend" aria-label="知识点状态图例">{[
           { label: '未知', color: '#a2a7b7' }, { label: '探索中', color: '#6d9ee8' }, { label: '待攻克', color: '#ed6b75' }, { label: '待复习', color: '#e4b342' }, { label: '已掌握', color: '#42b7ad' },
@@ -325,7 +324,7 @@ export function SubjectMap(props: Props) {
       </main>
     </div>
     {themeVisited && !chapterTrainingMode && <section className="bkl-theme bkl-personalized-page" hidden={!themeFullScreen} aria-label="个性化学习子页面">
-      <header className="bkl-personalized-header"><button type="button" aria-label="返回知识精准学" onClick={() => { setView('map'); props.onLearningViewChange?.('map'); props.onExpeditionScreenChange?.('main'); }}><ChevronLeft size={21} /><span>返回知识精准学</span></button><h1>个性化学习</h1><div className="bkl-personalized-tools"><span className="bkl-personalized-grade">{academic.grade} · {academic.term.replace('上学期', '上册').replace('下学期', '下册')}</span><button type="button" aria-label="历史记录" title="历史记录" onClick={() => openThemeHistory(value => value + 1)}><History size={20} /></button></div></header>
+      <header className="bkl-personalized-header"><button type="button" aria-label="返回知识点学习" onClick={() => { setView('map'); props.onLearningViewChange?.('map'); props.onExpeditionScreenChange?.('main'); }}><ChevronLeft size={21} /></button><h1>个性化学习</h1><div className="bkl-personalized-tools"><span className="bkl-personalized-grade">{academic.grade} · {academic.term.replace('上学期', '上册').replace('下学期', '下册')}</span><button type="button" aria-label="历史记录" title="历史记录" onClick={() => openThemeHistory(value => value + 1)}><History size={20} /></button></div></header>
       <div className="bkl-personalized-content"><ThemeLearning {...props} historyOpenSignal={(props.historyOpenSignal ?? 0) + themeHistorySignal} onExpeditionScreenChange={onThemeScreenChange} /></div>
     </section>}
   </div>;
