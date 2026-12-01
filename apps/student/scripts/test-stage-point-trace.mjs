@@ -84,8 +84,9 @@ const initial = renderToStaticMarkup(React.createElement(exports.KnowledgeTraceP
 }));
 assert(initial.includes('已选溯源知识点'));
 assert(initial.includes('data-shared-point="c1"'));
-assert.match(initial, /class="trace-node trace-origin"[\s\S]*?background:#2cb8a4[\s\S]*?当前学习 · 已掌握/);
+assert.match(initial, /class="trace-node trace-origin"[^>]*aria-label="当前学习，category，已掌握"[\s\S]*?background:#2cb8a4/);
 assert(initial.includes('aria-label="category，下级知识点，待攻克"'));
+assert.doesNotMatch(initial, /<small>下级知识点<\/small>|当前学习 · /);
 assert(!initial.includes('关闭知识点详情'));
 assert(initial.indexOf('已选溯源知识点') < initial.indexOf('知识点溯源图谱'));
 assert.equal((initial.match(/aria-pressed="true"/g) ?? []).length, 1);
