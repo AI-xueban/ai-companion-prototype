@@ -82,7 +82,6 @@ button.trace-node { cursor: pointer; }
   font-size: 13px;
   line-height: 1.24;
 }
-.trace-node small { font-size: 10px; color: #76658f; }
 .trace-gem-shell {
   display: grid;
   place-items: center;

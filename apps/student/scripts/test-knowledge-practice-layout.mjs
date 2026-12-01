@@ -3,15 +3,18 @@ import path from 'node:path';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
 import {fileURLToPath} from 'node:url';
+import React from 'react';
+import * as jsxRuntime from 'react/jsx-runtime';
+import {renderToStaticMarkup} from 'react-dom/server';
 import ts from 'typescript';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 function load(file,deps={},globals={}){
- const output=ts.transpileModule(fs.readFileSync(path.join(root,file),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
+ const output=ts.transpileModule(fs.readFileSync(path.join(root,file),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText;
  const exports={};vm.runInNewContext(output,{exports,...globals,require:name=>{if(!(name in deps))throw Error(name);return deps[name];}});return exports;
 }
 const config=load('data/knowledgePracticeConfig.ts');
 const details=load('components/PersonalizedLearning/pointKnowledgeDetails.ts');
-const resources=load('data/bookKnowledgeResources.ts',{'./knowledgePracticeConfig':config,'../components/PersonalizedLearning/pointKnowledgeDetails':details,'../assets/knowledge-video-point-line-plane-solid-demo.jpg':{default:'demo-cover.jpg'}});
+const resources=load('data/bookKnowledgeResources.ts',{'./knowledgePracticeConfig':config,'../components/PersonalizedLearning/pointKnowledgeDetails':details});
 const allocations={基础:[1,2,0,0,0],进阶:[0,1,2,0,0],拓展:[0,0,0,2,1]};
 for(const [difficulty,allocation] of Object.entries(allocations))for(const name of ['数轴','未接入知识点']){
  const paper=resources.getBookPointPractice('数学',{id:name,name},difficulty);
@@ -55,7 +58,23 @@ const videoProgress=load('components/PersonalizedLearning/knowledgeVideoProgress
  '../../services/syncMicroLessonProgress':syncProgress,
  '../../services/bookKnowledgeProgress':{readBookPointProgress:()=>({})},
 });
-const videos=[{id:'v1',durationSec:100},{id:'v2',durationSec:100},{id:'v3',durationSec:100}];
+const videos=[{id:'v1',title:'数轴',durationSec:100},{id:'v2',title:'例题1',durationSec:100},{id:'v3',title:'例题2',durationSec:100}];
+const cover = '/assets/knowledge-video-point-line-plane-solid-demo.jpg';
+const {ChapterTrainingPanel} = load('components/PersonalizedLearning/ChapterTrainingPanel.tsx', {
+ 'react': React,
+ 'react/jsx-runtime': jsxRuntime,
+ 'lucide-react': new Proxy({}, {get: () => () => null}),
+ '../../assets/knowledge-video-point-line-plane-solid-demo.jpg': {default: cover},
+ './knowledgeVideoProgress': videoProgress,
+ '../../services/bookKnowledgeProgress': pointProgress,
+});
+const renderPanel = (context, source = videos) => renderToStaticMarkup(React.createElement(ChapterTrainingPanel, {
+ context, chapterId:'point1', knowledgeTitle:'数轴', subject:'数学', videos:source, onVideo() {}, onTraining() {},
+}));
+const firstCover = renderPanel('book1');
+assert(firstCover.includes(cover) && firstCover.includes('clip-path=') && firstCover.includes('feGaussianBlur'));
+assert.match(firstCover, /<strong>数轴<\/strong>[\s\S]*?开始学习/);
+assert(!renderPanel('book1', []).includes(cover));
 const saveWatch=(context,index,sec,updatedAt)=>{
  const id=syncProgress.makeSectionVideoProgressId(videoProgress.knowledgeVideoItemId(context,videos[index].id),index);
  savedVideos.set('sync-lesson-progress-'+id,JSON.stringify({currentSec:sec,maxPlayedSec:sec,effectiveSec:sec,durationSec:100,updatedAt}));
@@ -70,6 +89,9 @@ saveWatch('book1',1,100,30);
 entry=videoProgress.getKnowledgeVideoEntry('book1','point1',videos);
 assert.equal(entry.video.id,'v2','a finished last-viewed video remains the resume target');
 assert.equal(entry.watchedCount,1);
+const resumeCover = renderPanel('book1');
+assert(resumeCover.includes(cover) && resumeCover.includes('已看完'));
+assert.match(resumeCover, /<strong>例题1<\/strong>[\s\S]*?继续学习/);
 assert.equal(videoProgress.getKnowledgeVideoEntry('book2','point1',videos).hasHistory,false,'book progress remains isolated');
 assert.equal(videoProgress.getKnowledgeVideoEntry('book1','point1',[]).video,undefined);
 const leaf=(id)=>({point:{id,name:'一个需要两行显示的较长知识点名称'},children:[]});

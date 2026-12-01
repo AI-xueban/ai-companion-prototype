@@ -12,7 +12,7 @@ export function getKnowledgeVideoWatch(context: string, textId: string, video: {
   return { ...describeWatchStatus(saved, video.durationSec), updatedAt: Number.isFinite(saved?.updatedAt) ? saved!.updatedAt : 0 };
 }
 
-/** The cover and playback entry must refer to the same, most recently watched video. */
+/** The displayed video and playback entry must select the same most recently watched video. */
 export function getKnowledgeVideoEntry<T extends { id: string; durationSec: number }>(context: string, textId: string, source: T[]) {
   const videos = [...new Map(source.map(video => [video.id, video])).values()];
   const watches = videos.map((video, index) => getKnowledgeVideoWatch(context, textId, video, index));

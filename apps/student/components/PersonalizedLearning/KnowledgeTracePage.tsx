@@ -43,8 +43,7 @@ function layoutTrace(origin: Point, route: StageTraceNode[]) {
     const placed = { node, x: (left + width / 2) / columns * 100, y: TOP + depth * ROW_HEIGHT, width: width / columns * 100 };
     nodes.push(placed);
     if (source) {
-      const hasCaption = !source.node.trace || (source.node.trace.relation === 'child' && source.node.point.name === origin.name);
-      edges.push({ id: node.point.id, x1: source.x, y1: source.y + (hasCaption ? 105 : 86), x2: placed.x, y2: placed.y - 5, previous: node.trace?.relation === 'previous' });
+      edges.push({ id: node.point.id, x1: source.x, y1: source.y + 86, x2: placed.x, y2: placed.y - 5, previous: node.trace?.relation === 'previous' });
     }
     let offset = left;
     for (const child of node.children) { place(child, offset, depth + 1, placed); offset += widths.get(child)!; }
@@ -96,15 +95,13 @@ export function KnowledgeTracePage(props: Props) {
             const content = <>
               <span className="trace-gem-shell" aria-hidden="true"><i className="trace-gem" style={{ background: pointColors[status] }} /></span>
               <strong>{node.point.name}</strong>
-              {!node.trace && <small>当前学习 · {statusLabel}</small>}
-              {sameNameChild && <small>下级知识点</small>}
             </>;
             return node.trace ? <button key={node.point.id} data-point-id={node.point.id}
               className={'trace-node' + (active ? ' is-selected' : '') + (node.trace.boundary ? ' is-boundary' : '')}
               style={style} ref={active ? selectedButton : undefined} aria-pressed={active}
               aria-label={node.point.name + (sameNameChild ? '，下级知识点' : '') + '，' + statusLabel}
               onClick={() => props.onSelect(node.point)}>{content}</button>
-              : <div key={node.point.id} className="trace-node trace-origin" style={style}>{content}</div>;
+              : <div key={node.point.id} className="trace-node trace-origin" style={style} role="group" aria-label={`当前学习，${node.point.name}，${statusLabel}`}>{content}</div>;
           })}
         </div>
         {!route.length && <div className="trace-empty">当前没有可继续溯源的知识点</div>}
