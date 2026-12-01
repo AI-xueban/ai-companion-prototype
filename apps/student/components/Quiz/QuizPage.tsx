@@ -14,7 +14,9 @@ import type { LearningExitReason } from '../../types/learningReturn';
 import { resolveQuestionCorrectness } from '../../utils/manualGrade';
 
 interface QuizPageProps {
+  onSessionResult?: (result: QuizSessionResult) => void;
   onExit: (reason?: LearningExitReason) => void;
+  onResultExit?: () => void;
   onReview?: () => void;
   task?: Task | null;
   overrideQuestions?: UniversalQuizQuestion[];
@@ -27,7 +29,9 @@ interface QuizPageProps {
 }
 
 export const QuizPage: React.FC<QuizPageProps> = ({
+  onSessionResult,
   onExit,
+  onResultExit,
   onReview,
   task,
   overrideQuestions,
@@ -236,18 +240,18 @@ export const QuizPage: React.FC<QuizPageProps> = ({
           score,
           correctCount,
           totalCount: questions.length,
-          questions: enrichQuizResultWithPracticeStates(processedQuestions),
+          questions: task?.id.startsWith('book-knowledge-') ? processedQuestions.map(q => ({ ...q, attemptMeta: { total: 1, correct: q.isCorrect ? 1 : 0, wrong: q.isCorrect ? 0 : 1 } })) : enrichQuizResultWithPracticeStates(processedQuestions),
           rewards: {
               baseXp: grantResult.xp,
               bonusXp: 0,
               coins: grantResult.coins,
           },
           grantResult,
-          skillChanges: [
+          skillChanges: task?.id.startsWith('book-knowledge-') ? [] : [
               { skillId: 'sk1', skillName: '代数思维', oldLevel: 40, newLevel: 45 },
               { skillId: 'sk2', skillName: '逻辑推理', oldLevel: 60, newLevel: 62 }
           ],
-          aiComment: score === 100 
+          aiComment: task?.id.startsWith('book-knowledge-') ? `本次${task.title.includes('流程模拟') ? '流程模拟' : ''}练习答对 ${correctCount}/${questions.length} 题。${task.title.includes('流程模拟') ? '模拟结果不参与学科掌握评估。' : '已按逐题掌握状态更新知识点健康分，返回图谱查看。'}` : score === 100
               ? "太棒了！你的表现无可挑剔，知识掌握得非常牢固。" 
               : score >= 60 
                   ? "整体表现不错，但在细节上还有提升空间，建议复盘错题。" 
@@ -255,6 +259,7 @@ export const QuizPage: React.FC<QuizPageProps> = ({
       };
 
       setResultData(sessionResult);
+      onSessionResult?.(sessionResult);
       setShowResult(true);
   };
 
@@ -273,10 +278,12 @@ export const QuizPage: React.FC<QuizPageProps> = ({
         ) : null}
         {showResult && resultData ? (
             <UniversalQuizResult 
+                hideKnowledgeHealth={Boolean(task?.id.startsWith('book-knowledge-'))}
+                allowSimilarPractice={!task?.id.startsWith('book-knowledge-')}
                 hideRewardDetails={Boolean(task?.id && isExpeditionNodeId(task.id))}
                 initialData={resultData}
                 userStats={userStats}
-                onClose={() => onExit(resultData.grantResult?.invalidLearning ? 'abort' : 'complete')}
+                onClose={() => onResultExit ? onResultExit() : onExit(resultData.grantResult?.invalidLearning ? 'abort' : 'complete')}
                 onNext={() => {
                     if (onReview) onReview();
                     else onExit('complete');
