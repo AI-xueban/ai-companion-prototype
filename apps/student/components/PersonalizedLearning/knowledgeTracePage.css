@@ -100,6 +100,7 @@ button.trace-node { cursor: pointer; }
 .trace-origin .trace-gem-shell, button.trace-node:hover .trace-gem-shell { background: #f1eafc; }
 .trace-node.is-selected .trace-gem-shell { outline: 2px solid #9572d7; }
 .trace-node.is-selected strong { color: #6a42bd; }
+.trace-node-recommend { padding: 2px 6px; border-radius: 6px; background: #eee5ff; color: #6841b5; font-size: 10px; line-height: 1.2; white-space: nowrap; }
 .trace-empty { padding: 14px; color: #786b89; font-size: 12px; text-align: center; }
 .bkl-trace-page button:focus-visible { outline: 2px solid #9a78da; outline-offset: 2px; }
 .trace-detail-pane {

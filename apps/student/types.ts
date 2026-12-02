@@ -219,6 +219,7 @@ export interface MistakeItem {
   lastReview: string; // Display string like "1天前"
   tags?: string[];
   knowledgePoints?: string[];
+  knowledgePointId?: string;
   questionType?: string;
   options?: string[];
   difficulty?: number | string;

@@ -2,7 +2,7 @@ import type { KnowledgePracticeDifficulty } from '../data/knowledgePracticeConfi
 const KEY = 'ai_friend_book_knowledge_progress_v1';
 export type PointStatus = 'unknown' | 'exploring' | 'weak' | 'reviewing' | 'mastered';
 export type QuestionHealthState = 'mastered' | 'reviewing' | 'weak';
-export type BookPointProgress = { watched?: boolean; practiced?: boolean; pretestCompleted?: boolean; prototypeRevision?: number; correctCount?: number; totalCount?: number; questionStates?: Record<string, QuestionHealthState>; lastHealthSessionId?: string; stagePracticeRecommendation?: { difficulty: KnowledgePracticeDifficulty; completedDifficulty: KnowledgePracticeDifficulty; beforeStatus: PointStatus; afterStatus: PointStatus; sessionId: string } };
+export type BookPointProgress = { watched?: boolean; practiced?: boolean; pretestCompleted?: boolean; prototypeRevision?: number; prototypeMode?: 'unknown' | 'simulated'; correctCount?: number; totalCount?: number; questionStates?: Record<string, QuestionHealthState>; lastHealthSessionId?: string; stagePracticeRecommendation?: { difficulty: KnowledgePracticeDifficulty; completedDifficulty: KnowledgePracticeDifficulty; beforeStatus: PointStatus; afterStatus: PointStatus; sessionId: string } };
 export const pointStatusLabels: Record<PointStatus, string> = { unknown: '未知', exploring: '探索中', weak: '待攻克', reviewing: '待复习', mastered: '已掌握' };
 /** PRD: aggregate current question states, never substitute session accuracy or completion. */
 export function getPointHealth(progress: BookPointProgress) {
@@ -19,9 +19,9 @@ export const bookPointKey = (context: string, pointId: string) => `${context}|${
 export const sectionPretestId = (sectionId: string) => `section-pretest:${encodeURIComponent(sectionId)}`;
 export const prototypeChapterId = (chapterId: string) => `prototype-chapter:${encodeURIComponent(chapterId)}`;
 /** A new demo revision resets the chapter without deleting prior or real learning records. */
-export function resetPrototypeChapter(context: string, chapterId: string) {
+export function resetPrototypeChapter(context: string, chapterId: string, prototypeMode: NonNullable<BookPointProgress['prototypeMode']> = 'unknown') {
   const revision = (readBookPointProgress(context, prototypeChapterId(chapterId)).prototypeRevision ?? 0) + 1;
-  writeBookPointProgress(context, prototypeChapterId(chapterId), { prototypeRevision: revision });
+  writeBookPointProgress(context, prototypeChapterId(chapterId), { prototypeRevision: revision, prototypeMode });
   return revision;
 }
 export function hasPointLearningRecord(progress: BookPointProgress, hasVideoProgress = false) {
