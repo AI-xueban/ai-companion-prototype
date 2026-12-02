@@ -13,7 +13,7 @@ interface ModeSwitchRailProps {
 
 const MODES = [
   { id: 'pro' as MapMode, label: '课本同步学', icon: Zap },
-  { id: 'sync' as MapMode, label: '知识点学习', icon: BookA },
+  { id: 'sync' as MapMode, label: '知识精准学', icon: BookA },
 ];
 
 /** 左侧模式切换按钮组（外层由 TopStatusBar 提供通栏底） */
