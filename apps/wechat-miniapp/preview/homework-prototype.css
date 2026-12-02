@@ -1092,3 +1092,5 @@ body.dw-ui-new #app .hp-draft-preview-content.parent-main .hp-whole-submission .
 .hp-compose-page .hp-submit-settings>.hp-setting-inline{display:flex;flex-wrap:nowrap;gap:12px;margin-bottom:8px}.hp-setting-inline .hp-item-settings-entry{margin-left:auto;flex:none;min-height:44px;padding:0;border:0;background:transparent;color:#3478f6;font-size:12px;white-space:nowrap}.hp-compose-page .hp-setting-inline>.hp-grade-scope-entry{font-size:12px}
 
 .hp-parent-requirements{line-height:1.6}.hp-parent-requirements h3{margin:0 0 12px;font-size:14px;font-weight:500}.hp-parent-requirements .hp-inline-instructions p{white-space:pre-wrap;overflow-wrap:anywhere}
+
+.hp-multi-submit-note{font-size:12px;color:#65778a;margin:8px 0 12px}.hp-whole-submit-method+.hp-whole-submit-method{margin-top:16px}
