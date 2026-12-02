@@ -20,9 +20,9 @@ const template=report.answers.find(a=>a.classId==='c1'&&a.subject==='数学'&&a.
 function fixture(records){return{...report,roster:report.roster.filter(s=>s.classId==='c1'),activities:records.map(r=>({...act,id:r.id,studentId:r.studentId||'c1-s01',classId:'c1',subject:r.subject||'数学',day:r.day,start:r.time||'17:00'})),answers:records.filter(r=>!r.pending).map(r=>({...template,activityId:r.id,studentId:r.studentId||'c1-s01',classId:'c1',subject:r.subject||'数学',kind:'首次',correct:false,questionId:'source:'+r.id,...r})),pendingAnswers:records.filter(r=>r.pending).map(r=>({...template,activityId:r.id,studentId:r.studentId||'c1-s01',classId:'c1',subject:r.subject||'数学',kind:'订正',correct:false,...r}))};}
 // More than five knowledge groups: sort by affected people, reserve unknown, stable ties.
 const sortedData=fixture(Array.from({length:6},(_,i)=>Array.from({length:i+1},(_,j)=>({id:`k${i}-${j}`,questionId:'k'+i,studentId:`c1-s0${j+1}`,day:1,knowledge:'知识点'+i}))).flat().concat([{id:'unknown',day:1,knowledge:''}]));
-const sorted=page({page:'home'},ctx,sortedData).cards[1].rows;
-assert.deepEqual(sorted.map(r=>r.title),['知识点5','知识点4','知识点3','知识点2','其他错题']);
-const all=page({page:'wrong'},ctx,sortedData);assert.equal(all.cards[0].rows.length,7);
+const sorted=page({page:'home',browseMode:'knowledge'},ctx,sortedData).cards[1].rows;
+assert.deepEqual(sorted.map(r=>r.title),['知识点5','知识点4','知识点3','知识点2','未关联知识点的题目']);
+const all=page({page:'wrong',browseMode:'knowledge'},ctx,sortedData);assert.equal(all.cards[0].rows.length,7);
 // Homeroom prioritizes subjects, then outstanding question count, never roster position.
 const followData=fixture([{id:'a',studentId:'c1-s01',day:1},{id:'b',studentId:'c1-s02',day:1},{id:'c',studentId:'c1-s02',subject:'语文',day:1},{id:'d',studentId:'c1-s03',day:1},{id:'e',studentId:'c1-s03',subject:'语文',day:1},{id:'f',studentId:'c1-s03',subject:'英语',day:1}]);
 assert.deepEqual(page({page:'home'},home,followData).cards[2].rows.map(r=>r.route.studentId),['c1-s03','c1-s02']);

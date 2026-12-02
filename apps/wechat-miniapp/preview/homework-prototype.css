@@ -1036,3 +1036,59 @@ body.dw-ui-new #app .hp-student-browse .hp-card.hp-student-submission{padding:18
 @media(prefers-reduced-motion:reduce){.hp-draft-preview-sheet{transition:none}}
 
 body.dw-ui-new #app .hp-draft-preview-content.parent-main .hp-parent-item{border-color:#eeded3;box-shadow:none}body.dw-ui-new #app .hp-draft-preview-content.parent-main .hp-parent-item .hp-item-action:disabled{background:#ed876e;color:#fff;box-shadow:none;opacity:1}
+
+/* Per-item editing is transactional; only the confirmed summary lives in the content card. */
+.hp-item-summary{margin-top:16px;padding:12px;border-radius:14px;background:#eff5ff}
+.hp-item-summary>header{display:flex;align-items:center;justify-content:space-between;gap:8px}.hp-item-summary>header strong{font-size:14px;color:#253e59}.hp-item-summary>header>div{display:flex;flex:none}.hp-item-summary>header button{min-height:44px;min-width:44px;padding:0 6px;border:0;background:transparent;color:#3478f6;font-size:13px}
+.hp-item-summary ol{padding:0;margin:4px 0;list-style:none}.hp-item-summary li{display:flex;gap:10px;padding:12px 8px;margin:6px 0;background:#ffffffb8;border-radius:10px}.hp-item-summary li>span{flex:none;color:#3478f6;font-weight:700;font-size:14px}.hp-item-summary li>div{min-width:0}.hp-item-summary li strong{display:block;font-size:15px;line-height:1.6;font-weight:500;white-space:pre-wrap;overflow-wrap:anywhere}.hp-item-summary li small{display:block;margin-top:4px;font-size:13px;color:#65778a}
+.hp-compose-card .hp-attachment-field{border:0;margin-top:6px;padding-top:0}.hp-compose-card .hp-attachment-heading{justify-content:flex-start}.hp-compose-card .hp-attachment-heading>button{width:auto;flex:none;min-height:44px;padding:6px 12px;border:1px solid #b3d0ff;background:#fff;color:#3478f6;font-size:13px;border-radius:9px}
+.hp-submit-settings>.hp-mode-switch{display:flex;width:100%;margin:12px 0}.hp-submit-settings>.hp-mode-switch>button{flex:1;min-height:44px}
+.screen:has(.hp-item-editor-mask){position:relative}.screen:has(.hp-item-editor-mask)>.teacher-desk{position:static;overflow:hidden}.hp-item-editor-mask{position:absolute;inset:0;z-index:131;isolation:isolate}.hp-item-editor-backdrop{position:absolute;inset:0;width:100%;height:100%;background:#152a3d66;border:0}.hp-item-editor-sheet{position:absolute;bottom:0;left:0;right:0;display:flex;flex-direction:column;max-height:90%;background:#fff;border-radius:24px 24px 0 0;overflow:hidden;color:#263c52;box-shadow:0 -8px 28px #152a3d18}.hp-item-editor-sheet>header{flex:none;display:flex;align-items:center;justify-content:space-between;padding:10px 16px}.hp-item-editor-sheet>header strong{font-size:18px}.hp-item-editor-sheet>header button{width:44px;height:44px;border:0;background:transparent;font-size:26px;color:#52677c}.hp-item-editor-body{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 16px 16px}.hp-item-editor-body .hp-requirement{padding:12px;margin-bottom:12px;border:1px solid #e2eaf4;border-radius:16px}.hp-item-editor-body .hp-requirement:has(textarea){background:#f1f6ff}.hp-item-editor-body textarea{width:100%;min-height:88px;box-sizing:border-box;resize:vertical;border:1px solid #d9e3f0;border-radius:10px;padding:12px;font:inherit;font-size:16px;line-height:1.6;background:#fff}.hp-item-editor-body .hp-requirement-toggle strong{font-size:15px;line-height:1.6}.hp-item-editor-body .hp-requirement-toggle small{font-size:13px}.hp-item-editor-body .hp-type-choice{min-height:48px;font-size:13px;padding:8px 3px}.hp-item-editor-body .hp-requirement-remove{min-width:44px;min-height:44px}.hp-item-editor-body .hp-auto-grade-copy small{font-size:13px}.hp-item-editor-sheet>footer{display:flex;gap:12px;flex:none;padding:12px 16px max(20px,env(safe-area-inset-bottom));border-top:1px solid #edf1f6;background:#fff}.hp-item-editor-sheet>footer>button{flex:1;min-height:48px;margin:0}.hp-item-editor-body .hp-add{width:100%;min-height:44px}.hp-item-editor-sheet button:focus-visible{outline:2px solid #3478f6;outline-offset:-2px}
+
+.hp-compose-grade-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;padding-top:12px;border-top:1px solid #dce7f4}.hp-compose-grade-row strong{font-size:15px;font-weight:600}.hp-compose-grade-row small{display:block;font-size:13px;color:#65778a;line-height:1.5;margin-top:4px}.hp-compose-grade-switch{position:relative;flex:none;width:48px;height:44px;padding:0;border:0;background:transparent}.hp-compose-grade-switch:before{content:'';position:absolute;inset:8px 0;background:#cbd2dc;border-radius:20px}.hp-compose-grade-switch i{position:absolute;left:3px;top:11px;width:22px;height:22px;background:white;border-radius:50%;box-shadow:0 1px 3px #0002}.hp-compose-grade-switch.is-on:before{background:#3478f6}.hp-compose-grade-switch.is-on i{left:23px}.hp-editor-type-label{font-size:14px;font-weight:600;margin-top:12px}.hp-compose-page .hp-type-choice{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}.hp-compose-page .hp-type-choice svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.hp-compose-page .hp-type-choice.active{color:#3478f6;border-color:#3478f6;background:#edf4ff}.hp-compose-footer .hp-save-draft-entry{flex:0 0 58px;border:0;background:transparent;font-size:13px;color:#53667a;padding:0;min-height:48px}.hp-compose-footer .hp-draft-preview-entry{flex-basis:64px}.hp-item-editor-sheet>footer>.hp-primary,.hp-compose-footer>.hp-primary{background:#3478f6;box-shadow:none}.hp-item-editor-body .hp-requirement-head{align-items:flex-start}.hp-item-editor-body .hp-requirement-toggle{display:block;text-align:left}.hp-item-editor-body .hp-requirement-toggle strong{display:block}.hp-item-editor-body .hp-requirement-toggle small{display:block;margin-top:4px;color:#65778a}.hp-compose-page .hp-type-choice span{white-space:nowrap}
+/* Publish uses one teacher accent across the legacy and review skins. */
+.hp-compose-page{--hw-accent:#3478f6;--hw-accent-soft:#edf4ff;--hw-accent-border:#b3ccf9;--dw-accent:var(--hw-accent);--dw-accent-strong:var(--hw-accent);--dw-accent-soft:var(--hw-accent-soft)}
+#app .hp-compose-page :is(.hp-kind-toolbar button.active,.hp-mode-switch button.active,.hp-auto-title-row>select,.hp-type-choice.active,.hp-grade-scope-entry,.hp-demo-fill,.hp-draft-preview-entry,.hp-attachment-heading>button,.hp-item-summary>header button,.hp-add,.hp-text-button,.hp-requirement-number,.hp-requirement-remove,.hp-compose-range-summary strong,.hp-recipient-mode-buttons button.active){color:var(--hw-accent)}
+#app .hp-compose-page :is(.hp-kind-toolbar button.active,.hp-auto-title-row>select,.hp-type-choice.active,.hp-requirement-number){background:var(--hw-accent-soft)}
+#app .hp-compose-page :is(.hp-type-choice.active,.hp-draft-preview-entry,.hp-attachment-heading>button,.hp-recipient-mode-buttons button.active){border-color:var(--hw-accent-border)}
+#app .hp-compose-page .hp-type-choice.active{border-color:var(--hw-accent)}
+#app .hp-compose-page.hp-compose-onepage .hp-primary{background:var(--hw-accent);background-image:none;box-shadow:none;color:#fff}
+#app .hp-compose-page.hp-compose-onepage .hp-primary:disabled{background:#cbd2dc;color:#fff}
+#app .hp-compose-page.hp-compose-onepage .hp-secondary{color:var(--hw-accent);border-color:var(--hw-accent-border)}
+#app .hp-compose-page .hp-compose-grade-switch.is-on:before{background:var(--hw-accent)}
+#app .hp-compose-page .hp-publish-switch input:checked{background:var(--hw-accent);border-color:var(--hw-accent)}
+#app .hp-compose-page input[type=checkbox]{accent-color:var(--hw-accent)}
+#app .hp-compose-page .hp-item-summary li>span{color:var(--hw-accent)}
+#app .hp-compose-page .hp-description-field .hp-paste-area:focus{border-color:var(--hw-accent);box-shadow:0 0 0 3px var(--hw-accent-soft)}
+/* Long attachment names must not impose an intrinsic width on the editor grid. */
+.hp-compose-page .hp-attachment-field{min-width:0;max-width:100%;box-sizing:border-box}
+.hp-compose-page .hp-attachment-list{min-width:0;grid-template-columns:minmax(0,1fr)}
+.hp-compose-page .hp-attachment-row{min-width:0;width:100%;max-width:100%;box-sizing:border-box}
+.hp-compose-page .hp-attachment-main{flex:1 1 0;min-width:0;max-width:100%}
+.hp-compose-page .hp-attachment-info>strong{white-space:normal;overflow-wrap:anywhere;word-break:normal;text-overflow:clip;line-height:1.5}
+.hp-compose-page .hp-attachment-info>small{white-space:normal;overflow-wrap:anywhere}
+.hp-compose-page .hp-attachment-side{flex:0 0 auto}
+/* Keep the section title and its secondary action on one readable row. */
+.hp-compose-page .hp-submit-settings>.hp-setting-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:nowrap}
+.hp-compose-page .hp-submit-settings>.hp-setting-head>h3{flex:0 0 auto;width:auto;white-space:nowrap;margin:0}
+.hp-compose-page .hp-submit-settings>.hp-setting-head>.hp-grade-scope-entry{flex:0 0 auto;width:auto;min-width:0;margin:0;padding:0;min-height:44px;white-space:nowrap}
+
+/* Demo sample choice is separate from the assignment's saved submission mode. */
+.hp-compose-page .hp-requirement-label{gap:8px;flex-wrap:nowrap}
+.hp-compose-page .hp-requirement-label>strong{flex:0 0 auto;white-space:nowrap}
+.hp-compose-page .hp-demo-content-picker{display:flex;align-items:center;gap:6px;min-width:0}
+.hp-compose-page .hp-demo-content-picker>select{width:86px;flex:0 0 86px;min-height:44px;box-sizing:border-box;padding:4px;border:1px solid var(--hw-accent-border,#b3ccf9);border-radius:8px;background:#fff;color:var(--hw-accent,#3478f6);font:12px inherit;font-size:12px}
+.hp-compose-page .hp-demo-content-picker>.hp-demo-fill{width:auto;flex:0 0 auto;min-height:44px;margin:0;padding:0;white-space:nowrap;font-size:12px}
+
+/* Whole homework has one submission area, without an item card. */
+.hp-whole-submission .hp-item-action{width:100%;min-height:44px}
+body.dw-ui-new #app .hp-draft-preview-content.parent-main .hp-whole-submission{border-color:#eeded3;box-shadow:none}
+body.dw-ui-new #app .hp-draft-preview-content.parent-main .hp-whole-submission .hp-item-action:disabled{background:#ed876e;color:#fff;box-shadow:none;opacity:1}
+
+.hp-draft-preview-content .hp-whole-requirements{margin:16px 0 0;padding-top:16px;border-top:1px solid #f0e4dc}.hp-whole-requirements .hp-inline-instructions p:last-child{margin-bottom:0}
+
+.hp-compose-exit{position:relative}.hp-compose-exit .hp-exit-close{position:absolute;right:10px;top:6px;width:44px;height:44px;background:none;border:0;font-size:24px;color:#65778a}.hp-compose-exit #hp-exit-save{color:#3478f6;font-weight:600}.hp-save-toast{position:absolute;z-index:10000;left:50%;top:45%;transform:translate(-50%,-50%);padding:14px 20px;border-radius:10px;background:rgba(20,30,45,.88);color:#fff;font-size:14px;white-space:nowrap;pointer-events:none}
+
+.hp-compose-page .hp-submit-settings>.hp-setting-inline{display:flex;flex-wrap:nowrap;gap:12px;margin-bottom:8px}.hp-setting-inline .hp-item-settings-entry{margin-left:auto;flex:none;min-height:44px;padding:0;border:0;background:transparent;color:#3478f6;font-size:12px;white-space:nowrap}.hp-compose-page .hp-setting-inline>.hp-grade-scope-entry{font-size:12px}
+
+.hp-parent-requirements{line-height:1.6}.hp-parent-requirements h3{margin:0 0 12px;font-size:14px;font-weight:500}.hp-parent-requirements .hp-inline-instructions p{white-space:pre-wrap;overflow-wrap:anywhere}

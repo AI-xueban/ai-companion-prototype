@@ -26,7 +26,7 @@ Page({
     today: [] as ReturnType<typeof timelineRows>, timeline: [] as ReturnType<typeof timelineRows>,
     mistakes: [] as ReturnType<typeof reportMistakes>, corrected: 0, expandedMistake: '',
     subjects: [] as ReturnType<typeof reportSubjects>, childDays: 0, activities: 0, subjectCount: 0,
-    week: null as ReturnType<typeof reportWeeklyComparison>, weekDetails: false, weekActivities: 0,
+    week: null as ReturnType<typeof reportWeeklyComparison>, weekDetails: false, weekActivities: 0, talkOpen: false, weekWholeResult:'',
     selectedActivity: null as ReturnType<typeof activityEvidence>,
   },
   onShow() {
@@ -34,7 +34,7 @@ Page({
     if (!scope) { wx.reLaunch({ url: '/pages/auth/login/index' }); return; }
     const { student, children } = scope;
     if (student.id !== this.data.studentId) {
-      this.setData({ detail: 'home', tab: 'overview', subject: 'all', selectedActivity: null, expandedMistake: '', weekDetails: false });
+      this.setData({ detail: 'home', tab: 'overview', subject: 'all', selectedActivity: null, expandedMistake: '', weekDetails: false, talkOpen:false });
     }
     this.setData({ studentId: student.id, studentName: student.name, className: student.className, childPickerOpen: false,
       children: children.map(child => ({ ...child, selected: child.id === student.id })) });
@@ -47,7 +47,7 @@ Page({
   },
   changeTab(event: WechatMiniprogram.BaseEvent) {
     const tab = event.currentTarget.dataset.tab;
-    if (tab === 'overview' || tab === 'week') this.setData({ tab, detail: 'home', weekDetails: false, selectedActivity: null });
+    if (tab === 'overview' || tab === 'week') this.setData({ tab, detail: 'home', weekDetails: false, talkOpen:false, selectedActivity: null });
   },
   changeDay(event: WechatMiniprogram.CustomEvent<{ value: string }>) {
     const day = Number(event.detail.value);
@@ -78,6 +78,7 @@ Page({
     const id = String(event.currentTarget.dataset.id);
     if (this.data.mistakes.some(row => row.id === id)) this.setData({ expandedMistake: this.data.expandedMistake === id ? '' : id });
   },
+  toggleTalk(){this.setData({talkOpen:!this.data.talkOpen});},
   toggleWeekDetails() { this.setData({ weekDetails: !this.data.weekDetails }); },
   openActivity(event: WechatMiniprogram.BaseEvent) {
     const scope = guardianScope();
@@ -103,13 +104,15 @@ Page({
     const child = this.data.period === '30d' ? all : queryLearning('7d', student.classId, 'all', student.id, true);
     const weekly = queryLearning('7d', student.classId, 'all', student.id, true);
     const mistakes = reportMistakes(all, this.data.day);
+    const week=reportWeeklyComparison(weekly),pair=week?.pairs[0];
+    const weekWholeResult=pair?(pair.before.result===pair.after.result?'两次均'+pair.after.result.replace(/^整题/,''):pair.before.result+' → '+pair.after.result):'';
     const timeline = timelineRows(child);
     const subjects = reportSubjects(child);
     this.setData({
       today: timelineRows(learningOnDay(all, this.data.day)), mistakes, corrected: mistakes.filter(row => row.correction).length,
       subjects, timeline: this.data.subject === 'all' ? timeline : timeline.filter(row => row.subject === this.data.subject),
       childDays: new Set(child.activities.map(row => row.day)).size, activities: child.activities.length, subjectCount: subjects.length,
-      week: reportWeeklyComparison(weekly), weekActivities: weekly.activities.length,
+      week, weekWholeResult, weekActivities: weekly.activities.length,
     });
   },
   openHomework() { wx.redirectTo({ url: '/pages/guardian/homework/index' }); },

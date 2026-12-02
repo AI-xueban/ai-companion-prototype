@@ -408,6 +408,19 @@
     .teacher-security-logout{width:100%;min-height:44px;border:0;background:transparent;color:#62748a;font-size:13px;font-weight:500;cursor:pointer}
   .screen:has(>.teacher-tabbar)>.teacher-main{padding-bottom:104px}
 .teacher-agreement-row{display:flex;align-items:center;justify-content:center;gap:1px;margin-top:12px;white-space:nowrap;font-size:10px;line-height:22px;color:#8397aa}.teacher-agreement-row label{display:flex;align-items:center;gap:4px}.teacher-agreement-row input{width:13px;height:13px;margin:0;accent-color:#4d99de}.teacher-agreement-row button{padding:0;border:0;background:none;color:#3788ca;font:inherit;cursor:pointer}.teacher-agreement-mask{position:absolute;inset:0;z-index:120;background:#f6fbff;border-radius:inherit;display:flex;align-items:stretch;padding:52px 20px 24px;box-sizing:border-box}.teacher-agreement-detail{display:flex;flex-direction:column;width:100%;min-height:0}.teacher-agreement-detail header{display:flex;justify-content:space-between;align-items:center;color:#244766;font-size:17px}.teacher-agreement-detail header button{border:0;background:none;color:#3788ca;padding:10px}.teacher-agreement-body{flex:1;overflow:auto;padding:20px 0;color:#5c7389;font-size:13px;line-height:1.8}.teacher-agreement-body h3{font-size:14px;color:#345875}.teacher-agreement-body p{margin:8px 0 22px}
+    .sa-page{gap:16px}.sa-feedback{margin:0;padding:10px 12px;background:#eaf3ff;border-radius:10px;color:#2466b8;font-size:14px;line-height:1.6}.sa-feedback:empty{display:none}.sa-page h2{margin:0;color:#173866;font-size:18px;line-height:1.5}
+    .sa-filters label{display:block;margin:0 0 8px;color:#28445f;font-size:14px;font-weight:600}
+    .sa-filters select,.sa-filters input{display:block;width:100%;box-sizing:border-box;min-height:48px;border:1px solid #dbe5ef;border-radius:12px;background:#fff;padding:10px 12px;color:#173866;font:inherit}
+    .sa-filters select{margin-top:8px;margin-bottom:16px}.sa-count{margin:0 0 10px;color:#536c88;font-size:13px}
+    .sa-search-row{position:relative}.sa-filters .sa-search-row input{width:100%;padding-right:52px}.sa-search-button{position:absolute;right:2px;top:2px;width:44px;height:44px;display:grid;place-items:center;padding:0;border:0;border-radius:10px;background:transparent;color:#536c88;cursor:pointer}.sa-search-button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+    .sa-class-options{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}.sa-class-options button{min-height:44px;padding:8px 12px;border:1px solid #dbe5ef;border-radius:10px;background:#fff;color:#536c88;font:inherit;font-size:14px;cursor:pointer}.sa-class-options button[aria-pressed=true]{color:#2466b8;border-color:#92b9ee;background:#eaf3ff;font-weight:600}.sa-scope-filters{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:12px}.sa-scope-filters label{min-width:0}.sa-scope-filters select{margin-bottom:8px;padding-right:6px}
+    .sa-student{display:flex;align-items:center;gap:12px;padding:12px 14px}.sa-student-info{flex:1;min-width:0}.sa-student+.sa-student{border-top:1px solid #edf2f6}.sa-student h2{font-size:16px;overflow-wrap:anywhere}
+    .sa-student p{margin:4px 0 0;color:#536c88;font-size:13px;line-height:1.5;overflow-wrap:anywhere}.sa-student p strong{color:#28445f;font-size:15px;font-weight:500}
+    .sa-row-actions{display:flex;flex-shrink:0;justify-content:flex-end}.sa-row-actions button,.sa-secondary{min-height:44px;padding:8px 12px;border:1px solid #dbe5ef;border-radius:10px;background:#fff;color:#2466b8;font:inherit;font-size:14px;cursor:pointer}
+    .sa-row-actions button:last-child{background:#eef5ff;border-color:#dbe9fc}.sa-card{padding:18px}.sa-card p{color:#536c88;margin:5px 0 18px;font-size:14px}
+    .sa-screen{position:relative}.sa-dialog-mask{position:absolute;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:16px;background:#152c4d66}.sa-dialog{box-sizing:border-box;width:100%;max-height:100%;overflow:auto;background:#fff;border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:16px;box-shadow:0 12px 40px #152c4d26}.sa-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.sa-dialog-head h2{margin:0;font-size:18px;color:#173866}.sa-dialog-close{width:44px;height:44px;flex-shrink:0;border:0;border-radius:10px;background:#f1f5fa;color:#536c88;font-size:24px;cursor:pointer}.sa-dialog .sa-card{padding:0;border:0;box-shadow:none}.sa-dialog .sa-card p{margin-bottom:12px}.sa-success{margin:0;color:#258353;font-size:14px}.sa-student .sa-reset-time{font-size:12px;color:#64778c;line-height:1.6}.sa-reset-time time{white-space:normal}.sa-dialog .sa-feedback:empty{display:none}
+    .sa-card dl{margin:0}.sa-card dl div{display:flex;gap:16px;justify-content:space-between;padding:12px 0;border-top:1px solid #edf2f6;font-size:14px}.sa-card dt{color:#536c88;flex-shrink:0}.sa-card dd{margin:0;color:#173866;font-weight:600;overflow-wrap:anywhere;user-select:text}
+    .sa-impact,.sa-empty{color:#536c88;font-size:14px;line-height:1.7;margin:0}.sa-empty{padding:24px 16px}.sa-error{color:#b44343;font-size:14px;line-height:1.6;margin:0}.sa-actions{display:grid;gap:12px}.sa-actions button{width:100%}.sa-page button:disabled{opacity:.55;cursor:wait}.sa-page button:focus-visible{outline:2px solid #2466b8;outline-offset:3px}
 </style>
   <link rel="stylesheet" href="demo-workspace.css" />
 </head>
@@ -462,6 +475,7 @@
   <script src="page-demo-tools.js"></script>
   <script src="homework-console.js"></script>
   <script src="parent-prototype.js?v=20261105-parent-phone-sheet"></script>
+  <script src="student-accounts.js"></script>
   <script>
     const student={name:'李涵',initial:'李',school:'罗湖实验学校',className:'七年级(2)班',code:'1001055'};
     const params=new URLSearchParams(location.search);let stage=params.get('page')||'home';let enteredCode=student.code;const app=document.getElementById('app');if(params.get('review')==='1')document.body.classList.add('review-mode');const previous={auth:'home',code:'auth',confirm:'code',pending:'confirm',approved:'pending',teacherLaunch:'home',teacherLogin:'home',teacherPhone:'teacherLogin',teacherBind:'teacherPhone',teacherDesk:'teacherLogin',teacherSecurity:'teacherDesk'};let teacherCodeSent=false;let teacherLoginMode='sms';let teacherPhoneDraft='';let teacherPhoneFromWechat=false;const teacherVerifiedPhoneKey='ai_companion_demo_teacher_verified_phone';let teacherOtherDeviceConfirmed=false;let teacherOriginalDeviceKicked=false;let selectedTeacherClass='七年级(2)班';let demoTeacherWechatBound=localStorage.getItem('ai_companion_demo_teacher_wechat_binding')==='teacher-demo-001';let teacherSecurityNotice='';let teacherFlow='';let teacherFlowStep=0;let teacherBranch='normal';let teacherFlowOutcome='';let teacherReplacePending=false;let teacherPhoneSheetOpen=false;let teacherQuickNotice='';const teacherDemoSessionKey='ai_companion_demo_teacher_session';const teacherManualLogoutKey='ai_companion_demo_teacher_manual_logout';
@@ -595,6 +609,7 @@
       </main>`;
       syncReview();
     }
+    function teacherStudents(){studentAccounts.render()}
     function teacherMine(){
       const grants=workbenchPrototype.getGrantedViews();
       const homeroomClass=teacherAvailability!=='noClasses'&&grants.includes('homeroom')?schoolDemoRoster.getDemoClass('c1')?.name:null;
@@ -617,6 +632,7 @@
             <span>任教科目与班级</span><span class="teacher-mine-value">${subjectCount?subjectCount+' 门科目':'暂无'}</span><span class="teacher-mine-arrow" aria-hidden="true">›</span>
           </button>
           <div class="teacher-mine-item"><span>班主任班级</span><span class="teacher-mine-value">${homeroomClass||'暂无'}</span></div>
+          ${studentAccounts.allowedClasses().length?'<button class="teacher-mine-item" id="teacher-students-entry" type="button" onclick="studentAccounts.start()"><span>学生账号</span><span class="teacher-mine-value">查看与重置密码</span><span class="teacher-mine-arrow" aria-hidden="true">›</span></button>':''}
           <div class="teacher-mine-item"><span>学校管理员</span><span class="teacher-mine-value${isAdmin?' teacher-mine-status':''}">${isAdmin?'是':'否'}</span></div>
         </div>
       </section>
@@ -1038,11 +1054,12 @@ app.innerHTML='<main class="screen control-screen">'+top+'<section class="contro
     function selectTeacherClass(name){selectedTeacherClass=name;teacherDesk()}
     function showTeacherModule(name){alert(`${name}页面待接入。`)}
     function go(next){
+      if(next!=='teacherStudents')window.studentAccounts?.clear();
       if(['auth','code','confirm','pending','approved'].includes(next))next='parent';
       stage=next;
       // Embedded previews may allow rendering while rejecting changes to their address.
       try{history.replaceState(null,'',location.pathname+(params.get('review')==='1'?'?review=1&page=':'?page=')+next);}catch{}
-      ({home,parent:parentPrototype.render,teacherLaunch,teacherLogin,teacherPhone:teacherPhoneLogin,teacherBind,teacherDeviceConfirm,teacherDeviceKicked,teacherDesk,teacherSecurity,teacherTeaching,teacherUnavailable:showTeacherAccountUnavailable}[next]||home)();
+      ({home,parent:parentPrototype.render,teacherLaunch,teacherLogin,teacherPhone:teacherPhoneLogin,teacherBind,teacherDeviceConfirm,teacherDeviceKicked,teacherDesk,teacherSecurity,teacherTeaching,teacherStudents,teacherUnavailable:showTeacherAccountUnavailable}[next]||home)();
     }
     function enterDemoRole(role){
       if(role==='parent'){
@@ -1135,7 +1152,7 @@ app.innerHTML='<main class="screen control-screen">'+top+'<section class="contro
       else if(stage==='parent'){
         if(params.get('scenario'))parentPrototype.scenario(params.get('scenario'));
         else enterDemoRole('parent');
-      }else ({home,parent:parentPrototype.render,teacherLaunch,teacherLogin,teacherPhone:teacherPhoneLogin,teacherBind,teacherDeviceConfirm,teacherDeviceKicked,teacherDesk,teacherSecurity,teacherTeaching,teacherUnavailable:showTeacherAccountUnavailable}[stage]||home)();
+      }else ({home,parent:parentPrototype.render,teacherLaunch,teacherLogin,teacherPhone:teacherPhoneLogin,teacherBind,teacherDeviceConfirm,teacherDeviceKicked,teacherDesk,teacherSecurity,teacherTeaching,teacherStudents,teacherUnavailable:showTeacherAccountUnavailable}[stage]||home)();
     }
   </script>
   <script src="learning-demo.js"></script>

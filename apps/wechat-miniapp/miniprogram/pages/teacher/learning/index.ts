@@ -53,7 +53,7 @@ Page({
     if (this.data.scope.view === 'subject' && this.data.selectedStudentId && this.data.personalCompact !== (event.scrollTop > 230)) this.setData({ personalCompact: event.scrollTop > 230 });
   },
   data: {
-    correctionPage: null as CorrectionPage|null, correctionRoute:null as CorrectionRoute|null, correctionLegacy:false,correctionScopeNames:[] as string[],
+    correctionPage: null as CorrectionPage|null, correctionRoute: null as CorrectionRoute | null, correctionBrowseMode:'source' as 'source'|'knowledge', correctionLegacy:false,correctionScopeNames:[] as string[],
     scope: { view: 'school', period: '7d', grade: 'all', classId: 'all' } as LearningScope,
     tab: 'overview' as LearningTab, asOf: REPORT_END, schoolName: SCHOOL_NAME, title: '', viewLabel: '', scopeLabel: '', filterSummary: '', filtersOpen: false,
     greetingName: '', teacherDesignation: '', views: [] as Array<{ id: WorkView; label: string; selected: boolean }>, switchableViews: [] as Array<{ id: WorkView; label: string }>, roleMenuOpen: false,
@@ -139,7 +139,7 @@ Page({
     const profile = getSession()?.profile;
     const view = event.currentTarget.dataset.view as WorkView;
     if (!profile || !availableWorkViews(profile).includes(view)) return;
-    this.correctionTrail=[];this.setData({correctionRoute:null,correctionLegacy:false});
+    this.correctionTrail=[];this.setData({correctionRoute:null,correctionLegacy:false,correctionBrowseMode:'source'});
     this.savedLearningScopes[this.data.scope.view] = { ...this.data.scope };
     const initial = selectWorkView(profile, view);
     const scope = learningScope(profile, this.savedLearningScopes[view] ?? initial);
@@ -343,7 +343,7 @@ Page({
     if(!profile||!availableWorkViews(profile).includes(scope.view)){this.setData({correctionPage:null});return;}
     const subject=workLearningSubject(scope,profile),base=queryWorkLearning({...scope,period:'30d'},'all',profile,true);
     const source=correctionSource(base,scope.view==='subject'?subject:'all');
-    this.setData({correctionScopeNames:['全部班级',...this.data.classes.map(c=>c.name)],correctionPage:correctionPage(source,{role:scope.view,subject:scope.view==='subject'?subject:'all',days:parseInt(scope.period)},this.data.correctionRoute||{page:'home'})});
+    this.setData({correctionScopeNames:['全部班级',...this.data.classes.map(c=>c.name)],correctionPage:correctionPage(source,{role:scope.view,subject:scope.view==='subject'?subject:'all',days:parseInt(scope.period),browseMode:this.data.correctionBrowseMode},this.data.correctionRoute||{page:'home'})});
   },
   changeCorrectionClass(event:WechatMiniprogram.CustomEvent<{value:string}>){const n=Number(event.detail.value);if(this.data.scope.view!=='school')return;this.changeClass({currentTarget:{dataset:{id:n?this.data.classes[n-1]?.id:'all'}}} as unknown as WechatMiniprogram.BaseEvent);},
   changeCorrectionGrade(event:WechatMiniprogram.CustomEvent<{value:string}>){const grade=['all','7','8'][Number(event.detail.value)];if(this.data.scope.view!=='school'||!grade)return;this.changeGrade({currentTarget:{dataset:{grade}}} as unknown as WechatMiniprogram.BaseEvent);},
@@ -354,10 +354,11 @@ Page({
     if(route.page==='legacy-roster'){this.setData({correctionLegacy:true,tab:'students'});this.refresh();return;}
     if(route.page==='legacy-student'){if(this.data.scope.view!=='subject'||!route.studentId)return;this.setData({correctionLegacy:true});this.showStudent(route.studentId,((route.days||7)+'d') as LearningPeriod);return;}
     const current=this.data.correctionRoute;
-    if(current?.page!==route.page||current?.classId!==route.classId||current?.subject!==route.subject||current?.knowledge!==route.knowledge||current?.questionId!==route.questionId||current?.studentId!==route.studentId||current?.originalId!==route.originalId||current?.eventId!==route.eventId)this.correctionTrail.push({route:current,scroll:this.scrollTop});
+    if(current?.page!==route.page||current?.classId!==route.classId||current?.subject!==route.subject||current?.knowledge!==route.knowledge||current?.questionId!==route.questionId||current?.studentId!==route.studentId||current?.originalId!==route.originalId||current?.eventId!==route.eventId||current?.sourceId!==route.sourceId)this.correctionTrail.push({route:current,scroll:this.scrollTop});
     this.setData({correctionRoute:{...route},roleMenuOpen:false,filtersOpen:false});this.refreshCorrection();wx.pageScrollTo({scrollTop:0,duration:0});
   },
   correctionExplain(){this.correctionGo({currentTarget:{dataset:{route:{...this.data.correctionRoute,page:'explain'}}}} as unknown as WechatMiniprogram.BaseEvent);},
+  correctionMode(event:WechatMiniprogram.BaseEvent){const mode=event.currentTarget.dataset.mode;if(this.data.scope.view!=='subject'||!['source','knowledge'].includes(mode)||this.data.correctionRoute&&(this.data.correctionRoute.page!=='wrong'||this.data.correctionRoute.knowledge))return;this.setData({correctionBrowseMode:mode,...(this.data.correctionRoute?{correctionRoute:{...this.data.correctionRoute,browseMode:mode}}:{})});this.refreshCorrection();},
   correctionSearch(event:WechatMiniprogram.CustomEvent<{value:string}>){if(!this.data.correctionRoute)return;this.setData({correctionRoute:{...this.data.correctionRoute,search:event.detail.value.trim()}});this.refreshCorrection();},
   correctionPeriod(event:WechatMiniprogram.BaseEvent){const days=Number(event.currentTarget.dataset.days);if(![1,7,14,30].includes(days))return;if(this.data.correctionRoute)this.setData({correctionRoute:{...this.data.correctionRoute,days}});else{if(!this.data.correctionPage?.periods.includes(days))return;this.setData({scope:{...this.data.scope,period:(days+'d') as LearningPeriod}});}this.refreshCorrection();},
   openStudent(event: WechatMiniprogram.BaseEvent) {
@@ -422,10 +423,11 @@ Page({
     });
   },
   selectPersonalKnowledge(event: WechatMiniprogram.BaseEvent){
-    const topic=this.data.personalView?.topics[Number(event.currentTarget.dataset.index)]?.name;
+    const index=Number(event.currentTarget.dataset.index);const topic=index===-1?'all':this.data.personalView?.topicOptions[index+1];
     if(!topic)return;
-    this.setData({personalTopic:topic,personalFilter:'all',personalQuestionId:'',correctionHistoryId:''});this.refreshPersonalView(() => this.personalPositionQuestions());
+    this.setData({personalTopic:topic,personalFilter:index===-1?this.data.personalFilter:'all',personalQuestionId:'',correctionHistoryId:''});this.refreshPersonalView(() => this.personalPositionQuestions());
   },
+  showPersonalExplanation(){wx.showModal({title:'统计说明',content:'按所选时段首次作答统计；订正进展读取至数据截至日。有订正包含结果待确认的提交，不抵扣答错题数。未关联知识点的题也计入总览。',showCancel:false});},
   changePersonalTopic(event: WechatMiniprogram.CustomEvent<{value:string}>){
     const index=Number(event.detail.value),topic=index===0?'all':this.data.personalView?.topicOptions[index];
     if(!topic)return;

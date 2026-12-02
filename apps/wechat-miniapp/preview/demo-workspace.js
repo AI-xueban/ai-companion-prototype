@@ -11,7 +11,7 @@ window.demoWorkspace = (() => {
     {id:'login',label:'登录与绑定',roles:[{id:'parent',label:'家长',items:parentLogin},{id:'teacher',label:'教师',items:teacherLogin}]},
     {id:'learning',label:'学情',items:[entry('learn-parent','孩子学情','parentTab','learning'),entry('learn-subject','任教学情','learning','subject'),entry('learn-class','班主任学情','learning','homeroom'),entry('learn-school','学校学情','learning','school'),entry('learn-students','学生学情','learning','students')]},
     {id:'homework',label:'作业与打卡',roles:[
-      {id:'teacher',label:'教师',items:[entry('hw-guide','标准讲解｜发布到订正反馈','guided','homework'),entry('hw-list','作业列表','homework','teacher'),entry('hw-publish','发布作业／打卡','homework','publish'),entry('hw-review','批改与复核','homeworkState','review'),entry('hw-release','发布与同步结果','homeworkState','unreleased'),entry('hw-flow','完整流程（从发布开始）','flow','homework')]},
+      {id:'teacher',label:'教师',items:[entry('hw-guide','标准讲解｜发布到订正反馈','guided','homework'),entry('hw-list','作业列表','homework','teacher'),entry('hw-publish-uniform','整份布置作业（主流程）','uniformPublish','publish'),entry('hw-publish','发布作业／打卡','homework','publish'),entry('hw-publish-items','逐项拆分示例（可选）','itemPublish','publish'),entry('hw-review','批改与复核','homeworkState','review'),entry('hw-release','发布与同步结果','homeworkState','unreleased'),entry('hw-flow','完整流程（从发布开始）','flow','homework')]},
       {id:'parent',label:'家长',items:[entry('hw-parent','作业待办与提交','homework','parent'),entry('hw-parent-result','查看批改结果','homeworkState','released',{role:'parent'}),entry('hw-parent-correction','订正','homeworkCorrection','released'),entry('hw-parent-ai-demo','AI 解题','tutorWalkthrough','tutor')]}
     ]},
     {id:'control',label:'管控',items:[entry('ctl-teacher','教师管控','control','teacher'),entry('ctl-admin','学校管理员管控','control','admin'),...Object.entries({borrowing:'柜机借用管控',duration:'使用时长管控',homework:'智阅作业权限',world:'万象视界',lock:'锁屏'}).map(([key,label])=>entry('ctl-'+key,label,'controlModule',key))]},
@@ -43,6 +43,8 @@ window.demoWorkspace = (() => {
     else if(item.kind==='teacherTab'){teacherReady();switchTeacherTab(item.value);}
     else if(item.kind==='teacherSecurity'){teacherReady();teacherTab='mine';go('teacherSecurity');}
     else if(item.kind==='learning'){teacherReady();workbenchPrototype.demoIdentity('all');workbenchPrototype.view(item.value==='students'?'subject':item.value);teacherTab='learning';go('teacherDesk');if(item.value==='students')workbenchPrototype.tab('students');}
+    else if(item.kind==='uniformPublish'){startHomeworkPublishDemo();homeworkPrototype.startUniformPublishDemo();}
+    else if(item.kind==='itemPublish'){startHomeworkPublishDemo();homeworkPrototype.newTeacherDraft();homeworkPrototype.fillDemoPaste();}
     else if(item.kind==='homework'){if(item.value==='parent'){parentReady();homeworkPrototype.resetParentView();parentPrototype.tab('homework');}else if(item.value==='publish')startHomeworkPublishDemo();else showHomeworkTeacherDemo();}
     else if(item.kind==='homeworkCurrent'){activeFlow='homework';homeworkDemoConsole.role(item.value,true,item.value==='parent');}
     else if(item.kind==='homeworkExperience'){activeFlow='homework';homeworkDemoConsole.role('teacher',false);homeworkPrototype.prepareWorkflowExperience();}

@@ -131,6 +131,7 @@ Page({
     studentSearch: '',
     draftItems: [] as Array<DraftItem & { submitLabel: string; submitIndex: number }>,
     composeStep: 0,
+    itemEditorOpen:false, itemEditorItems:[] as DraftItem[], itemEditorOriginal:'', itemEditorError:'',
     settingMode: 'uniform',
     uniformType: '' as SubmitType | '',
     uniformTypeIndex: 0,
@@ -234,7 +235,8 @@ Page({
   draftScrollTop:0,
   onPageScroll(event:{scrollTop:number}){if(this.data.mode==='drafts')this.draftScrollTop=event.scrollTop;},
   onUnload() { this.pauseStudentVideo();this.saveTeacherDraft(); },
-  saveTeacherDraft() {
+  saveTeacherDraft(explicit = false) {
+    if (!explicit) return true;
     const userId = getSession()?.profile.userId;
     if (!userId || !this.data.hasDraft) return;
     const { draft, composeStep, settingMode, uniformType, recognizedCount, recognitionStale } = this.data;
@@ -350,7 +352,7 @@ Page({
   toggleHomeworkRole(){const profile=getSession()?.profile;if(!profile)return;const views=availableWorkViews(profile).filter(view=>view!=='school'),labels={homeroom:'班主任',subject:'任课老师'};if(!views.length)return;wx.showActionSheet({itemList:views.map(view=>labels[view]),success:r=>{if(this.saveTeacherDraft()===false)return;selectWorkView(profile,views[r.tapIndex] as WorkView);this.setData({mode:'list',draftMenuId:'',draftDeleteOpen:false});this.onShow();}});},
   refreshOtherDrafts(){
     const id=getSession()?.profile.userId;if(!id)return;
-    try{const rows=this.readTeacherDraftArchive();const all=[...rows];if(this.data.hasDraft&&draftHasContent(this.data.draft))all.push({id:'current',saved:{draft:this.data.draft,composeStep:this.data.composeStep,settingMode:this.data.settingMode,uniformType:this.data.uniformType,recognizedCount:this.data.recognizedCount,recognitionStale:this.data.recognitionStale,updatedAt:(wx.getStorageSync(teacherDraftKey(id)) as SavedTeacherDraft|undefined)?.updatedAt||0}});
+    try{const rows=this.readTeacherDraftArchive();const all=[...rows];const saved=wx.getStorageSync(teacherDraftKey(id)) as SavedTeacherDraft|undefined;if(saved?.draft)all.push({id:'current',saved});
       const draftRows=all.map(row=>{const d=row.saved.draft;return {id:row.id,title:d.title||'未命名作业',subject:d.subject||'综合',kindLabel:d.kind==='checkin'?'打卡':'作业',itemCount:d.items.length,classLabel:d.classIds.map(id=>DEMO_CLASSES.find(c=>c.id===id)?.name||id).join('、')||'待选择班级',deadline:d.deadline||'待设置',expired:homeworkTime(d.deadline)<=Date.now(),editedLabel:row.saved.updatedAt?'最近编辑 '+formatDateTime(new Date(row.saved.updatedAt)):'历史草稿 · 编辑时间未记录',updatedAt:row.saved.updatedAt||0};}).sort((a,b)=>b.updatedAt-a.updatedAt);
       this.setData({otherDrafts:rows.map(row=>({id:row.id,title:row.saved.draft.title||'未命名作业',deadline:row.saved.draft.deadline,expired:homeworkTime(row.saved.draft.deadline)<=Date.now()})),draftRows,draftListError:''});
     }catch{this.setData({draftListError:'草稿暂时无法读取，请重试；原内容仍保留。'});}
@@ -359,7 +361,7 @@ Page({
   retryDraftList(){this.setData({draftFeedback:''});this.refreshOtherDrafts();},
   archiveCurrentDraft():boolean {
     const id=getSession()?.profile.userId;if(!id||!this.data.hasDraft||!draftHasContent(this.data.draft))return true;
-    try{if(this.saveTeacherDraft()===false)return false;const rows=this.readTeacherDraftArchive();rows.unshift({id:'draft-'+Date.now()+'-'+Math.random().toString(36).slice(2),saved:wx.getStorageSync(teacherDraftKey(id)) as SavedTeacherDraft});wx.setStorageSync(teacherDraftKey(id)+':archive',rows);return true;}
+    try{if(!wx.getStorageSync(teacherDraftKey(id)))return true;const rows=this.readTeacherDraftArchive();rows.unshift({id:'draft-'+Date.now()+'-'+Math.random().toString(36).slice(2),saved:wx.getStorageSync(teacherDraftKey(id)) as SavedTeacherDraft});wx.setStorageSync(teacherDraftKey(id)+':archive',rows);return true;}
     catch{this.setData({draftFeedback:'草稿保存失败，请重试；当前内容仍保留。'});return false;}
   },
   newTeacherDraft(){if(this.data.readOnly)return;const origin=this.data.mode==='drafts'?'drafts':'list';if(!this.archiveCurrentDraft())return;try{const id=getSession()?.profile.userId;if(id)wx.removeStorageSync(teacherDraftKey(id));}catch{this.setData({draftFeedback:'草稿存储不可用，请重试。'});return;}this.setData({draftReturnMode:origin,hasDraft:false,recognizedCount:0,recognitionStale:false});this.startCompose();this.refreshOtherDrafts();},
@@ -396,8 +398,17 @@ Page({
     if(!existing&&profile&&this.data.listSubject!=='all'&&teachingSubjectOptions(profile,this.data.scope).includes(this.data.listSubject)){draft.subject=this.data.listSubject;const allowed=subjectClassIds(profile,this.data.scope,draft.subject);draft.classIds=draft.classIds.filter(id=>allowed.includes(id));if(!draft.classIds.length)draft.classIds=allowed.slice(0,1);draft.title=formatHomeworkTitle(draft.subject,draft.kind);}
     this.setData({mode:'compose',draft,composeStep:0,uniformType:existing?this.data.uniformType:'',settingMode:existing?this.data.settingMode:'uniform',composeError:'',studentSearch:'',previewOpen:false,hasDraft:true});this.refreshDraft();
   },
-  backCompose() { if (this.data.composeStep > 0) this.setData({ composeStep: this.data.composeStep - 1, composeError: '' }); else if(this.data.draftReturnMode==='drafts')this.openTeacherDrafts();else this.backToList(); },
-  navigateBack() {if(this.data.reviewDraft){this.closeReview();return;}if(this.data.mode==='answer'){this.backQuestionList();return;}if(this.data.gradeScopeOpen){this.closeGradeScope();return;}if(this.data.studentPhotoOpen){this.closeStudentPhoto();return;}
+  saveComposeDraft(){if(!draftHasContent(this.data.draft)){wx.showToast({title:'请先填写作业内容',icon:'none'});return;}if(this.saveTeacherDraft(true)){this.setData({composeError:''});wx.showToast({title:'草稿已保存',icon:'success'});}},
+  backCompose() {
+    const id=getSession()?.profile.userId;if(!id)return;
+    let saved:SavedTeacherDraft|undefined;
+    try{saved=wx.getStorageSync(teacherDraftKey(id)) as SavedTeacherDraft|undefined;}catch{wx.showToast({title:'草稿读取失败，请重试',icon:'none'});return;}
+    const leave=()=>{const mode=this.data.draftReturnMode==='drafts'?'drafts':'list';this.setData({draft:saved?.draft||emptyDraft(this.data.draft.classIds[0]||TEACHER_CLASSES[0].id),hasDraft:Boolean(saved?.draft),settingMode:saved?.settingMode||'uniform',uniformType:saved?.uniformType||'photo',recognizedCount:saved?.recognizedCount||0,recognitionStale:Boolean(saved?.recognitionStale),composeStep:0,composeError:'',mode,previewOpen:false});if(mode==='drafts')this.refreshOtherDrafts();else this.refreshList();};
+    const changed=draftHasContent(this.data.draft)&&(!saved||JSON.stringify(saved.draft)!==JSON.stringify(this.data.draft)||saved.settingMode!==this.data.settingMode||saved.uniformType!==this.data.uniformType);
+    if(!changed){leave();return;}
+    wx.showModal({title:'是否保存为草稿？',content:'保存后可在草稿中继续编辑。',confirmText:'保存草稿',cancelText:'不保存',success:r=>{if(r.confirm){if(!this.saveTeacherDraft(true))return;saved=wx.getStorageSync(teacherDraftKey(id)) as SavedTeacherDraft;leave();wx.showToast({title:'草稿已保存',icon:'success'});}else if(r.cancel)leave();}});
+  },
+  navigateBack() {if(this.data.itemEditorOpen){this.cancelItemEditor();return;}if(this.data.reviewDraft){this.closeReview();return;}if(this.data.mode==='answer'){this.backQuestionList();return;}if(this.data.gradeScopeOpen){this.closeGradeScope();return;}if(this.data.studentPhotoOpen){this.closeStudentPhoto();return;}
     if(this.data.draftDeleteOpen||this.data.draftMenuId){this.closeDraftOverlay();return;}
     if (this.data.previewOpen) { this.closePreview(); return; }
     if (this.data.mode === 'question') this.backToStats();
@@ -423,8 +434,8 @@ Page({
     if(draft.classIds.some(id=>draft.recipientModes[id]==='selected'&&!DEMO_STUDENTS.some(student=>student.classId===id&&draft.targetStudentIds.includes(student.id))))return this.composeValidationError('请选择要接收作业的学生，部分班级至少选择一人。','recipients');
     this.setData({composeError:'',composeStep:0,previewOpen:false});return true;
   },
-  returnToHomeworkHome() { if(this.saveTeacherDraft()===false)return; this.setData({ fromSeries: false, entryTaskId: '', mode: 'list', previewOpen: false, gradeScopeOpen:false, selectedTask: null, summary: null, datePickerOpen: false }); returnToHomeworkModuleHome(); this.refreshList(); },
-  backToList() { if(this.data.mode==='compose'&&this.saveTeacherDraft()===false)return;if (this.data.fromSeries) { wx.navigateBack({ delta: 1 }); return; } this.setData({ mode: 'list', previewOpen: false, selectedTask: null, summary: null }); this.refreshList(); },
+  returnToHomeworkHome() { if(this.data.itemEditorOpen){this.cancelItemEditor();return;} if(this.saveTeacherDraft()===false)return; this.setData({ fromSeries: false, entryTaskId: '', mode: 'list', previewOpen: false, gradeScopeOpen:false, selectedTask: null, summary: null, datePickerOpen: false }); returnToHomeworkModuleHome(); this.refreshList(); },
+  backToList() { if(this.data.mode==='compose'){this.backCompose();return;}if (this.data.fromSeries) { wx.navigateBack({ delta: 1 }); return; } this.setData({ mode: 'list', previewOpen: false, selectedTask: null, summary: null }); this.refreshList(); },
   openLearning() { if (this.data.mode === 'list') wx.redirectTo({ url: '/pages/teacher/learning/index' }); },
   openDetail(event: WechatMiniprogram.BaseEvent) { this.setData({openedFromTaskList:false,detailClassId:this.data.listClassId});this.openTask(String(event.currentTarget.dataset.id),true); },
   openListTaskAction(event: WechatMiniprogram.BaseEvent) {
@@ -650,7 +661,44 @@ Page({
     this.setData({ draft: { ...this.data.draft, items }, recognizedCount: texts.length > 1 ? texts.length : 0, recognitionStale: false });
     this.refreshDraft();
   },
-  changeSettingMode(event: WechatMiniprogram.BaseEvent) { const mode = String(event.currentTarget.dataset.mode); const items = this.data.draft.items; const uniformType = mode === 'uniform' && this.data.settingMode !== mode ? (items.length && items.every(item => item.submitType === items[0].submitType) ? items[0].submitType : '') : this.data.uniformType; this.setData({ settingMode: mode, uniformType, expandedItemIndex: 0 }); },
+  toggleUniformGrading(event:WechatMiniprogram.CustomEvent<{value:boolean}>){const enabled=this.data.draft.kind==='homework'&&['photo','file'].includes(this.data.uniformType)&&event.detail.value;this.setData({draft:{...this.data.draft,items:this.data.draft.items.map(item=>({...item,gradingEnabled:enabled}))}});this.refreshDraft();this.saveTeacherDraft();},
+  openItemEditor() {
+    if(this.data.itemEditorOpen||this.data.readOnly)return;
+    if(this.data.recognitionStale){if(this.data.settingMode==='individual'){this.composeValidationError('内容已修改，请先确认重新识别','submission');return;}this.applyRecognition();}
+    this.setData({itemEditorOpen:true,itemEditorItems:JSON.parse(JSON.stringify(this.data.draft.items)),itemEditorOriginal:JSON.stringify(this.data.draft.items),itemEditorError:'',expandedItemIndex:0});
+  },
+  cancelItemEditor(){
+    const close=()=>this.setData({itemEditorOpen:false,itemEditorItems:[],itemEditorError:''});
+    if(JSON.stringify(this.data.itemEditorItems)!==this.data.itemEditorOriginal){wx.showModal({title:'放弃修改？',content:'本次逐项设置尚未保存。',success:r=>{if(r.confirm)close();}});}else close();
+  },
+  confirmItemEditor(){
+    const items=this.data.itemEditorItems.map(item=>({...item,title:item.title.trim(),gradingEnabled:this.data.draft.kind==='homework'&&['photo','file'].includes(item.submitType)&&Boolean(item.gradingEnabled)}));
+    const invalid=items.findIndex(item=>!item.title||!item.submitType);
+    if(invalid>=0){this.setData({itemEditorError:`请填写第 ${invalid+1} 项内容并选择提交方式`,expandedItemIndex:invalid});return;}
+    const oldDraft=this.data.draft, oldMode=this.data.settingMode,oldCount=this.data.recognizedCount,oldStale=this.data.recognitionStale;
+    let description=oldDraft.description;
+    if(JSON.stringify(oldDraft.items.map(i=>i.title))!==JSON.stringify(items.map(i=>i.title))){
+      const lines=description.split('\n'),first=lines.findIndex(line=>/^\s*(?:[1-9]\d*[.．、]|[（(]\d+[）)]|[①②③④⑤⑥⑦⑧⑨⑩]|[一二三四五六七八九十][、.．])/.test(line));
+      const prefix=first>=0?lines.slice(0,first).join('\n'):oldDraft.items.length===1&&oldDraft.items[0].title.trim()===description.trim()?'':description;
+      description=[prefix,items.map((item,index)=>`${index+1}. ${item.title}`).join('\n')].filter(Boolean).join('\n');
+    }
+    this.setData({draft:{...oldDraft,items,description},settingMode:'individual',recognizedCount:items.length,recognitionStale:false});
+    if(this.saveTeacherDraft()===false){this.setData({draft:oldDraft,settingMode:oldMode,recognizedCount:oldCount,recognitionStale:oldStale,itemEditorError:'保存失败，修改仍保留，请重试'});return;}
+    this.setData({itemEditorOpen:false,itemEditorItems:[],itemEditorError:''});this.refreshDraft();
+  },
+  cancelIndividualMode(){
+    const items=this.data.draft.items;if(!items.length)return;
+    const mixed=items.some(i=>i.submitType!==items[0].submitType||i.gradingEnabled!==items[0].gradingEnabled);
+    const type=mixed?(this.data.uniformType||'photo'):items[0].submitType;
+    const apply=()=>{this.setData({settingMode:'uniform',uniformType:type,draft:{...this.data.draft,items:items.map(i=>({...i,submitType:type,gradingEnabled:mixed?this.data.draft.kind==='homework'&&['photo','file'].includes(type):i.gradingEnabled}))}});this.refreshDraft();this.saveTeacherDraft();};
+    if(mixed)wx.showModal({title:'取消逐项设置',content:`全部作业项将统一为${type?SUBMIT_LABEL[type]:'图片'}，作业内容保留。`,success:r=>{if(r.confirm)apply();}});else apply();
+  },
+  changeSettingMode(event: WechatMiniprogram.BaseEvent) {if(event.currentTarget.dataset.mode==='individual')this.openItemEditor();else this.cancelIndividualMode();},
+  editItemTitle(event:WechatMiniprogram.CustomEvent<{value:string}>){const index=Number(event.currentTarget.dataset.index);this.setData({itemEditorItems:this.data.itemEditorItems.map((i,n)=>n===index?{...i,title:event.detail.value}:i)});},
+  editItemType(event:WechatMiniprogram.BaseEvent){const index=Number(event.currentTarget.dataset.index),type=String(event.currentTarget.dataset.type) as SubmitType;if(!TYPES.includes(type))return;this.setData({itemEditorItems:this.data.itemEditorItems.map((i,n)=>n===index?{...i,submitType:type,gradingEnabled:this.data.draft.kind==='homework'&&['photo','file'].includes(type)?(['photo','file'].includes(i.submitType)?i.gradingEnabled:true):false}:i)});},
+  editItemGrading(event:WechatMiniprogram.CustomEvent<{value:boolean}>){const index=Number(event.currentTarget.dataset.index);this.setData({itemEditorItems:this.data.itemEditorItems.map((i,n)=>n===index?{...i,gradingEnabled:event.detail.value}:i)});},
+  appendEditorItem(){const items=[...this.data.itemEditorItems,{...createItem(this.data.itemEditorItems.length),submitType:'photo' as SubmitType,gradingEnabled:this.data.draft.kind==='homework'}];this.setData({itemEditorItems:items,expandedItemIndex:items.length-1});},
+  removeEditorItem(event:WechatMiniprogram.BaseEvent){const index=Number(event.currentTarget.dataset.index);if(this.data.itemEditorItems.length<=1)return;const remove=()=>{const items=this.data.itemEditorItems.filter((_,n)=>n!==index);this.setData({itemEditorItems:items,expandedItemIndex:Math.min(index,items.length-1)});};if(this.data.itemEditorItems[index].title.trim())wx.showModal({title:`删除第 ${index+1} 项要求？`,success:r=>{if(r.confirm)remove();}});else remove();},
   applyUniformToAll() { this.setData({ settingMode: 'uniform', draft: { ...this.data.draft, items: this.data.draft.items.map(item => ({ ...item, submitType: this.data.uniformType,gradingEnabled:['photo','file'].includes(this.data.uniformType)&&this.data.draft.kind==='homework' })) } }); this.refreshDraft(); },
   toggleItemOptions(event: WechatMiniprogram.BaseEvent) { const index = Number(event.currentTarget.dataset.index); this.setData({ expandedItemIndex: this.data.expandedItemIndex === index ? -1 : index }); },
   selectUniformType(event: WechatMiniprogram.BaseEvent) {
@@ -706,7 +754,8 @@ Page({
   chooseMaterialAttachment() {
     if (this.data.attachmentSaving) return;
     const failed = (error: { errMsg: string }) => { if (!error.errMsg.includes('cancel')) wx.showToast({ title: '未能读取附件，请重试', icon: 'none' }); };
-    wx.showActionSheet({ itemList: ['手机相册 · 图片或视频', '拍照或拍摄视频', '微信聊天记录 · 图片、视频或文件'], success: result => {
+    wx.showActionSheet({ itemList: ['手机相册 · 图片或视频', '拍照或拍摄视频', '微信聊天记录 · 图片、视频或文件', '从作业素材库选择'], success: result => {
+      if(result.tapIndex===3){this.openWorksheetLibrary();return;}
       if (result.tapIndex === 2) {
         wx.chooseMessageFile({ count: 9, type: 'all', success: chosen => this.saveMaterialAttachments(chosen.tempFiles.map(file => ({ path: file.path, name: file.name, type: file.type === 'image' || /\.(png|jpe?g|webp|gif|bmp|heic)$/i.test(file.name) ? 'image' : file.type === 'video' || /\.(mp4|mov|m4v|webm)$/i.test(file.name) ? 'video' : /\.(mp3|m4a|wav|aac|ogg)$/i.test(file.name) ? 'audio' : 'file', size: file.size || 0, source: '微信聊天记录' }))), fail: failed });
       } else {

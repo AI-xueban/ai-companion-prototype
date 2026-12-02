@@ -38,7 +38,7 @@ page.nextCompose();
 if (!page.inspectDraft().classIds.includes('c2')) page.toggleClass('c2');
 assert.match(page.renderTeacher(), /作业标题/);
 assert.match(page.renderTeacher(), /发送给谁/);
-assert.match(page.renderTeacher(), /统一设置[\s\S]*逐项设置/);
+assert.match(page.renderTeacher(), /hp-item-summary[\s\S]*逐项设置[\s\S]*openItemEditor[\s\S]*cancelIndividualMode/);
 assert.doesNotMatch(page.renderTeacher(), /下一步：选择班级和学生|核对发布内容|确认发布/);
 assert.doesNotMatch(page.renderTeacher(), /发送范围/);
 

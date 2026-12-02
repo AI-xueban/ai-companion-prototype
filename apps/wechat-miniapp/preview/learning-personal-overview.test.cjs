@@ -46,4 +46,19 @@ p.openPersonalDates();p.changePersonalDate({...event({field:'end'}),detail:{valu
 p.backFromDetail();assert.equal(p.data.personalDatesOpen,false);assert.equal(p.data.selectedStudentId,id);
 p.studentOriginScroll=210;p.closeStudent();assert.equal(position.scrollTop,210);assert.equal(p.data.selectedStudentId,'');
 p.showStudent('c2-s01','30d');assert.equal(p.data.selectedStudentId,'');
+// Every displayed topic row must reconcile with the unfiltered overview,
+// including valid answers without a knowledge-point association.
+p.showStudent(id,'7d');
+const overviewValues=values(p.data.personalView),rows=p.data.personalView.topicRows;
+assert.deepEqual(rows.reduce((s,r)=>s.map((n,i)=>n+[r.correct,r.wrong,r.corrected][i]),[0,0,0]),overviewValues);
+const unknown=rows.find(r=>r.label==='未关联知识点');assert(unknown);
+p.selectPersonalKnowledge(event({index:unknown.topicIndex}));
+assert.equal(p.data.personalTopic,'知识点暂未明确');
+assert.equal(p.data.personalView.visible.length,unknown.all);
+assert(p.data.personalView.visible.every(q=>!q.knowledge));
+assert.deepEqual(values(p.data.personalView),overviewValues);
+p.selectPersonalFilter(event({filter:'corrected'}));assert.equal(p.data.personalView.visible.length,unknown.corrected);
+p.selectPersonalKnowledge(event({index:-1}));
+assert.equal(p.data.personalTopic,'all');assert.equal(p.data.personalFilter,'corrected');
+assert.deepEqual(values(p.data.personalView),overviewValues);
 console.log('PASS personal overview: range boundaries, data gaps, correction cutoff, independent filters, native onShow and return state, unauthorized student.');

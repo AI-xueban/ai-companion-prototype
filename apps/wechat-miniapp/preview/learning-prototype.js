@@ -4,12 +4,12 @@ window.learningPrototype = (() => {
   const roster = window.schoolDemoRoster;
   const state = { tab:'overview', detail:'home', day:0, period:'30d', subject:'all', activityId:'', mistakeId:'', compare:false };
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const button = (label, action, active) => `<button class="lp-chip${active?' active':''}" onclick="learningPrototype.${action}">${label}</button>`;
+  const button = (label, action, active) => `<button aria-pressed="${!!active}" class="lp-chip${active?' active':''}" onclick="learningPrototype.${action}">${label}</button>`;
   const link = (label, action, value='') => `<button class="lr-preview-link" onclick="learningPrototype.${action}"><span>${label}</span><b>${esc(value)} ›</b></button>`;
-  const panel = (label, body, hero=false) => `<section class="lr-preview-card${hero?' lr-preview-hero':''}"><h3>${label}</h3>${body}</section>`;
+  const panel = (label, body, hero=false,action='') => `<section class="lr-preview-card${hero?' lr-preview-hero':''}"><div class="lr-panel-head"><h3>${label}</h3>${action}</div>${body}</section>`;
   const evidence = row => `<div class="lr-preview-evidence"><strong>${esc(row.stem)}</strong><p>孩子作答：${esc(row.answer)}</p><p>${esc(row.step)} ${esc(row.result)}</p></div>`;
   const metrics = rows => `<div class="lr-preview-metrics">${rows.map(([value,label])=>`<div><strong>${esc(value)}</strong><small>${label}</small></div>`).join('')}</div>`;
-  const records = rows => rows.length ? rows.map(row=>link(`<strong>${esc(row.title)}</strong><small>${esc(row.date)} ${esc(row.start)} · ${esc(row.feature)}</small>`,`activity('${esc(row.id)}')`)).join('') : '<p class="lr-preview-muted">暂无学习活动记录。</p>';
+  const records = (rows, singleDay=false) => rows.length ? rows.map(row=>link(`<strong>${esc(row.title)}</strong><small>${singleDay?'':esc(row.date)+' '}${esc(row.start)}${row.title.includes(row.feature)?'':' · '+esc(row.feature)}</small>`,`activity('${esc(row.id)}')`)).join('') : '<p class="lr-preview-muted">暂无学习活动记录。</p>';
   const activitySheet = report => {
     const selected = state.activityId && data.activityEvidence(report,state.activityId);
     if (!selected) return '';
@@ -43,23 +43,24 @@ window.learningPrototype = (() => {
         chosen.map(row=>panel(`${esc(row.subject)} · ${row.count} 项活动`,`<p>${esc(row.contents)}</p>${row.first?`<p>首次答对 ${row.firstCorrect} / ${row.first} 题次</p>`:''}${row.corrections?`<p>订正答对 ${row.correctionCorrect} / ${row.corrections} 次</p>`:''}`)).join('')+
         panel('学习记录',records(data.timelineRows(current).filter(row=>state.subject==='all'||row.subject===state.subject)));
     }else if(state.detail==='today'){
-      body=date+panel('学习记录',records(today));
+      body=date+panel('学习记录',records(today,true));
     }else if(state.tab==='week'){
       const report=data.queryLearning('7d',child.classId,'all',child.id,true);
       const week=data.reportWeeklyComparison(report);
       const pair=week?.pairs[0];
-      body=`<p class="lr-preview-muted">${data.learningReportDays[6]} 至 ${data.learningReportDays[0]} · 近 7 天</p>`+
-        (pair?panel('这周的变化',`<h2>${esc(week.label)}：${pair.beforeCorrect?'正确':'有误'} → ${pair.afterCorrect?'正确':'有误'}</h2><p>两次同类练习中的表现。</p>`,true)+
-          panel('两次作答',`<p>${esc(week.beforeDate)} · ${esc(pair.before.step)} · ${esc(pair.before.result)}</p><p>${esc(week.afterDate)} · ${esc(pair.after.step)} · ${esc(pair.after.result)}</p>`+
-            link(state.compare?'收起两次作答':'对照这两次作答','toggleComparison()')+(state.compare?evidence(pair.before)+evidence(pair.after):'')):
-          panel('本周学习记录',`<p>本周有 ${report.activities.length} 项学习活动，暂无两次可比较的作答。</p>`))+
-        (week?.label==='找整体'?panel('接下来可以这样陪','<p>请孩子挑一道做过的题，说说题里哪个量是整体，为什么这样列式。</p>'):'')+
-        panel('孩子的整体学情',link('查看各科学习与作答',"detail('child')"));
+      body='<p class="lr-preview-muted">'+data.learningReportDays[6]+' 至 '+data.learningReportDays[0]+'</p>'+
+        (pair?panel(week.label==='找整体'&&!pair.beforeCorrect&&pair.afterCorrect?'找整体，这次找对了':esc(week.label)+'的变化',
+          '<div class="lr-step-comparison">'+[[week.beforeDate,pair.beforeCorrect],[week.afterDate,pair.afterCorrect]].map(([date,correct])=>'<div><strong>'+esc(date)+'</strong><small>'+esc(week.label)+'</small><b class="'+(correct?'lr-step-good':'')+'">'+(correct?'正确':'有误')+'</b></div>').join('')+'</div>'+
+          '<div class="lr-whole-result"><span>整题结果</span><strong>'+esc(pair.before.result===pair.after.result?'两次均'+pair.after.result.replace(/^整题/,''):pair.before.result+' → '+pair.after.result)+'</strong></div>'+
+          link(state.compare?'收起原题与作答':'两次原题与作答','toggleComparison()')+(state.compare?'<div class="lr-week-evidence"><small>'+esc(week.beforeDate)+'</small>'+evidence(pair.before)+'<small>'+esc(week.afterDate)+'</small>'+evidence(pair.after)+'</div>':'')+
+          (week.label==='找整体'?'<details class="lr-parent-talk"><summary>一起聊聊</summary><p>请孩子挑一道做过的题，说说题里哪个量是整体，为什么这样列式。</p></details>':''),true):
+          panel('本周学习记录','<p>本周有 '+report.activities.length+' 项学习活动，暂无两次可比较的作答。</p>'))+
+        panel('整体学情',link('各科学习与作答',"detail('child')"));
     }else{
       const label=state.day===0?'今日':'当天';
-      body=date+panel(label+'学习',records(today.slice(0,2))+link('查看学习记录',"detail('today')",today.length+' 项'),true)+
-        panel(label+'错题',`<h2>${mistakes.length} 道首次答错</h2><p>${correctionLabel}</p>`+link('查看错题与订正',"detail('mistakes')"))+
-        panel('孩子的整体学情',summary+link('查看各科学习与作答',"detail('child')"));
+      body=date+panel(label+'学习',records(today.slice(0,2),true),true,link('全部'+today.length+'项',"detail('today')"))+
+        panel(label+'错题','<div class="lr-mistake-metrics">'+link('<strong>'+mistakes.length+' 道</strong><small>首次答错</small>',"detail('mistakes')")+link('<strong>'+corrected+' 道</strong><small>有订正记录</small>',"detail('mistakes')")+'</div>')+
+        panel('整体学情',summary+link('各科学习与作答',"detail('child')"));
     }
     return `<div class="lp-page pl-page lr-preview lr-preview-parent"><p class="lr-preview-muted">演示数据 · 截至 ${data.learningReportDays[0]}</p>${tabs}${body}${activitySheet(all)}</div>`;
   }
