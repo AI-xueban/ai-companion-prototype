@@ -293,8 +293,11 @@
 .bkl-card-recommend{position:absolute;top:-9px;left:16px;display:inline-flex;align-items:center;min-height:22px;padding:3px 11px;border:1px solid #ffffffb3;border-radius:8px 8px 8px 2px;background:linear-gradient(110deg,#9b7cf5,#7957ed);box-shadow:0 3px 9px #8062c526;color:#fff;font-size:10px;font-weight:600;line-height:1.4;letter-spacing:.3px}
 .bkl-chapter-section-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
 .bkl-chapter-section-heading>h3{min-width:0;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.bkl-chapter-section-heading>.bkl-clear-chapter{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;gap:4px;width:auto;min-height:28px;margin:0;padding:5px 8px;border:1px solid #e7dff8;border-radius:8px;background:#f7f3ff;color:#9273c7;font-size:10px;line-height:1.4;white-space:nowrap}
-.bkl-chapter-section-heading>.bkl-clear-chapter:hover{background:#eee6ff;border-color:#cab6ef}
+.bkl-chapter-actions{display:grid;grid-template-columns:1fr;gap:4px}
+.bkl-chapter-actions>button{justify-content:center;width:100%;min-height:25px;margin:0;padding:3px 7px;border:1px solid #e7dff8;border-radius:6px;background:#f7f3ff;color:#9273c7;font-size:10px;line-height:1.3;text-align:center;white-space:nowrap}
+.bkl-chapter-actions>button.bkl-simulate-chapter{border-color:#dacafa;background:#eee5ff;color:#6841b5}
+.bkl-chapter-actions>button:hover{background:#e9ddff;border-color:#cab6ef}
+@media(max-width:650px){.bkl-chapter-section-heading{align-items:flex-start;flex-direction:column;gap:5px}}
 
 /* Hexagonal knowledge nodes; the locator marks selection independently of mastery. */
 .bkl-branch-point{margin-top:-20px;gap:10px}

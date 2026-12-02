@@ -52,11 +52,22 @@ assert.equal(prototype.getPrototypePointHealth('book|section-demo','point',true)
 progress.writeBookPointProgress('book|section-demo','point',{questionStates:{q:'weak'}});
 assert.equal(prototype.getPrototypePointHealth('book|section-demo','point',true).status,'weak');
 assert.equal(prototype.getPrototypePointHealth('book|other-demo','point',true).score,null);
+progress.writeBookPointProgress('book','point',{lastHealthSessionId:'original',questionStates:{q:'mastered'}});
+progress.resetPrototypeChapter('book','chapter','simulated');
+assert.equal(progress.readBookPointProgress('book',progress.prototypeChapterId('chapter')).prototypeMode,'simulated');
+const seeded = prototype.getPrototypePointHealth('book|chapter-demo:chapter:3','point',false,'book');
+assert.notEqual(seeded.score,null);
+assert.notEqual(seeded.status,'unknown');
+assert.equal(seeded.score,prototype.getPrototypePointHealth('book|unused','point',false,'book').score);
+assert.equal(prototype.getPrototypePointHealth('book','point').score,100);
+progress.resetPrototypeChapter('book','chapter');
+assert.equal(progress.readBookPointProgress('book',progress.prototypeChapterId('chapter')).prototypeMode,'unknown');
+assert.equal(prototype.getPrototypePointHealth('book|chapter-demo:chapter:4','point',true).score,null);
 
 // Exercise the actual pointer handlers: blank taps restore, gestures/cancels do not.
 const node = {point:{id:'node',name:'知识点'},x:100,y:100,depth:0};
 const React = {createElement:(tag,props,...children)=>({tag,props:{...props,children}}), useCallback:fn=>fn, useEffect:()=>{}, useRef:value=>({current:value}), useState:value=>[value,()=>{}]};
-const graph = load('components/PersonalizedLearning/BookBranchGraph.tsx', {'react': {...React,default:React}, './bookLearningGraph':{layoutBookGraph:()=>({nodes:[node],edges:[]})}});
+const graph = load('components/PersonalizedLearning/BookBranchGraph.tsx', {'react': {...React,default:React}, './bookLearningGraph':{...load('components/PersonalizedLearning/bookLearningGraph.ts'), layoutBookGraph:()=>({nodes:[node],edges:[]})}});
 let selected = 0, restored = 0;
 const view = graph.BookBranchGraph({groups:[],onSelect:()=>selected++,onBackgroundClick:()=>restored++});
 const element = {clientWidth:500,clientHeight:300,getBoundingClientRect:()=>({left:0,top:0,width:500,height:300}),setPointerCapture:()=>{},hasPointerCapture:()=>false};

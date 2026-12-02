@@ -1,9 +1,10 @@
 import React, { useRef, useState } from 'react';
-import { BookOpen, ChevronDown, ChevronRight, RotateCcw, X } from 'lucide-react';
+import { BookOpen, ChevronDown, ChevronRight, X } from 'lucide-react';
 import type { Catalog } from './bookLearningGraph';
 
-export function BookChapterPicker({ chapters, selectedId, onSelect, onClearChapter }: {
-  chapters: Catalog[]; selectedId?: string; onSelect: (section: Catalog) => void; onClearChapter?: (chapter: Catalog) => void;
+export function BookChapterPicker({ chapters, selectedId, onSelect, onClearChapter, onSimulateChapter }: {
+  chapters: Catalog[]; selectedId?: string; onSelect: (section: Catalog) => void;
+  onClearChapter?: (chapter: Catalog) => void; onSimulateChapter?: (chapter: Catalog) => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const selectedChapter = chapters.find(chapter => chapter.id === selectedId || chapter.children.some(section => section.id === selectedId));
@@ -30,7 +31,20 @@ export function BookChapterPicker({ chapters, selectedId, onSelect, onClearChapt
       <header><div><h2 id="bkl-chapter-picker-title">教材目录</h2><p>先选章节，再选择要学习的内容</p></div><button type="button" aria-label="关闭教材目录" onClick={() => dialog.current?.close()}><X size={19} /></button></header>
       <div className="bkl-chapter-picker-body">
         <nav aria-label="章节列表">{chapters.map(item => <button key={item.id} type="button" aria-pressed={chapter?.id === item.id} onClick={() => setBrowsingId(item.id)}>{item.name}<ChevronRight size={14} aria-hidden="true" /></button>)}</nav>
-        <section aria-label="课节列表"><div className="bkl-chapter-section-heading"><h3>{chapter?.name}</h3>{chapter && onClearChapter && <button type="button" className="bkl-clear-chapter" title="原型演示：将本章知识点恢复为未知状态" onClick={() => { onClearChapter(chapter); dialog.current?.close(); }}><RotateCcw size={13} aria-hidden="true" />清空本章学习状态（演示用）</button>}</div>{sections.map(section => <button key={section.id} type="button" aria-pressed={selectedId === section.id} onClick={() => { onSelect(section); dialog.current?.close(); }}><span>{section.name}</span><ChevronRight size={15} aria-hidden="true" /></button>)}</section>
+        <section aria-label="课节列表">
+          <div className="bkl-chapter-section-heading">
+            <h3>{chapter?.name}</h3>
+            {chapter && (onSimulateChapter || onClearChapter) && <div className="bkl-chapter-actions">
+              {onSimulateChapter && <button type="button" className="bkl-simulate-chapter" onClick={() => { onSimulateChapter(chapter); dialog.current?.close(); }}>
+                模拟学情（演示用）
+              </button>}
+              {onClearChapter && <button type="button" title="原型演示：将本章知识点恢复为未知状态" onClick={() => { onClearChapter(chapter); dialog.current?.close(); }}>
+                清空学情（演示用）
+              </button>}
+            </div>}
+          </div>
+          {sections.map(section => <button key={section.id} type="button" aria-pressed={selectedId === section.id} onClick={() => { onSelect(section); dialog.current?.close(); }}><span>{section.name}</span><ChevronRight size={15} aria-hidden="true" /></button>)}
+        </section>
       </div>
     </dialog>
   </>;

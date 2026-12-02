@@ -52,6 +52,41 @@ for (const file of fs.readdirSync(path.join(root, 'data/learning-books/point-tre
 }
 console.log(`PASS: previous boundary, multiple weak children, recursive descent, blocked descendants, non-leaf origin, empty path; ${trees} real trees / ${origins} origins / ${branches} branches.`);
 const require = createRequire(import.meta.url);
+const mistakeService = {};
+const mistakeRecords = new Map();
+const mistakeSource = fs.readFileSync(path.join(root, 'services/knowledgePointMistakes.ts'), 'utf8');
+vm.runInNewContext(ts.transpileModule(mistakeSource, {
+  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+}).outputText, { exports: mistakeService, localStorage: { getItem: key => mistakeRecords.get(key), setItem: (key, val) => mistakeRecords.set(key, val) } });
+const mistake = (id, knowledgePoints, status = 'new', subject = '数学') => ({
+  id, knowledgePoints, status, subject, lastAttemptAt: '2024-01-01',
+});
+const scoredMistakes = [
+  mistake('shared', ['c1', 'c2', 'c3']),
+  mistake('shared', ['c1', 'c2', 'c3']),
+  mistake('extra', ['c2']),
+  mistake('checked', ['c1'], 'reviewing'),
+  mistake('checked', ['c1'], 'mastered'),
+  mistake('other-subject', ['c1'], 'new', '物理'),
+  mistake('boundary', ['b']),
+  mistake('boundary-2', ['b']),
+];
+const weights = mistakeService.getPointMistakeWeights(scoredMistakes, '数学', index);
+assert.equal(weights.get('c1'), 0.7);
+assert(Math.abs(weights.get('c2') - 1.105) < 1e-9);
+assert(Math.abs(weights.get('c3') - 0.105) < 1e-9);
+assert.equal(weights.get('b'), 2);
+const duplicateNameIndex = { ...index, c2: { ...index.c2, name: 'c1' } };
+assert.equal(mistakeService.getPointMistakeWeights([mistake('ambiguous', ['c1'])], '数学', duplicateNameIndex).size, 0);
+assert.equal(mistakeService.getPointMistakeWeights([
+  { ...mistake('verified', ['c1']), knowledgePointId: 'c2' },
+], '数学', duplicateNameIndex).get('c2'), 1);
+const [practiceMistake] = mistakeService.registerPointMistakes('数学', index.c1,
+  [{ id: 'sample', knowledgePoints: ['c1'], content: { stem: 'Sample' } }], [{ questionId: 'sample', isCorrect: false }]);
+assert.equal(practiceMistake.knowledgePointId, 'c1');
+assert.equal(mistakeService.getPointMistakeWeights([practiceMistake], '数学', index).get('c1'), 1);
+const corrected = mistakeService.recordPointCorrections([practiceMistake], [{ questionId: 'sample', isCorrect: true }], 'corrected');
+assert.equal(mistakeService.getPointMistakeWeights(corrected, '数学', index).size, 0);
 const exports = {};
 const output = ts.transpileModule(fs.readFileSync(path.join(root, 'components/PersonalizedLearning/KnowledgeTracePage.tsx'), 'utf8'), {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true },
@@ -63,7 +98,7 @@ const deps = {
     React.createElement('button', { 'data-shared-point': point.id, 'data-has-trace': Boolean(onTrace) }, '去学习') },
   '../../services/bookKnowledgeProgress': { pointStatusLabels: { weak: '待攻克', mastered: '已掌握' } },
   './prototypePointHealth': { getPrototypePointHealth: (_, id) => ({ status: status(id), score: 30, weak: 7, reviewing: 0, mastered: 3 }) },
-  '../../services/knowledgePointMistakes': { selectPointMistakes: () => [] },
+  '../../services/knowledgePointMistakes': mistakeService,
   './knowledgeTracePage.css': {},
 };
 vm.runInNewContext(output, { exports, require: name => name in deps ? deps[name] : require(name) });
@@ -93,5 +128,73 @@ assert.equal((initial.match(/aria-pressed="true"/g) ?? []).length, 1);
 assert(initial.includes('data-point-id="deepWeak"'));
 assert.equal((initial.match(/<line /g) ?? []).length, 4);
 assert(initial.includes('orient="auto"'));
+const traceWith = (mistakes, selected = null) => renderToStaticMarkup(React.createElement(exports.KnowledgeTracePage, {
+  origin: index.origin, selected, index, subject: '数学', context: 'test',
+  commonTypes: {}, mistakes, onSelect() {}, onBack() {}, onLearn() {}, onCorrect() {},
+}));
+const recommended = traceWith(scoredMistakes);
+assert.match(recommended, /data-point-id="c2"[^>]*aria-pressed="true"[^>]*推荐学习/);
+assert.equal((recommended.match(/class="trace-node-recommend"/g) ?? []).length, 1);
+assert(recommended.includes('data-point-id="c1"') && recommended.includes('data-point-id="b"'));
+const manual = traceWith(scoredMistakes, index.c1);
+assert.match(manual, /data-point-id="c1"[^>]*aria-pressed="true"/);
+assert.match(manual, /data-point-id="c2"[^>]*aria-pressed="false"[^>]*推荐学习/);
+assert.match(traceWith(scoredMistakes, index.a), /data-point-id="c2"[^>]*aria-pressed="true"/);
+assert.match(traceWith([mistake('first', ['c1']), mistake('second', ['c2'])]), /data-point-id="c1"[^>]*aria-pressed="true"[^>]*推荐学习/);
+const unrelatedEvidence = traceWith([
+  mistake('first', ['c1']), mistake('second', ['c2']),
+  mistake('parent1', ['category']), mistake('parent2', ['category']),
+  mistake('descendant1', ['deepWeak']), mistake('descendant2', ['deepWeak']),
+]);
+assert.match(unrelatedEvidence, /data-point-id="c1"[^>]*aria-pressed="true"[^>]*推荐学习/);
+assert.equal((unrelatedEvidence.match(/class="trace-node-recommend"/g) ?? []).length, 1);
+assert(!traceWith([mistake('only-previous', ['category']), mistake('only-grandchild', ['deepWeak'])]).includes('trace-node-recommend'));
+assert(!traceWith([]).includes('trace-node-recommend'));
+const demoSource = fs.readFileSync(path.join(root, 'data/traceRecommendationDemo.ts'), 'utf8');
+const demoCompiled = ts.transpileModule(demoSource, { compilerOptions: { module: ts.ModuleKind.ES2022 } }).outputText;
+const { traceRecommendationDemo, getTraceDemoWeights } = await import(`data:text/javascript;base64,${Buffer.from(demoCompiled).toString('base64')}`);
+const mathIndex = buildStagePointIndex(JSON.parse(fs.readFileSync(path.join(root, 'data/learning-books/point-trees/math.json'), 'utf8')));
+const demoOrigin = mathIndex['223ga'];
+const demoWeights = traceRecommendationDemo[demoOrigin.id];
+const demoHealth = Object.fromEntries([demoOrigin.id, ...demoOrigin.childIds].map(id => [id, { status: 'weak', score: 40 }]));
+const renderDemo = (overrides = {}) => renderToStaticMarkup(React.createElement(exports.KnowledgeTracePage, {
+  origin: demoOrigin, selected: null, index: mathIndex, subject: '数学', context: 'demo',
+  commonTypes: {}, mistakes: [], healthOverrides: demoHealth, demoWeights,
+  onSelect() {}, onBack() {}, onLearn() {}, onCorrect() {}, ...overrides,
+}));
+const demo = renderDemo();
+assert.match(demo, /data-point-id="223ga3"[^>]*aria-pressed="true"[^>]*推荐学习/);
+assert.match(demo, /class="trace-node-recommend" title="演示权重"/);
+assert.equal((demo.match(/data-point-id="223ga[123]"/g) ?? []).length, 3);
+const realOverDemo = renderDemo({ mistakes: [{
+  ...mistake('real', [mathIndex['223ga1'].name]), knowledgePointId: '223ga1',
+}] });
+assert.match(realOverDemo, /data-point-id="223ga1"[^>]*aria-pressed="true"[^>]*推荐学习/);
+assert(!realOverDemo.includes('演示权重'));
+assert.match(renderDemo({ healthOverrides: { ...demoHealth, '223ga3': { status: 'mastered', score: 100 } } }),
+  /data-point-id="223ga2"[^>]*aria-pressed="true"[^>]*推荐学习/);
+assert(!renderDemo({
+  healthOverrides: { ...demoHealth, '223ga1': { status: 'mastered', score: 100 }, '223ga2': { status: 'mastered', score: 100 } },
+  mistakes: [{ ...mistake('single', [mathIndex['223ga3'].name]), knowledgePointId: '223ga3' }],
+}).includes('trace-node-recommend'));
+const previousOnly = renderDemo({
+  origin: mathIndex['224j6'],
+  healthOverrides: { '224j5': { status: 'weak', score: 40 }, '224j4': { status: 'weak', score: 50 } },
+  mistakes: [mistake('prev-first', [mathIndex['224j5'].name]), mistake('prev-second', [mathIndex['224j4'].name])],
+});
+assert(previousOnly.includes('data-point-id="224j5"') && previousOnly.includes('data-point-id="224j4"'));
+assert(!previousOnly.includes('trace-node-recommend'));
+const triangle = Object.values(mathIndex).find(point => point.name === '三角形综合题');
+assert(triangle);
+const triangleWeights = getTraceDemoWeights(mathIndex);
+const triangleMarkup = renderDemo({
+  origin: triangle,
+  healthOverrides: Object.fromEntries(triangle.childIds.map(id => [id, {status:'weak',score:40}])),
+  demoWeights: triangleWeights,
+});
+assert.equal((triangleMarkup.match(/class="trace-node-recommend"/g) ?? []).length, 1);
+const winner = triangle.childIds.reduce((best, id) => triangleWeights[id] > triangleWeights[best] ? id : best);
+assert(triangleMarkup.includes(`data-point-id="${winner}"`));
+assert.equal(triangleWeights[winner],getTraceDemoWeights(mathIndex)[winner]);
 postcss.parse(fs.readFileSync(path.join(root, 'components/PersonalizedLearning/knowledgeTracePage.css'), 'utf8'));
-console.log('PASS: recursive branch component rendering, boundary styling, selected detail, learning action and CSS parsing.');
+console.log('PASS: branch rendering, total weight recommendation, demo weighting, stable ties, manual selection, corrected evidence and CSS parsing.');
