@@ -252,10 +252,10 @@ export function SubjectMap(props: Props) {
   }, [Boolean(session || correction || traceOrigin || learningPoint), props.onExpeditionScreenChange]);
   const themeFullScreen = view === 'theme' && themeVisited;
   if (chapterTrainingMode) return <div className="bkl-shell">
-    <main className="bkl-coming-soon" aria-label={`${props.activeSubject}知识点学习暂未开放`}>
+    <main className="bkl-coming-soon" aria-label={`${props.activeSubject}知识精准学暂未开放`}>
       <section className="bkl-coming-soon-card">
         <div className="bkl-coming-soon-art" aria-hidden="true"><span /><i /><div><BookOpen size={43} strokeWidth={1.7} /></div><Sparkles size={23} /></div>
-        <span className="bkl-coming-soon-subject">{props.activeSubject} · 知识点学习</span>
+        <span className="bkl-coming-soon-subject">{props.activeSubject} · 知识精准学</span>
         <h1>暂未开放，正在筹备中</h1>
         <p>这一科还在准备，先去其他科目练练吧。</p>
       </section>
@@ -300,7 +300,7 @@ export function SubjectMap(props: Props) {
         }} />}
   </div>;
   if (learningPoint) return <section className="bkl-point-learning-page" aria-label="知识点学练">
-    <header className="bkl-personalized-header"><button type="button" aria-label={traceOrigin ? '返回查漏补缺' : '返回知识点学习'} onClick={() => { setLearningPoint(null); props.onExpeditionScreenChange?.(traceOrigin ? 'textbook-video' : 'main'); }}><ChevronLeft size={21} /></button><div className="bkl-learning-heading"><h1>{learningPoint.name}</h1></div><span aria-hidden="true" /></header>
+    <header className="bkl-personalized-header"><button type="button" aria-label={traceOrigin ? '返回查漏补缺' : '返回知识精准学'} onClick={() => { setLearningPoint(null); props.onExpeditionScreenChange?.(traceOrigin ? 'textbook-video' : 'main'); }}><ChevronLeft size={21} /></button><div className="bkl-learning-heading"><h1>{learningPoint.name}</h1></div><span aria-hidden="true" /></header>
     <main className="bkl-point-learning-body"><ChapterTrainingPanel context={context} chapterId={learningPoint.id} knowledgeTitle={learningPoint.name} subject={props.activeSubject} videos={getBookPointVideos(props.activeSubject, learningPoint)}
       onVideo={() => openPointVideo(learningPoint)}
       onTraining={difficulty => startPointTraining(learningPoint, difficulty)} /></main>
@@ -347,7 +347,7 @@ export function SubjectMap(props: Props) {
       </main>
     </div>
     {themeVisited && !chapterTrainingMode && <section className="bkl-theme bkl-personalized-page" hidden={!themeFullScreen} aria-label="个性化学习子页面">
-      <header className="bkl-personalized-header"><button type="button" aria-label="返回知识点学习" onClick={() => { setView('map'); props.onLearningViewChange?.('map'); props.onExpeditionScreenChange?.('main'); }}><ChevronLeft size={21} /></button><h1>个性化学习</h1><div className="bkl-personalized-tools"><span className="bkl-personalized-grade">{academic.grade} · {academic.term.replace('上学期', '上册').replace('下学期', '下册')}</span><button type="button" aria-label="历史记录" title="历史记录" onClick={() => openThemeHistory(value => value + 1)}><History size={20} /></button></div></header>
+      <header className="bkl-personalized-header"><button type="button" aria-label="返回知识精准学" onClick={() => { setView('map'); props.onLearningViewChange?.('map'); props.onExpeditionScreenChange?.('main'); }}><ChevronLeft size={21} /></button><h1>个性化学习</h1><div className="bkl-personalized-tools"><span className="bkl-personalized-grade">{academic.grade} · {academic.term.replace('上学期', '上册').replace('下学期', '下册')}</span><button type="button" aria-label="历史记录" title="历史记录" onClick={() => openThemeHistory(value => value + 1)}><History size={20} /></button></div></header>
       <div className="bkl-personalized-content"><ThemeLearning {...props} historyOpenSignal={(props.historyOpenSignal ?? 0) + themeHistorySignal} onExpeditionScreenChange={onThemeScreenChange} /></div>
     </section>}
   </div>;
