@@ -29,7 +29,7 @@ export function hasPointLearningRecord(progress: BookPointProgress, hasVideoProg
     || (progress.totalCount ?? 0) > 0 || Object.keys(progress.questionStates ?? {}).length > 0;
 }
 export function recommendSectionPoint<T extends { id: string }>(points: T[], health: Record<string, { status: PointStatus }>): T | undefined {
-  for (const status of ['weak', 'exploring', 'unknown', 'reviewing'] as const) {
+  for (const status of ['weak', 'reviewing', 'exploring', 'unknown'] as const) {
     const point = points.find(point => health[point.id]?.status === status);
     if (point) return point;
   }
