@@ -17,18 +17,18 @@ const index = buildStagePointIndex([p('group', [p('a'), p('b'), p('category', [p
 const states = { a: 'weak', b: 'mastered', category: 'weak', c1: 'weak', c2: 'weak', deepWeak: 'weak', deepDone: 'reviewing', blocked: 'mastered', hiddenWeak: 'weak', c3: 'weak' };
 const status = id => states[id] ?? 'unknown';
 const route = buildStageTrace(index, 'origin', status);
-assert.deepEqual(route.map(n => n.point.id), ['category', 'b']);
-assert.equal(route[1].boundary, true);
+assert.deepEqual(route.map(n => n.point.id), ['category']);
 assert.deepEqual(route[0].children.map(n => n.point.id), ['c1', 'c2', 'c3']);
 assert.deepEqual(route[0].children[1].children.map(n => n.point.id), ['deepWeak']);
 const ids = flattenStageTrace(route).map(n => n.point.id);
-assert(!ids.includes('a')); // first non-weak previous sibling ends the sequence.
+assert(!ids.includes('b')); // The first non-weak previous sibling is excluded.
+assert(!ids.includes('a')); // Traversal never skips past it.
 assert(!ids.includes('hiddenWeak')); // never tunnel through a non-weak parent.
 assert(!ids.includes('x')); // never jump to another sibling group.
 assert(!ids.includes('deepDone')); // non-weak child branches are not entered.
-for (const boundaryStatus of ['unknown', 'exploring', 'reviewing', 'mastered']) {
-  const r = buildStageTrace(index, 'origin', id => id === 'category' ? boundaryStatus : 'weak');
-  assert.deepEqual(r.map(n => n.point.id), ['category']); assert(r[0].boundary); assert.equal(r[0].children.length, 0);
+for (const nonWeakStatus of ['unknown', 'exploring', 'reviewing', 'mastered']) {
+  const r = buildStageTrace(index, 'origin', id => id === 'category' ? nonWeakStatus : 'weak');
+  assert.deepEqual(r, []);
 }
 assert.equal(buildStageTrace(index, 'a', status).length, 0);
 assert.equal(buildStageTrace(index, 'missing', status).length, 0);
@@ -42,7 +42,7 @@ for (const file of fs.readdirSync(path.join(root, 'data/learning-books/point-tre
   for (const origin of Object.values(stage)) {
     const nodes = buildStageTrace(stage, origin.id, health), all = flattenStageTrace(nodes);
     const seen = new Set();
-    for (const n of all) { assert(!seen.has(n.point.id)); seen.add(n.point.id); if (n.boundary) assert.equal(n.children.length, 0); else assert.equal(health(n.point.id), 'weak'); }
+    for (const n of all) { assert(!seen.has(n.point.id)); seen.add(n.point.id); assert.equal(health(n.point.id), 'weak'); }
     const walk = ns => { for (const n of ns) { for (const child of n.children) assert.equal(child.point.parentId, n.point.id); walk(n.children); } }; walk(nodes);
     assert(!seen.has(origin.id));
     branches += all.filter(n => n.children.length).length;
@@ -50,7 +50,7 @@ for (const file of fs.readdirSync(path.join(root, 'data/learning-books/point-tre
   }
   trees++;
 }
-console.log(`PASS: previous boundary, multiple weak children, recursive descent, blocked descendants, non-leaf origin, empty path; ${trees} real trees / ${origins} origins / ${branches} branches.`);
+console.log(`PASS: weak-only previous chains and children, blocked branches, non-leaf origin, empty path; ${trees} real trees / ${origins} origins / ${branches} branches.`);
 const require = createRequire(import.meta.url);
 const mistakeService = {};
 const mistakeRecords = new Map();
@@ -106,10 +106,10 @@ const markup = renderToStaticMarkup(React.createElement(exports.KnowledgeTracePa
   origin: index.origin, selected: index.c2, index, subject: '数学', context: 'test',
   commonTypes: {}, mistakes: [], onSelect() {}, onBack() {}, onLearn() {}, onCorrect() {},
 }));
-for (const id of ['category', 'c1', 'c2', 'deepWeak', 'c3', 'b']) assert(markup.includes(`data-point-id="${id}"`));
-for (const id of ['hiddenWeak', 'blocked', 'deepDone', 'a', 'x']) assert(!markup.includes(`data-point-id="${id}"`));
-assert.equal((markup.match(/<line /g) ?? []).length, 6);
-assert(markup.includes('查漏补缺')); assert(/class="trace-node\s+is-boundary"/.test(markup)); assert(markup.includes('去学习'));
+for (const id of ['category', 'c1', 'c2', 'deepWeak', 'c3']) assert(markup.includes(`data-point-id="${id}"`));
+for (const id of ['hiddenWeak', 'blocked', 'deepDone', 'a', 'b', 'x']) assert(!markup.includes(`data-point-id="${id}"`));
+assert.equal((markup.match(/<line /g) ?? []).length, 5);
+assert(markup.includes('查漏补缺')); assert(markup.includes('去学习'));
 assert(markup.includes('data-shared-point="c2" data-has-trace="false"'));
 for (const removed of ['完整知识树', '跨教材溯源', 'trace-overview', '溯源起点', '截止知识点', 'trace-detail-stats', 'trace-detail-note', '溯源到此', 'trace-tree-path', 'trace-pane-heading']) assert(!markup.includes(removed), removed);
 const initial = renderToStaticMarkup(React.createElement(exports.KnowledgeTracePage, {
@@ -135,7 +135,7 @@ const traceWith = (mistakes, selected = null) => renderToStaticMarkup(React.crea
 const recommended = traceWith(scoredMistakes);
 assert.match(recommended, /data-point-id="c2"[^>]*aria-pressed="true"[^>]*推荐学习/);
 assert.equal((recommended.match(/class="trace-node-recommend"/g) ?? []).length, 1);
-assert(recommended.includes('data-point-id="c1"') && recommended.includes('data-point-id="b"'));
+assert(recommended.includes('data-point-id="c1"') && !recommended.includes('data-point-id="b"'));
 const manual = traceWith(scoredMistakes, index.c1);
 assert.match(manual, /data-point-id="c1"[^>]*aria-pressed="true"/);
 assert.match(manual, /data-point-id="c2"[^>]*aria-pressed="false"[^>]*推荐学习/);
@@ -162,6 +162,22 @@ const renderDemo = (overrides = {}) => renderToStaticMarkup(React.createElement(
   commonTypes: {}, mistakes: [], healthOverrides: demoHealth, demoWeights,
   onSelect() {}, onBack() {}, onLearn() {}, onCorrect() {}, ...overrides,
 }));
+const inverseProportionProperties = mathIndex['223g4'];
+const symmetry = mathIndex['223g3'];
+assert.equal(inverseProportionProperties.previousId, symmetry.id);
+const blockedPrevious = renderDemo({
+  origin: inverseProportionProperties,
+  selected: symmetry,
+  healthOverrides: {
+    [inverseProportionProperties.id]: { status: 'reviewing', score: 68 },
+    [symmetry.id]: { status: 'mastered', score: 100 },
+  },
+});
+assert(blockedPrevious.includes(inverseProportionProperties.name));
+assert(!blockedPrevious.includes(symmetry.name));
+assert(!blockedPrevious.includes('已选溯源知识点'));
+assert(blockedPrevious.includes('当前没有可继续溯源的知识点'));
+assert.equal((blockedPrevious.match(/<line /g) ?? []).length, 0);
 const demo = renderDemo();
 assert.match(demo, /data-point-id="223ga3"[^>]*aria-pressed="true"[^>]*推荐学习/);
 assert.match(demo, /class="trace-node-recommend" title="演示权重"/);

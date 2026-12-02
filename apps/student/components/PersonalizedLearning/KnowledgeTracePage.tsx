@@ -59,7 +59,7 @@ function getRecommendedTracePoint(nodes: StageTraceNode[], weightFor: (id: strin
   let highestWeight = 0;
   for (const node of nodes) {
     const weight = weightFor(node.point.id) ?? 0;
-    if (node.boundary || weight - highestWeight <= 1e-9) continue;
+    if (weight - highestWeight <= 1e-9) continue;
     recommended = node;
     highestWeight = weight;
   }
@@ -127,7 +127,7 @@ export function KnowledgeTracePage(props: Props) {
               {recommendation && <span className="trace-node-recommend" title={recommendation === 'demo' ? '演示权重' : undefined}>推荐学习</span>}
             </>;
             return node.trace ? <button key={node.point.id} data-point-id={node.point.id}
-              className={'trace-node' + (active ? ' is-selected' : '') + (node.trace.boundary ? ' is-boundary' : '')}
+              className={'trace-node' + (active ? ' is-selected' : '')}
               style={style} ref={active ? selectedButton : undefined} aria-pressed={active}
               aria-label={node.point.name + (sameNameChild ? '，下级知识点' : '') + '，' + statusLabel + (recommendation ? '，推荐学习' : '')}
               onClick={() => props.onSelect(node.point)}>{content}</button>
