@@ -3,6 +3,8 @@ import { ChevronLeft, Compass, ArrowUpRight, BookOpen, Sparkles, History } from 
 import { SubjectMap as ThemeLearning, type ExpeditionScreen } from './SubjectMap';
 import { loadAcademicContext } from '../../services/academicContextStore';
 import { getAvailableTextbookVersions, resolveTextbookVersion } from '../../services/textbookVersionStore';
+import { APP_CONFIG } from '../../config/appConfig';
+import { getTraceDemoWeights } from '../../data/traceRecommendationDemo';
 import './bookKnowledgeLearning.css';
 import { KnowledgeTracePage } from './KnowledgeTracePage';
 import { PointLearningCard } from './PointLearningCard';
@@ -15,6 +17,7 @@ import type { PointKnowledgeDetails } from './pointKnowledgeDetails';
 import { buildBookGraph, type Point, type Catalog } from './bookLearningGraph';
 import { VideoLesson } from '../Learning/VideoLesson';
 import { QuizPage } from '../Quiz/QuizPage';
+import type { QuizResultItem } from '../Quiz/UniversalQuizResult';
 import { DailyConquerModal } from '../MistakeVault/DailyConquerModal';
 import { getMistakeVaultData } from '../../services/geminiService';
 import { selectPointMistakes, recordPointCorrections, registerPointMistakes } from '../../services/knowledgePointMistakes';
@@ -46,6 +49,7 @@ const firstLeaf = (nodes: Catalog[]): Catalog | undefined => {
     return node;
   }
 };
+const hasScoredAnswer = (question: QuizResultItem) => Boolean(String(question.userAnswer ?? '').trim() || question.paperSelfGrade);
 
 export function SubjectMap(props: Props) {
   const chapterTrainingMode = props.activeSubject === '语文' || props.activeSubject === '英语';
@@ -156,35 +160,34 @@ export function SubjectMap(props: Props) {
   const points = groups.flatMap(g => g.points);
   const textbookContext = `${props.activeSubject}|${academic.schoolSystem}|${book?.id}|${version}|${academic.grade}|${academic.term}`;
   const activeChapter = book?.children.find(chapter => chapter.id === leaf?.id || chapter.children.some(section => section.id === leaf?.id));
-  const prototypeRevision = activeChapter ? readBookPointProgress(textbookContext, prototypeChapterId(activeChapter.id)).prototypeRevision ?? 0 : 0;
+  const chapterProgress = activeChapter ? readBookPointProgress(textbookContext, prototypeChapterId(activeChapter.id)) : undefined;
+  const prototypeRevision = chapterProgress?.prototypeRevision ?? 0;
   const chapterDemo = !chapterTrainingMode && prototypeRevision > 0;
+  const chapterSimulated = chapterDemo && chapterProgress?.prototypeMode === 'simulated';
   const context = chapterDemo ? `${textbookContext}|chapter-demo:${activeChapter?.id}:${prototypeRevision}` : textbookContext;
-  const clearChapter = (chapter: Catalog) => {
-    resetPrototypeChapter(textbookContext, chapter.id);
+  const setChapterDemoMode = (chapter: Catalog, mode: 'unknown' | 'simulated') => {
+    resetPrototypeChapter(textbookContext, chapter.id, mode);
     if (activeChapter?.id !== chapter.id) setLeaf(chapter.children[0] ?? chapter);
     setPoint(null); updateProgress(value => value + 1);
   };
-  const health = Object.fromEntries(points.map(p => [p.id, getPrototypePointHealth(context, p.id, chapterDemo)]));
+  const seedContext = chapterSimulated ? textbookContext : context;
+  const getChapterPointHealth = (id: string) => getPrototypePointHealth(context, id, chapterDemo && !chapterSimulated, seedContext);
+  const health = Object.fromEntries(points.map(p => [p.id, getChapterPointHealth(p.id)]));
   const traceHealth = activeChapter
-    ? Object.fromEntries(buildBookGraph(activeChapter).flatMap(group => group.points).map(p => [p.id, getPrototypePointHealth(context, p.id, chapterDemo)]))
+    ? Object.fromEntries(buildBookGraph(activeChapter).flatMap(group => group.points).map(p => [p.id, getChapterPointHealth(p.id)]))
     : health;
   const recommended = recommendSectionPoint(points, health);
   const point = points.find(p => p.id === selectedPoint?.id) ?? (recommended ?? null);
   useEffect(() => {
     let cancelled = false;
-    const activePoint = traceSelection ?? point;
-    if (activePoint) {
-      const resource = getBookPointResource(props.activeSubject, activePoint);
-      if (!resource.simulated) registerPointMistakes(props.activeSubject, activePoint.name, resource.questions, readBookPointProgress(context, activePoint.id).questionStates);
-    }
     getMistakeVaultData().then(data => { if (!cancelled) setVaultItems(data.groups.flatMap(group => group.items)); });
     return () => { cancelled = true; };
-  }, [context, point?.id, traceSelection?.id, progressRevision]);
+  }, [context, progressRevision, traceOrigin?.id]);
   const masteredCount = points.filter(p => health[p.id].status === 'mastered').length;
   const statuses = Object.fromEntries(points.map(p => [p.id, health[p.id].status]));
   const selectedHealth = point ? health[point.id] : undefined;
   const stageHealth = Object.fromEntries(Object.keys(stageTraceIndex).map(id => [
-    id, health[id] ?? traceHealth[id] ?? getPrototypePointHealth(context, id),
+    id, health[id] ?? traceHealth[id] ?? getPrototypePointHealth(context, id, false, seedContext),
   ]));
   const canTrace = (id: string) => !!buildStageTrace(stageTraceIndex, id, pointId => stageHealth[pointId].status).length;
   const openPoint = (p: Point, mode: 'video' | 'trace' = 'video') => {
@@ -200,7 +203,7 @@ export function SubjectMap(props: Props) {
     const resource = getBookPointPractice(props.activeSubject, p, difficulty);
     const id = `book-knowledge-${book?.id}-${p.id}`;
     setSession({ point: p, context, resource, phase: 'quiz', stageDifficulty: difficulty,
-      beforePracticeStatus: getPrototypePointHealth(context, p.id, chapterDemo).status, task: {
+      beforePracticeStatus: stageHealth[p.id]?.status ?? getChapterPointHealth(p.id).status, task: {
       ...sectionPracticeQuizFields(), id, title: `${p.name} · ${pointTrainingLabels[difficulty]}`, subject: props.activeSubject, completed: false,
       practiceDifficulty: difficulty === '基础' ? 2 as const : difficulty === '进阶' ? 3 as const : 4 as const, practiceDifficultyLabel: difficulty,
     } });
@@ -249,19 +252,22 @@ export function SubjectMap(props: Props) {
   }, [Boolean(session || correction || traceOrigin || learningPoint), props.onExpeditionScreenChange]);
   const themeFullScreen = view === 'theme' && themeVisited;
   if (chapterTrainingMode) return <div className="bkl-shell">
-    <main className="bkl-coming-soon" aria-label={`${props.activeSubject}知识点学习暂未开放`}>
+    <main className="bkl-coming-soon" aria-label={`${props.activeSubject}知识精准学暂未开放`}>
       <section className="bkl-coming-soon-card">
         <div className="bkl-coming-soon-art" aria-hidden="true"><span /><i /><div><BookOpen size={43} strokeWidth={1.7} /></div><Sparkles size={23} /></div>
-        <span className="bkl-coming-soon-subject">{props.activeSubject} · 知识点学习</span>
+        <span className="bkl-coming-soon-subject">{props.activeSubject} · 知识精准学</span>
         <h1>暂未开放，正在筹备中</h1>
         <p>这一科还在准备，先去其他科目练练吧。</p>
       </section>
     </main>
   </div>;
   if (correction) return <DailyConquerModal items={correction.items} maxQuestions={correction.items.length} mode="batch" subjectLabel={props.activeSubject} onClose={closeSession} onComplete={() => {}} onRewardGranted={props.onKnowledgeReward} onSessionResult={result => {
-    setVaultItems(recordPointCorrections(vaultItems, result.questions, result.sessionId));
+    if (result.grantResult?.invalidLearning) return;
+    const scored = { ...result, questions: result.questions.filter(hasScoredAnswer) };
+    if (!scored.questions.length) return;
+    setVaultItems(recordPointCorrections(vaultItems, scored.questions, result.sessionId));
     const previous = readBookPointProgress(correction.context, correction.point.id);
-    writeBookPointProgress(correction.context, correction.point.id, applyPointPractice(previous, result));
+    writeBookPointProgress(correction.context, correction.point.id, applyPointPractice(previous, scored));
     updateProgress(n => n + 1);
   }} />;
   if (session?.chapterTraining) return <div className="bkl-session bkl-text-training-session">
@@ -278,29 +284,46 @@ export function SubjectMap(props: Props) {
         overrideQuestions={session.resource.questions} onExit={closeSession} onResultExit={returnResultToGraph} onRewardGranted={props.onKnowledgeReward}
         onSessionResult={result => {
           if (result.grantResult?.invalidLearning) return;
+          const scored = { ...result, questions: result.questions.filter(hasScoredAnswer) };
+          if (!scored.questions.length) return;
           const previous = readBookPointProgress(session.context, session.point.id);
           const next = session.stageDifficulty && session.beforePracticeStatus
-            ? applyStagePractice(previous, result, session.stageDifficulty, session.beforePracticeStatus, session.resource.simulated)
-            : applyPointPractice(previous, result, session.resource.simulated);
+            ? applyStagePractice(previous, scored, session.stageDifficulty, session.beforePracticeStatus, session.resource.simulated)
+            : applyPointPractice(previous, scored, session.resource.simulated);
           writeBookPointProgress(session.context, session.point.id, next);
+          if (next !== previous) {
+            const updated = registerPointMistakes(props.activeSubject, session.point,
+              session.resource.questions.filter(question => !question.tags?.includes('流程模拟题')), scored.questions);
+            if (updated.length) setVaultItems(items => [...new Map([...items, ...updated].map(item => [item.id, item])).values()]);
+          }
           updateProgress(n => n + 1);
         }} />}
   </div>;
   if (learningPoint) return <section className="bkl-point-learning-page" aria-label="知识点学练">
-    <header className="bkl-personalized-header"><button type="button" aria-label={traceOrigin ? '返回查漏补缺' : '返回知识点学习'} onClick={() => { setLearningPoint(null); props.onExpeditionScreenChange?.(traceOrigin ? 'textbook-video' : 'main'); }}><ChevronLeft size={21} /></button><div className="bkl-learning-heading"><h1>{learningPoint.name}</h1></div><span aria-hidden="true" /></header>
+    <header className="bkl-personalized-header"><button type="button" aria-label={traceOrigin ? '返回查漏补缺' : '返回知识精准学'} onClick={() => { setLearningPoint(null); props.onExpeditionScreenChange?.(traceOrigin ? 'textbook-video' : 'main'); }}><ChevronLeft size={21} /></button><div className="bkl-learning-heading"><h1>{learningPoint.name}</h1></div><span aria-hidden="true" /></header>
     <main className="bkl-point-learning-body"><ChapterTrainingPanel context={context} chapterId={learningPoint.id} knowledgeTitle={learningPoint.name} subject={props.activeSubject} videos={getBookPointVideos(props.activeSubject, learningPoint)}
       onVideo={() => openPointVideo(learningPoint)}
       onTraining={difficulty => startPointTraining(learningPoint, difficulty)} /></main>
   </section>;
-  if (traceOrigin) return <KnowledgeTracePage origin={traceOrigin} selected={traceSelection} onSelect={setTraceSelection} context={context} subject={props.activeSubject} index={stageTraceIndex} commonTypes={commonTypes} pointDetails={pointDetails.code === traceSubjectCode ? pointDetails.records : undefined} healthOverrides={stageHealth} mistakes={vaultItems} onLearn={openPoint} onCorrect={p => {
-    const items = selectPointMistakes(vaultItems, props.activeSubject, p.name);
-    if (items.length) setCorrection({ point: p, context, items });
+  if (traceOrigin) return <KnowledgeTracePage origin={traceOrigin} selected={traceSelection} onSelect={setTraceSelection} context={context} subject={props.activeSubject} index={stageTraceIndex} commonTypes={commonTypes} pointDetails={pointDetails.code === traceSubjectCode ? pointDetails.records : undefined} healthOverrides={stageHealth} mistakes={vaultItems}
+    demoWeights={APP_CONFIG.features.demoControls && (!chapterDemo || chapterSimulated) ? getTraceDemoWeights(stageTraceIndex) : undefined}
+    onLearn={p => {
+    setTraceSelection(p);
+    openPoint(p);
+  }} onCorrect={p => {
+    const items = selectPointMistakes(vaultItems, props.activeSubject, p.name, p.id);
+    if (items.length) {
+      setTraceSelection(p);
+      setCorrection({ point: p, context, items });
+    }
   }} onBack={() => { setTraceOrigin(null); setTraceSelection(null); props.onExpeditionScreenChange?.('main'); }} />;
   return <div className={`bkl-shell${themeFullScreen ? ' bkl-personalized-subpage' : ''}`}>
     <div className={`bkl-workspace ${chapterTrainingMode ? 'bkl-chapter-workspace' : 'bkl-graph-workspace'}`} hidden={view !== 'map'}>
         <div className="bkl-breadcrumb bkl-section-toolbar">
           {loading ? <span>正在加载章节…</span> : error ? <span>教材目录加载失败</span> : book ?
-            <BookChapterPicker chapters={book.children} selectedId={leaf?.id} onSelect={selectSection} onClearChapter={chapterTrainingMode ? undefined : clearChapter} /> : <span>暂无教材目录</span>}
+            <BookChapterPicker chapters={book.children} selectedId={leaf?.id} onSelect={selectSection}
+              onClearChapter={chapterTrainingMode ? undefined : chapter => setChapterDemoMode(chapter, 'unknown')}
+              onSimulateChapter={!chapterTrainingMode && APP_CONFIG.features.demoControls ? chapter => setChapterDemoMode(chapter, 'simulated') : undefined} /> : <span>暂无教材目录</span>}
         </div>
       {!chapterTrainingMode && <button type="button" className="bkl-personalized-entry" onClick={() => { setView('theme'); setThemeVisited(true); props.onLearningViewChange?.('theme'); }}>
         <span className="bkl-personalized-entry-art" aria-hidden="true"><Compass size={30} strokeWidth={1.7} /></span>
@@ -324,7 +347,7 @@ export function SubjectMap(props: Props) {
       </main>
     </div>
     {themeVisited && !chapterTrainingMode && <section className="bkl-theme bkl-personalized-page" hidden={!themeFullScreen} aria-label="个性化学习子页面">
-      <header className="bkl-personalized-header"><button type="button" aria-label="返回知识点学习" onClick={() => { setView('map'); props.onLearningViewChange?.('map'); props.onExpeditionScreenChange?.('main'); }}><ChevronLeft size={21} /></button><h1>个性化学习</h1><div className="bkl-personalized-tools"><span className="bkl-personalized-grade">{academic.grade} · {academic.term.replace('上学期', '上册').replace('下学期', '下册')}</span><button type="button" aria-label="历史记录" title="历史记录" onClick={() => openThemeHistory(value => value + 1)}><History size={20} /></button></div></header>
+      <header className="bkl-personalized-header"><button type="button" aria-label="返回知识精准学" onClick={() => { setView('map'); props.onLearningViewChange?.('map'); props.onExpeditionScreenChange?.('main'); }}><ChevronLeft size={21} /></button><h1>个性化学习</h1><div className="bkl-personalized-tools"><span className="bkl-personalized-grade">{academic.grade} · {academic.term.replace('上学期', '上册').replace('下学期', '下册')}</span><button type="button" aria-label="历史记录" title="历史记录" onClick={() => openThemeHistory(value => value + 1)}><History size={20} /></button></div></header>
       <div className="bkl-personalized-content"><ThemeLearning {...props} historyOpenSignal={(props.historyOpenSignal ?? 0) + themeHistorySignal} onExpeditionScreenChange={onThemeScreenChange} /></div>
     </section>}
   </div>;

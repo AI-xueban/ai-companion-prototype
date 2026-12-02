@@ -1,10 +1,10 @@
 import { getPointHealth, readBookPointProgress, type QuestionHealthState } from '../../services/bookKnowledgeProgress';
 
 /** Display-only prototype data. Never persist it or use it as practice evidence. */
-export function getPrototypePointHealth(context: string, pointId: string, useLearningRecords = false) {
+export function getPrototypePointHealth(context: string, pointId: string, useLearningRecords = false, seedContext = context) {
   const progress = readBookPointProgress(context, pointId);
   if (useLearningRecords || progress.lastHealthSessionId) return getPointHealth(progress);
-  const seed = Array.from(`${context}|${pointId}`).reduce(
+  const seed = Array.from(`${seedContext}|${pointId}`).reduce(
     (hash, char) => Math.imul(hash ^ char.charCodeAt(0), 16777619) >>> 0,
     2166136261,
   );

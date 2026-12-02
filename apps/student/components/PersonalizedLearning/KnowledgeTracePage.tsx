@@ -6,7 +6,7 @@ import { PointLearningCard, pointColors } from './PointLearningCard';
 import type { PointKnowledgeDetails } from './pointKnowledgeDetails';
 import { pointStatusLabels } from '../../services/bookKnowledgeProgress';
 import { getPrototypePointHealth } from './prototypePointHealth';
-import { selectPointMistakes } from '../../services/knowledgePointMistakes';
+import { getPointMistakeWeights, selectPointMistakes } from '../../services/knowledgePointMistakes';
 import type { MistakeItem } from '../../types';
 import './knowledgeTracePage.css';
 
@@ -14,6 +14,7 @@ type Props = {
   origin: Point; selected: Point | null; onSelect: (point: Point | null) => void; subject: string;
   index: StageTraceIndex;
   context: string; commonTypes: Record<string, string[]>; mistakes: MistakeItem[];
+  demoWeights?: Readonly<Record<string, number>>;
   pointDetails?: Record<string, PointKnowledgeDetails>;
   healthOverrides?: Record<string, ReturnType<typeof getPrototypePointHealth>>;
   onBack: () => void; onLearn: (point: Point) => void; onCorrect: (point: Point) => void;
@@ -22,7 +23,7 @@ const ROW_HEIGHT = 132;
 const TOP = 14;
 type DisplayNode = { point: Point; trace?: StageTraceNode; children: DisplayNode[] };
 
-function layoutTrace(origin: Point, route: StageTraceNode[]) {
+function layoutTrace(origin: Point, route: StageTraceNode[], recommendations: ReadonlyMap<string, 'actual' | 'demo'>) {
   const childTree = (node: StageTraceNode): DisplayNode => ({ point: node.point, trace: node, children: node.children.map(childTree) });
   const previousTree = (index: number): DisplayNode[] => {
     const node = route[index];
@@ -43,7 +44,8 @@ function layoutTrace(origin: Point, route: StageTraceNode[]) {
     const placed = { node, x: (left + width / 2) / columns * 100, y: TOP + depth * ROW_HEIGHT, width: width / columns * 100 };
     nodes.push(placed);
     if (source) {
-      edges.push({ id: node.point.id, x1: source.x, y1: source.y + 86, x2: placed.x, y2: placed.y - 5, previous: node.trace?.relation === 'previous' });
+      const startBelowLabel = recommendations.has(source.node.point.id) ? 108 : 86;
+      edges.push({ id: node.point.id, x1: source.x, y1: source.y + startBelowLabel, x2: placed.x, y2: placed.y - 5, previous: node.trace?.relation === 'previous' });
     }
     let offset = left;
     for (const child of node.children) { place(child, offset, depth + 1, placed); offset += widths.get(child)!; }
@@ -52,18 +54,44 @@ function layoutTrace(origin: Point, route: StageTraceNode[]) {
   return { nodes, edges, columns, height: Math.max(...nodes.map(node => node.y)) + 102 };
 }
 
+function getRecommendedTracePoint(nodes: StageTraceNode[], weightFor: (id: string) => number | undefined) {
+  let recommended: StageTraceNode | undefined;
+  let highestWeight = 0;
+  for (const node of nodes) {
+    const weight = weightFor(node.point.id) ?? 0;
+    if (node.boundary || weight - highestWeight <= 1e-9) continue;
+    recommended = node;
+    highestWeight = weight;
+  }
+  return recommended;
+}
+
 export function KnowledgeTracePage(props: Props) {
   const healthFor = (id: string) => props.healthOverrides?.[id] ?? getPrototypePointHealth(props.context, id);
   const route = useMemo(() => buildStageTrace(props.index, props.origin.id, id =>
     (props.healthOverrides?.[id] ?? getPrototypePointHealth(props.context, id)).status),
   [props.index, props.origin.id, props.context, props.healthOverrides]);
-  const selectionId = props.selected?.id;
-  const selected = flattenStageTrace(route).find(node => node.point.id === selectionId) ?? route[0];
-  useEffect(() => {
-    if (selectionId !== selected?.point.id) props.onSelect(selected?.point ?? null);
-  }, [selectionId, selected, props.onSelect]);
+  const nodes = flattenStageTrace(route);
+  const weights = useMemo(() => getPointMistakeWeights(props.mistakes, props.subject, props.index), [props.mistakes, props.subject, props.index]);
+  // Each list represents the visible direct children of one parent. The top-level previous chain is separate.
+  const childGroups = nodes.map(node => node.children);
+  if (route[0]?.relation === 'child') childGroups.unshift(route);
+  const recommendations = new Map<string, 'actual' | 'demo'>();
+  for (const siblings of childGroups) {
+    if (siblings.length < 2) continue;
+    const fromMistakes = getRecommendedTracePoint(siblings, id => weights.get(id));
+    if (fromMistakes) {
+      recommendations.set(fromMistakes.point.id, 'actual');
+    } else if (props.demoWeights) {
+      const demo = getRecommendedTracePoint(siblings, id => props.demoWeights?.[id]);
+      if (demo) recommendations.set(demo.point.id, 'demo');
+    }
+  }
+  const recommendedNode = nodes.find(node => recommendations.has(node.point.id));
+  const selected = nodes.find(node => node.point.id === props.selected?.id) ?? recommendedNode ?? route[0];
+  const selectionId = selected?.point.id;
   const origin = props.index[props.origin.id] ?? props.origin;
-  const layout = layoutTrace(origin, route);
+  const layout = layoutTrace(origin, route, recommendations);
   const markerId = useId().replace(/[^\w-]/g, '');
   const selectedButton = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -71,7 +99,7 @@ export function KnowledgeTracePage(props: Props) {
     selectedButton.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }, [selectionId]);
   const health = selected ? healthFor(selected.point.id) : undefined;
-  const pending = selected ? selectPointMistakes(props.mistakes, props.subject, selected.point.name) : [];
+  const pending = selected ? selectPointMistakes(props.mistakes, props.subject, selected.point.name, selected.point.id) : [];
   return <section className="bkl-trace-page" aria-label="查漏补缺">
     <header className="bkl-trace-header"><button onClick={props.onBack} aria-label="返回知识图谱"><ArrowLeft size={20} /></button><h1>查漏补缺</h1></header>
     <main className="trace-workspace">
@@ -88,6 +116,7 @@ export function KnowledgeTracePage(props: Props) {
           </svg>
           {layout.nodes.map(({ node, x, y, width }) => {
             const active = node.point.id === selected?.point.id;
+            const recommendation = recommendations.get(node.point.id);
             const status = healthFor(node.point.id).status;
             const statusLabel = pointStatusLabels[status];
             const sameNameChild = node.trace?.relation === 'child' && node.point.name === origin.name;
@@ -95,11 +124,12 @@ export function KnowledgeTracePage(props: Props) {
             const content = <>
               <span className="trace-gem-shell" aria-hidden="true"><i className="trace-gem" style={{ background: pointColors[status] }} /></span>
               <strong>{node.point.name}</strong>
+              {recommendation && <span className="trace-node-recommend" title={recommendation === 'demo' ? '演示权重' : undefined}>推荐学习</span>}
             </>;
             return node.trace ? <button key={node.point.id} data-point-id={node.point.id}
               className={'trace-node' + (active ? ' is-selected' : '') + (node.trace.boundary ? ' is-boundary' : '')}
               style={style} ref={active ? selectedButton : undefined} aria-pressed={active}
-              aria-label={node.point.name + (sameNameChild ? '，下级知识点' : '') + '，' + statusLabel}
+              aria-label={node.point.name + (sameNameChild ? '，下级知识点' : '') + '，' + statusLabel + (recommendation ? '，推荐学习' : '')}
               onClick={() => props.onSelect(node.point)}>{content}</button>
               : <div key={node.point.id} className="trace-node trace-origin" style={style} role="group" aria-label={`当前学习，${node.point.name}，${statusLabel}`}>{content}</div>;
           })}
