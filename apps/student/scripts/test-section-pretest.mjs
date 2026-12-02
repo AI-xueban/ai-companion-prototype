@@ -21,14 +21,15 @@ function load(file, dependencies = {}) {
 }
 const progress = load('services/bookKnowledgeProgress.ts');
 // Recommendation respects state priority, textbook order, and manual-learning evidence boundaries.
-const points=[{id:'r'},{id:'u'},{id:'e'},{id:'w1'},{id:'w2'},{id:'m'}];
-const health={r:{status:'reviewing'},u:{status:'unknown'},e:{status:'exploring'},w1:{status:'weak'},w2:{status:'weak'},m:{status:'mastered'}};
+const points=[{id:'u'},{id:'e'},{id:'r1'},{id:'r2'},{id:'w1'},{id:'w2'},{id:'m'}];
+const health={u:{status:'unknown'},e:{status:'exploring'},r1:{status:'reviewing'},r2:{status:'reviewing'},w1:{status:'weak'},w2:{status:'weak'},m:{status:'mastered'}};
 assert.equal(progress.recommendSectionPoint(points,health).id,'w1');
 assert.equal(progress.recommendSectionPoint([...points].reverse(),health).id,'w2');
-assert.equal(progress.recommendSectionPoint(points.slice(0,3),health).id,'e');
-assert.equal(progress.recommendSectionPoint(points.slice(0,2),health).id,'u');
-assert.equal(progress.recommendSectionPoint([points[0],points[5]],health).id,'r');
-assert.equal(progress.recommendSectionPoint([points[5]],health),undefined);
+assert.equal(progress.recommendSectionPoint(points.slice(0,4),health).id,'r1');
+assert.equal(progress.recommendSectionPoint(points.slice(0,4).reverse(),health).id,'r2');
+assert.equal(progress.recommendSectionPoint(points.slice(0,2),health).id,'e');
+assert.equal(progress.recommendSectionPoint([points[0],points[6]],health).id,'u');
+assert.equal(progress.recommendSectionPoint([points[6]],health),undefined);
 assert.equal(progress.recommendSectionPoint([],health),undefined);
 const beforeWatch=progress.recommendSectionPoint(points,health);
 progress.writeBookPointProgress('book','w1',{watched:true});
