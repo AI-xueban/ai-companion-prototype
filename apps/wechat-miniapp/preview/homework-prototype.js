@@ -838,13 +838,13 @@ window.homeworkPrototype = (() => {
 
   function taskRequirementList(task){
     const rows=submissionsFor(task);
-    return `<div class="hp-requirement-heading"><strong>作业要求</strong><span>共 ${task.items.length} 项 · 点击查看提交</span></div><section class="hp-card hp-requirement-overview">${task.items.map((item,index)=>{
+    return `<div class="hp-requirement-heading"><strong>作业要求</strong><span>共 ${task.items.length} 项</span></div><section class="hp-card hp-requirement-overview">${task.items.map((item,index)=>{
       const count=new Set(rows.filter(row=>row.itemId===item.id).map(row=>row.studentId)).size;
       const graded=item.gradingEnabled===true&&item.type==='photo';
       const questions=rows.filter(row=>row.itemId===item.id).flatMap(row=>row.questions||[]);
       const pending=questions.filter(q=>q.state==='review').length;
       const meta=item.type==='photo'?(graded?`AI 批改${pending?` · 待复核 ${pending} 题次`:''}`:'仅收集，不批改'):item.required===false?'选交':'提交记录';
-      return `<div class="hp-requirement-entry" role="button" tabindex="0" onclick="homeworkPrototype.openItemStudents('${item.id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();homeworkPrototype.openItemStudents('${item.id}')}"><i>${index+1}</i><span class="hp-requirement-content"><strong>${escape(item.title)}</strong><small><em>${escape(typeLabel(item.type))}</em>${escape(meta)}</small></span><span class="hp-requirement-count"><b>${count}/${targetIds(task).length}</b> 人${item.type==='none'?'已完成':'已交'}${graded?`<button type="button" onclick="event.stopPropagation();homeworkPrototype.openQuestionResults('${item.id}')">查看批改 ›</button>`:'<i>›</i>'}</span></div>`;
+      return `<div class="hp-requirement-entry"><i>${index+1}</i><span class="hp-requirement-content"><strong>${escape(item.title)}</strong><small><em>${escape(typeLabel(item.type))}</em>${escape(meta)}</small></span><span class="hp-requirement-count"><button type="button" class="hp-requirement-submissions" onclick="homeworkPrototype.openItemStudents('${item.id}')"><b>${count}/${targetIds(task).length}</b> 人${item.type==='none'?'已完成':'已交'}</button>${graded?`<button type="button" onclick="event.stopPropagation();homeworkPrototype.openQuestionResults('${item.id}')">查看批改 ›</button>`:''}</span></div>`;
     }).join('')}</section>`;
   }
   let rosterItemId='';
