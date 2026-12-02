@@ -1085,7 +1085,7 @@ body.dw-ui-new #app .hp-draft-preview-content.parent-main .hp-parent-item{border
 body.dw-ui-new #app .hp-draft-preview-content.parent-main .hp-whole-submission{border-color:#eeded3;box-shadow:none}
 body.dw-ui-new #app .hp-draft-preview-content.parent-main .hp-whole-submission .hp-item-action:disabled{background:#ed876e;color:#fff;box-shadow:none;opacity:1}
 
-.hp-draft-preview-content .hp-whole-requirements{margin:16px 0 0;padding-top:16px;border-top:1px solid #f0e4dc}.hp-whole-requirements .hp-inline-instructions p:last-child{margin-bottom:0}
+.hp-draft-preview-content .hp-whole-requirements{margin:16px 0 0;padding-top:0;border-top:0}.hp-whole-requirements .hp-inline-instructions p:last-child{margin-bottom:0}
 
 .hp-compose-exit{position:relative}.hp-compose-exit .hp-exit-close{position:absolute;right:10px;top:6px;width:44px;height:44px;background:none;border:0;font-size:24px;color:#65778a}.hp-compose-exit #hp-exit-save{color:#3478f6;font-weight:600}.hp-save-toast{position:absolute;z-index:10000;left:50%;top:45%;transform:translate(-50%,-50%);padding:14px 20px;border-radius:10px;background:rgba(20,30,45,.88);color:#fff;font-size:14px;white-space:nowrap;pointer-events:none}
 
