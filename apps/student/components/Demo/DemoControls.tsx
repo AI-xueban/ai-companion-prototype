@@ -1,3 +1,4 @@
+import { compositionDemoScenarios, type CompositionDemoScenario } from '../Dashboard/EssayShared/compositionBoundaryDemo';
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -12,7 +13,7 @@ import { printerDemoScenarios, type PrinterDemoScenarioId } from './printerDemoS
 import type { ControlExceptionDemo } from '../Teacher/data/controlExceptionDemo';
 
 interface DemoControlsProps {
-    onOpenComposition?: (language: 'chinese' | 'english') => void;
+    onOpenComposition?: (language: 'chinese' | 'english', scenario?: CompositionDemoScenario) => void;
     onControlException?: (scenario: ControlExceptionDemo) => void;
     onSwitchPersona: (type: UserPersona, calibrated?: boolean, grade?: string) => void;
     onSwitchMode: (mode: 'student' | 'teacher' | 'internal') => void;
@@ -56,6 +57,8 @@ export const DemoControls: React.FC<DemoControlsProps> = ({
     onDemoWorldLockToggle,
 }) => {
     const [isOpen, setIsOpen] = useState(false);
+    const [essayLanguage,setEssayLanguage]=useState<'chinese'|'english'>('chinese');
+    const [essayScenario,setEssayScenario]=useState<CompositionDemoScenario>('photos');
     const [showPrinterDemo, setShowPrinterDemo] = useState(false);
     const [printerDemoScenario, setPrinterDemoScenario] = useState<PrinterDemoScenarioId>('same-wifi');
     const [resetComplete, setResetComplete] = useState(false);
@@ -108,6 +111,12 @@ export const DemoControls: React.FC<DemoControlsProps> = ({
                               {(['chinese', 'english'] as const).map(language => <button key={language} type="button" className="py-2 px-3 rounded-lg bg-white/10 text-white text-xs" onClick={() => { onOpenComposition?.(language); setIsOpen(false); }}>{language === 'chinese' ? '中文作文批改' : '英文作文批改'}</button>)}
                             </div>
 
+                        <fieldset className="space-y-2 border-t border-white/10 pt-3 text-xs text-white">
+                          <legend className="text-gray-300">作文边界验收</legend>
+                          <label className="block">语种<select aria-label="作文验收语种" className="mt-1 w-full rounded-lg bg-gray-800 p-2" value={essayLanguage} onChange={event=>setEssayLanguage(event.target.value as 'chinese'|'english')}><option value="chinese">中文</option><option value="english">英文</option></select></label>
+                          <label className="block">场景<select aria-label="作文验收场景" className="mt-1 w-full rounded-lg bg-gray-800 p-2" value={essayScenario} onChange={event=>setEssayScenario(event.target.value as CompositionDemoScenario)}>{compositionDemoScenarios.map(item=><option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
+                          <button type="button" className="w-full rounded-lg bg-brand py-3 text-white" onClick={()=>{onOpenComposition?.(essayLanguage,essayScenario);setIsOpen(false);}}>进入作文验收场景</button>
+                        </fieldset>
                         <div className="p-1 bg-white/10 rounded-xl grid grid-cols-3 gap-1">
                             <button 
                                 type="button"
