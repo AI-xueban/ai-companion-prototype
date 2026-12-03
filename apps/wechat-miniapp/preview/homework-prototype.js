@@ -259,7 +259,7 @@ window.homeworkPrototype = (() => {
   // Dedicated cross-role example; existing work and submissions are preserved.
   if (!store.tasks.some(task => task.id === 'grading-demo-v1')) {
     const deadline = addDays(formatDate(new Date()), 2);
-     const task = { id:'grading-demo-v1', title:'分数计算与应用题', subject:'数学', kind:'homework', classIds:['c1','c2'], targetStudentIds:null, targetSnapshotIds:students.map(s=>s.id), description:'完成两页分数练习，每页分别拍照提交。', deadline, submitDeadline:addDays(deadline,7), parentVisible:false, publishedAt:addDays(deadline,-3), publishedBy:'teacher-demo-001', items:[1,2].map(n=>({id:'grading-page-'+n,title:'第 '+n+' 页练习',instruction:'拍摄完整答题页',type:'photo',gradingEnabled:true})) };
+     const task = { id:'grading-demo-v1', title:'分数计算与应用题', subject:'数学', kind:'homework', classIds:['c1','c2'], targetStudentIds:null, targetSnapshotIds:students.map(s=>s.id), description:'完成分数计算与应用题练习，写出计算过程，分别拍照提交。', deadline, submitDeadline:addDays(deadline,7), parentVisible:false, publishedAt:addDays(deadline,-3), publishedBy:'teacher-demo-001', items:[1,2].map(n=>({id:'grading-page-'+n,title:n===1?'完成分数计算练习':'完成分数应用题练习',instruction:'拍摄完整答题页',type:'photo',gradingEnabled:true})) };
     store.tasks.push(task);
     targetIds(task).forEach((studentId,i)=>{if(i%6===0&&!schoolDemoRoster.DEMO_GUARDIAN_CHILD_IDS.includes(studentId))return;task.items.forEach(item=>store.submissions.push({taskId:task.id,itemId:item.id,studentId,label:'分数练习作业原图',media:'',submittedAt:addDays(deadline,-2),submittedBy:'guardian-demo-001',mock:true,version:1,questions:seedQuestions(task,item,studentId)}));});
   }
@@ -833,19 +833,22 @@ window.homeworkPrototype = (() => {
     const classLabel=task.classIds.map(id=>classes.find(row=>row.id===id)?.name||id).join('、');
     const attachmentCount=materialAttachments(task).length;
     const wait=''; // Grading progress is shown with the graded summary below.
-    return `<section class="hp-card hp-task-brief"><div class="hp-task-brief-top"><span class="hp-detail-eyebrow">${escape(task.subject||'综合')}${task.kind==='checkin'?'打卡':'作业'}</span>${canManageTaskOverview(task)?'<button type="button" class="hp-task-manage-entry" onclick="homeworkPrototype.openTaskManagement()">作业管理<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 4 4 4-4 4"/></svg></button>':''}</div><div class="hp-task-title-row"><strong>${escape(task.title)}</strong>${attachmentCount?`<button class="hp-reference-shortcut" aria-label="查看 ${attachmentCount} 个附件" onclick="homeworkPrototype.openTaskAttachments()">附件 ${attachmentCount} ›</button>`:''}</div><small class="hp-brief-class">${escape(classLabel)}</small><div class="hp-brief-content"><p>${escape(briefDescription(task)||'请完成以下各项要求')}</p></div><div class="hp-brief-dates"><div><span>提交截止</span><time>${hasDeadline(task)?escape(task.deadline):"不限提交时间"}</time></div>${task.submitDeadline&&task.submitDeadline!==task.deadline?`<div><span>补交截止</span><time>${escape(task.submitDeadline)}</time></div>`:''}</div><div class="hp-submission-line"><button onclick="homeworkPrototype.openStudents('completed')"><b>${stat.completed}/${stat.target}</b><span>人已交齐</span></button><button onclick="homeworkPrototype.openStudents('missing')"><b>${stat.target-stat.completed}</b><span>人未交齐</span></button><button class="hp-roster-entry" aria-label="查看全部提交名单" onclick="homeworkPrototype.openStudents('all')">查看名单 ›</button></div>${teacherTaskActions(task)}${wait?'<div class="hp-grading-wait-row">'+waitHint(wait)+'<button onclick="homeworkPrototype.openQuestionResults()">查看批改 ›</button></div>':''}</section>`;
+    return `<section class="hp-card hp-task-brief"><div class="hp-task-brief-top"><span class="hp-detail-eyebrow">${escape(task.subject||'综合')}${task.kind==='checkin'?'打卡':'作业'}</span>${canManageTaskOverview(task)?'<button type="button" class="hp-task-manage-entry" onclick="homeworkPrototype.openTaskManagement()">作业管理<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 4 4 4-4 4"/></svg></button>':''}</div><div class="hp-task-title-row"><strong>${escape(task.title)}</strong>${attachmentCount?`<button class="hp-reference-shortcut" aria-label="查看 ${attachmentCount} 个附件" onclick="homeworkPrototype.openTaskAttachments()">附件 ${attachmentCount} ›</button>`:''}</div><small class="hp-brief-class">${escape(classLabel)}</small><div class="hp-brief-content"><p>${escape(briefDescription(task)||'请完成以下各项要求')}</p></div><div class="hp-brief-dates"><div><span>提交截止</span><time>${hasDeadline(task)?escape(task.deadline):"不限提交时间"}</time></div>${task.submitDeadline&&task.submitDeadline!==task.deadline?`<div><span>补交截止</span><time>${escape(task.submitDeadline)}</time></div>`:''}</div>${teacherTaskActions(task)}${wait?'<div class="hp-grading-wait-row">'+waitHint(wait)+'<button onclick="homeworkPrototype.openQuestionResults()">查看批改 ›</button></div>':''}</section>`;
   }
 
+  const wholeTask = task => Boolean(task.wholeSubmissionTypes?.length);
+  const submissionName = item => item.type === 'none' ? '线下完成' : typeLabel(item.type) + '提交';
   function taskRequirementList(task){
-    const rows=submissionsFor(task);
-    return `<div class="hp-requirement-heading"><strong>作业要求</strong><span>共 ${task.items.length} 项</span></div><section class="hp-card hp-requirement-overview">${task.items.map((item,index)=>{
+    const rows=submissionsFor(task), whole=wholeTask(task);
+    if(whole && task.items.length===1)return '<p class="hp-submission-method">'+escape(submissionName(task.items[0]))+'</p>';
+    return '<div class="hp-requirement-heading"><strong>'+ (whole?'提交方式':'各项提交进度')+'</strong><span>'+ (whole?'所选方式均需提交':'共 '+task.items.length+' 项')+'</span></div><div class="hp-requirement-overview">'+task.items.map((item,index)=>{
       const count=new Set(rows.filter(row=>row.itemId===item.id).map(row=>row.studentId)).size;
-      const graded=item.gradingEnabled===true&&item.type==='photo';
-      const questions=rows.filter(row=>row.itemId===item.id).flatMap(row=>row.questions||[]);
-      const pending=questions.filter(q=>q.state==='review').length;
-      const meta=item.type==='photo'?(graded?`AI 批改${pending?` · 待复核 ${pending} 题次`:''}`:'仅收集，不批改'):item.required===false?'选交':'提交记录';
-      return `<div class="hp-requirement-entry"><i>${index+1}</i><span class="hp-requirement-content"><strong>${escape(item.title)}</strong><small><em>${escape(typeLabel(item.type))}</em>${escape(meta)}</small></span><span class="hp-requirement-count"><button type="button" class="hp-requirement-submissions" onclick="homeworkPrototype.openItemStudents('${item.id}')"><b>${count}/${targetIds(task).length}</b> 人${item.type==='none'?'已完成':'已交'}</button>${graded?`<button type="button" onclick="event.stopPropagation();homeworkPrototype.openQuestionResults('${item.id}')">查看批改 ›</button>`:''}</span></div>`;
-    }).join('')}</section>`;
+      const meta=gradingEligible(item.type)?(item.gradingEnabled?'AI 批改':'仅收集，不批改'):'提交记录';
+      return '<div class="hp-requirement-entry'+(whole?' hp-whole-requirement':'')+'">'+(whole?'':'<i>'+(index+1)+'</i>')+'<span class="hp-requirement-content"><strong>'+escape(whole?submissionName(item):item.title)+'</strong>'+(!whole?'<small><em>'+escape(typeLabel(item.type))+'</em>'+meta+'</small>':'')+'</span><span class="hp-requirement-count"><button type="button" class="hp-requirement-submissions" onclick="homeworkPrototype.openItemStudents(&quot;'+item.id+'&quot;)"><b>'+count+'/'+targetIds(task).length+'</b> 人'+(item.type==='none'?'已完成':'已交')+' ›</button></span></div>';
+    }).join('')+'</div>';
+  }
+  function teacherSubmissionSummary(task,stat){
+    return '<section class="hp-card hp-submission-summary" aria-label="作业提交情况"><header class="hp-detail-section-head"><h3>作业提交情况</h3><button class="hp-text-button" onclick="homeworkPrototype.openStudents(&quot;all&quot;)">查看名单 ›</button></header><div class="hp-submission-line"><button onclick="homeworkPrototype.openStudents(&quot;completed&quot;)"><b>'+stat.completed+'/'+stat.target+'</b><span>人已交齐</span></button><button onclick="homeworkPrototype.openStudents(&quot;missing&quot;)"><b>'+(stat.target-stat.completed)+'</b><span>人未交齐</span></button></div>'+taskRequirementList(task)+(canRelease(task)?'<div class="hp-submission-download"><button class="hp-text-button" onclick="homeworkPrototype.openHomeworkDownload(this)">批量下载作业</button></div>':'')+'</section>';
   }
   let rosterItemId='';
   let questionBrowseIds=null;
@@ -943,7 +946,7 @@ window.homeworkPrototype = (() => {
     const share=shareTaskButton(task,'hp-task-action');
     const count=canRelease(task)?pendingTeacherFeedback(task).length:null;
     const feedback=count===null?'':`<button type="button" class="hp-task-action" onclick="homeworkPrototype.openTeacherFeedback()">家长反馈${count?` <span class="hp-task-action-count">${count} 条待处理</span>`:''}</button>`;
-    const download=canRelease(task)?'<button type="button" class="hp-task-action" onclick="homeworkPrototype.openHomeworkDownload(this)">批量下载作业</button>':'';
+    const download='';
     return share||feedback||download?`<div class="hp-task-actions">${share}${feedback}${download}</div>`:'';
   }
 
@@ -1080,24 +1083,28 @@ window.homeworkPrototype = (() => {
     const itemIds = new Set(teacherGradingItems(task).map(item => item.id));
     return submissionsFor(task).filter(record => itemIds.has(record.itemId));
   };
+  function teacherGradingEntries(task){
+    return '<div class="hp-grading-entries">'+teacherGradingItems(task).map(item=>'<div><strong>'+escape(wholeTask(task)?submissionName(item):item.title)+'</strong><button class="hp-text-button" onclick="homeworkPrototype.openQuestionResults(&quot;'+item.id+'&quot;)">查看批改 ›</button></div>').join('')+'</div>';
+  }
   function teacherGradedSummary(task){
     if(!teacherGradingItems(task).length)return '';
     const records=teacherGradingRecords(task);
     const {total:count,correct:right}=grading.teacherGradedStatistics(records);
-    const {status,label:result}=grading.teacherGradingProgress(records);
+    const {status,completed,total}=grading.teacherGradingProgress(records);
+    const result=completed?(completed===total?completed+'人已批改':'已批 '+completed+'/'+total+' 人'):'暂无已批改结果';
     const state=status&&status.tone!=='complete'?`<strong>${escape(status.title)}</strong><span aria-hidden="true"> · </span>`:'';
     const detail=status&&status.tone!=='complete'?`<span>${escape(status.text)}</span>${status.note?`<small>${escape(status.note)}</small>`:''}`:'';
-    const metrics=count?`<div class="hp-graded-summary-grid"><div><b>${Math.round(right/count*100)}%</b><span>已批改正确率</span></div><div class="hp-graded-wrong"><b>${count-right}</b><span>判错题次</span></div></div><p class="hp-graded-basis">已判定 ${count} 题次 · 待处理不计入</p>`:'';
-    return `<section class="hp-card hp-graded-summary" aria-label="批改进度">
-      <header><h3>批改进度</h3>${count?'<button class="hp-text-button" onclick="homeworkPrototype.openQuestionResults()">按题查看 ›</button>':''}</header>
+    const metrics=count?`<div class="hp-graded-summary-grid"><div><b>${Math.round(right/count*100)}%</b><div class="hp-grade-label">正确率 <details class="hp-grading-help"><summary aria-label="查看批改统计说明">ⓘ</summary><div>仅统计当前范围内需要批改的最新有效作答；同一道题由不同学生作答，分别计数。正确率＝答对作答数÷已批改作答数，待处理和待复核不计入。已批改人数不等于整份作业已交齐人数。</div></details></div></div><div class="hp-graded-wrong"><b>${count-right}<small> 道</small></b><span>答错</span></div></div><p class="hp-graded-basis">已批改 ${count} 道作答</p>`:'';
+    return `<section class="hp-card hp-graded-summary" aria-label="批改情况">
+      <header><h3>批改情况</h3>${count?'<button class="hp-text-button" onclick="homeworkPrototype.openQuestionResults()">按题查看 ›</button>':''}</header>
       <div class="hp-summary-progress ${status?.tone||''}" role="status"><span>${state}${result}</span>${detail}${status?.activity.failed?'<button class="hp-text-button" onclick="homeworkPrototype.openGradingIssues()">查看异常作业 ›</button>':''}</div>
-      ${metrics}
+      ${metrics}${teacherGradingEntries(task)}
     </section>`;
   }
   function teacherDetail() {
     const task=teacherTaskById(teacherTaskId);if(!task)return teacherList();
     const stat=summary(task);
-    return detailClassSelector()+teacherTaskOverview(task,stat)+teacherGradedSummary(task)+correctionOverview(task)+renderManagement(task)+taskRequirementList(task)+renderTeacherFeedback(task);
+    return '<div class="hp-detail-layout">'+detailClassSelector()+'<h3 class="hp-requirements-title">作业要求</h3>'+teacherTaskOverview(task,stat)+renderManagement(task)+teacherSubmissionSummary(task,stat)+teacherGradedSummary(task)+correctionOverview(task)+renderTeacherFeedback(task)+'</div>';
   }
   let questionResultsItem='';
   function teacherQuestionResults(){
@@ -1823,6 +1830,10 @@ window.homeworkPrototype = (() => {
 
   // Documentation fixtures use the production prototype renderers and an isolated in-memory store.
   const documentationScenes = [
+    ['detail-full-items','详情：逐项完整样式','提交、批改、反馈和订正均有样例。'],
+    ['detail-full-multi','详情：整份多方式','图片与视频均需提交。'],
+    ['detail-full-single','详情：整份单方式','单份进度，不重复拆行。'],
+    ['detail-full-failed','详情：批改异常','部分失败保留有效结果及异常入口。'],
     ['teacher-home','教师首页与同排筛选','正常首页，包含草稿入口、任务数量和筛选。'],
     ['draft-list','草稿列表','两份独立草稿；不是同一草稿的覆盖副本。'],
     ['draft-delete','删除草稿确认','实际删除确认弹窗；截图不执行删除。'],
@@ -1931,6 +1942,30 @@ window.homeworkPrototype = (() => {
     const fillDraft=()=>{draft={...newDraft(),title:'周三分数练习',titleCustomized:true,description:task.description,items:task.items.map(i=>({...i})),classIds:['c1','c2'],recipientModes:{c1:'all',c2:'selected'},targetStudentIds:students.filter(s=>s.classId==='c2').slice(0,2).map(s=>s.id)};settingMode='individual';uniformType='photo';composeStep=0;teacherMode='compose';saveTeacherDraft();};
     const docFile=()=>({id:'documentation-pdf',type:'file',name:'练习要求.pdf',path:'assets/homework-demo-files/campus-intro.pdf',size:55331,source:'文档演示样例',uploadState:'complete',previewState:'ready'});
     const makeVideo=()=>{task.items=[{id:'documentation-video',title:'口述解题过程',instruction:'录制解题讲解视频。',type:'video',required:true,gradingEnabled:false}];store.submissions=store.submissions.filter(r=>r.taskId!==task.id);};
+    if(id.startsWith('detail-full-')){
+      const single=id==='detail-full-single',whole=id!=='detail-full-items';
+      task.title=single?'分数计算与应用题练习':'分数计算与错题讲解';task.description=single?'完成练习册第8—9页，写出计算过程，拍摄清晰完整的作答页提交。':'完成练习册第8—9页，写出计算过程并拍照提交；选择一道错题，录制视频讲清解题过程。';
+      task.items[0].title='完成练习册第8—9页';task.items[0].gradingEnabled=true;
+      task.items[1].title='录制一道错题的讲解视频';task.items[1].type='video';task.items[1].gradingEnabled=false;
+      if(single)task.items=task.items.slice(0,1);
+      if(whole)task.wholeSubmissionTypes=single?['photo']:['photo','video'];else delete task.wholeSubmissionTypes;
+      task.attachments=[docFile()];task.needsAnswerConfirmation=false;
+      const original=store.submissions.find(r=>r.taskId===task.id&&r.questions?.length);
+      const sample=JSON.parse(JSON.stringify(original));store.submissions=store.submissions.filter(r=>r.taskId!==task.id);
+      task.classIds.forEach(classId=>students.filter(st=>st.classId===classId).forEach((student,index)=>{
+        if(index<26){
+          const record={...JSON.parse(JSON.stringify(sample)),studentId:student.id,itemId:task.items[0].id,taskId:task.id,version:1};
+          record.questions.forEach((q,n)=>{q.state='confirmed';q.correct=index<12&&n===0?false:true;delete q.reviewReason;delete q.parentFeedback;q.parentCorrections=[];q.mappingConfirmed=true;});
+          const q=record.questions[0];
+          if(index<2)q.parentFeedback={status:'pending',reason:'批改有疑问',text:'请老师帮忙核对这道题的计算过程。',version:1,at:new Date().toISOString()};
+          if(index>=5&&index<12)q.parentCorrections=[{at:new Date().toISOString(),version:1,text:'重新检查计算过程后完成订正，请老师查看。',images:[photo().path],...(index>=8?{teacherFeedback:{result:'pass',liked:true,comment:'订正正确，继续保持。',teacherName:'老师',at:new Date().toISOString()}}:{})}];
+          if(id==='detail-full-failed'&&index>=24){record.gradingError='批改处理失败';record.questions.forEach(q=>{q.state='failed';});}
+          store.submissions.push(record);
+        }
+        if(!single&&(index<20||index===26||index===27))store.submissions.push({...JSON.parse(JSON.stringify(sample)),taskId:task.id,itemId:task.items[1].id,studentId:student.id,version:1,questions:[],media:'',label:'演示视频提交记录'});
+      }));
+      teacher();api.selectDetailClass('c1');return true;
+    }
     if(id.startsWith('draft-')||id.startsWith('compose-')||id.startsWith('recipients-')||id.startsWith('publish-')||id.startsWith('attachment-')){
       fillDraft();
       if(id==='draft-list'||id==='draft-delete'||id==='draft-read-error'){api.newTeacherDraft();draft.title='阅读记录补充';draft.description='阅读20分钟后记录收获。';saveTeacherDraft(true);api.openTeacherDrafts();if(id==='draft-delete')api.deleteTeacherDraft();if(id==='draft-read-error'){documentationFault='read';teacherRefresh();}}
@@ -1998,7 +2033,7 @@ window.homeworkPrototype = (() => {
     if(typeof history!=='undefined'){const url=new URL(location.href);url.searchParams.set('documentation','1');history.replaceState(null,'',url);}
     const row=documentationScenes.find(row=>row[0]===id);requestAnimationFrame(()=>{const panel=document.querySelector('#teacher-tab-panel')||document.querySelector('.parent-main');if(panel){panel.scrollTop=row[3]==='bottom'?panel.scrollHeight:0;if(row[3]==='selection'||row[3]==='settings'){const area=panel.querySelector(row[3]==='settings'?'.hp-submit-settings':'.hp-photo-selection');if(area)panel.scrollTop=area.getBoundingClientRect().top-panel.getBoundingClientRect().top+panel.scrollTop-20;}}const host=document.getElementById('documentation-capture-controls');if(host){host.querySelector('select').value=id;host.querySelector('[data-note]').textContent=row[2];host.dataset.scene=id;}});return true;
   }
-  if(documentationMode&&typeof document!=='undefined')requestAnimationFrame(()=>{
+  if(documentationMode&&typeof document!=='undefined'&&!new URLSearchParams(location.search).get('demo')?.startsWith('detail-full-'))requestAnimationFrame(()=>{
     const host=document.createElement('section');host.id='documentation-capture-controls';host.style.cssText='position:fixed;left:12px;top:70px;width:260px;z-index:3000;background:#192838;color:#eaf5ff;border:1px solid #46657e;border-radius:12px;padding:14px;box-sizing:border-box;font:13px/1.6 sans-serif';
     host.innerHTML='<strong>需求截图 · 隔离演示会话</strong><p>画布使用当前原型组件。所有作业/草稿变动仅在内存；未接真实上传、通知或鉴权服务。</p><label>选择截图场景<select aria-label="文档截图场景" style="width:100%;margin:8px 0;padding:9px" onchange="homeworkPrototype.prepareDocumentationScene(this.value)"><option value="">请选择</option>'+documentationScenes.map(([id,label],i)=>'<option value="'+id+'">'+(i+1)+'. '+label+'</option>').join('')+'</select></label><p data-note></p>';document.body.append(host);
   });
@@ -2851,7 +2886,7 @@ window.homeworkPrototype = (() => {
       const tasks = Array.from({ length: count }, (_, index) => {
         const deadline = hasDeadline(draft) ? addDays(draft.deadline, index) : '';
         const submitDeadline = hasDeadline(draft) ? addDays(draft.submitDeadline, index) : '';
-        return { id: count === 1 ? seriesId : `${seriesId}-cycle-${index + 1}`, seriesId, cycleId: draft.kind === 'checkin' ? `cycle-${index + 1}` : null, kind: draft.kind, deadlineEnabled:hasDeadline(draft), deadlineTouched:draft.deadlineTouched, supplementTouched:draft.supplementTouched, titleCustomized:draft.titleCustomized, allowSupplement:hasDeadline(draft)&&draft.allowSupplement!==false, scheduledAt:draft.kind==='homework'?draft.scheduledAt:'', reminderEnabled:draft.kind==='homework'&&hasDeadline(draft)&&draft.reminderEnabled, coinReward:coinRewardEligible(draft)&&draft.coinReward, wholeSubmissionTypes: settingMode==='uniform'?draft.wholeSubmissionTypes:undefined, subject: draft.subject, schoolId: 'luohu-demo', title: count === 1 ? draft.title.trim() : `${draft.title.trim()} · 第${index + 1}期`, description: draft.description.trim(), photo: draft.photo, attachments: materialAttachments(draft).map(file => ({ ...file })), publishedAt: draft.kind==='homework'&&draft.scheduledAt ? '' : formatDate(new Date()), deadline, submitDeadline, classIds: [...draft.classIds], targetStudentIds: allFull ? null : [...snapshot], targetSnapshotIds: [...snapshot], parentVisible: false, notification:{status:'pending',message:'本地演示：任务已保存，通知待服务接入后发送。',attempts:0}, publishedBy: workScope.teacherId, items: draft.items.map(item => ({ ...item, required: true, title: item.title.trim(), instruction: item.instruction.trim() })) };
+        return { id: count === 1 ? seriesId : `${seriesId}-cycle-${index + 1}`, seriesId, cycleId: draft.kind === 'checkin' ? `cycle-${index + 1}` : null, kind: draft.kind, deadlineEnabled:hasDeadline(draft), deadlineTouched:draft.deadlineTouched, supplementTouched:draft.supplementTouched, titleCustomized:draft.titleCustomized, allowSupplement:hasDeadline(draft)&&draft.allowSupplement!==false, scheduledAt:draft.kind==='homework'?draft.scheduledAt:'', reminderEnabled:draft.kind==='homework'&&hasDeadline(draft)&&draft.reminderEnabled, coinReward:coinRewardEligible(draft)&&draft.coinReward, wholeSubmissionTypes: settingMode==='uniform'?wholeTypes():undefined, subject: draft.subject, schoolId: 'luohu-demo', title: count === 1 ? draft.title.trim() : `${draft.title.trim()} · 第${index + 1}期`, description: draft.description.trim(), photo: draft.photo, attachments: materialAttachments(draft).map(file => ({ ...file })), publishedAt: draft.kind==='homework'&&draft.scheduledAt ? '' : formatDate(new Date()), deadline, submitDeadline, classIds: [...draft.classIds], targetStudentIds: allFull ? null : [...snapshot], targetSnapshotIds: [...snapshot], parentVisible: false, notification:{status:'pending',message:'本地演示：任务已保存，通知待服务接入后发送。',attempts:0}, publishedBy: workScope.teacherId, items: draft.items.map(item => ({ ...item, required: true, title: item.title.trim(), instruction: item.instruction.trim() })) };
       });
       store.tasks.unshift(...tasks);
       if(store.consoleDemo?.publishing)store.consoleDemo={taskId:tasks[0].id,scenario:'published',publishing:false};

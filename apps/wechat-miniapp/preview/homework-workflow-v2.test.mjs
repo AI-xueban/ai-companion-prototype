@@ -549,7 +549,7 @@ nativeBrowse.setData({mode:'students'});const nativeEmpty=roster.DEMO_STUDENTS.f
 console.log('PASS missing roster: no view link, no click action, guarded entry and submitted records still accessible.');
 
 // Overview counts students; the separate accuracy metrics still use valid question results.
-p.openTeacher('grading-demo-v1');assert.match(p.renderTeacher(),/aria-label="批改进度"/);assert.match(p.renderTeacher(),/\d+ 人的作业待复核|已批 \d+\/\d+ 人|\d+ 人的作业已批完/);p.openTeacher(audioWeb.id);assert.doesNotMatch(p.renderTeacher(),/aria-label="批改进度"/);
+p.openTeacher('grading-demo-v1');assert.match(p.renderTeacher(),/aria-label="批改情况"/);assert.match(p.renderTeacher(),/\d+ 人的作业待复核|已批 \d+\/\d+ 人|\d+人已批改/);p.openTeacher(audioWeb.id);assert.doesNotMatch(p.renderTeacher(),/aria-label="批改情况"/);
 nativeBrowse.openTask('grading-demo-v1');const gradedCount=native.getTaskStudentRows(nativeBrowse.data.selectedTask).flatMap(r=>r.submissions).flatMap(r=>r.questions).filter(rules.isFormalGrade);assert.equal(nativeBrowse.data.gradedOverview.total,gradedCount.length);assert.equal(nativeBrowse.data.gradedOverview.correct,gradedCount.filter(q=>q.correct).length);assert.equal(nativeBrowse.data.gradedOverview.wrong,gradedCount.filter(q=>!q.correct).length);
 console.log('PASS graded overview: scoped formal grades only and no grading card for audio-only tasks.');
 
@@ -563,7 +563,7 @@ for(const [id,title,copy] of [
   ['delayed','正在批改','批改时间较长'],
   ['failed','批改失败','暂无已批改结果'],
   ['review','人的作业待复核','暂无已批改结果'],
-  ['done','人的作业已批完','正确率'],
+  ['done','人已批改','正确率'],
 ]){
   p.applyPageDemo('grade-overview-'+id,'teacher');
   const html=p.renderTeacher();

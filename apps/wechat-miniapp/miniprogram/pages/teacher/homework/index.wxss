@@ -257,3 +257,27 @@ button.hw-task-list-grading::after{border:0}
 .hw-compose-publish-footer .hw-save-draft-entry{flex:0 0 116rpx;padding:0;background:transparent;color:#65778a;font-size:26rpx}.hw-save-draft-entry::after{border:0}
 
 .hw-setting-inline{display:flex;flex-wrap:nowrap;gap:24rpx;margin-bottom:16rpx}.hw-setting-inline .hw-card-title{flex:none;white-space:nowrap}.hw-setting-inline .hw-link{flex:none;font-size:24rpx;white-space:nowrap;min-height:88rpx;display:flex;align-items:center}.hw-setting-inline .hw-item-settings-entry{margin-left:auto}
+/* Teacher detail hierarchy; preserve existing controls and state handlers. */
+.hw-submission-summary .hw-detail-requirements{padding:0;border:0;margin:0;box-shadow:none}
+.hw-submission-summary .hw-detail-progress{grid-template-columns:1fr 1fr;background:none;border:0;border-bottom:1rpx solid #e4edf6;border-radius:0;padding:24rpx 0;gap:16rpx}
+.hw-submission-summary .hw-detail-progress>view{padding:0;white-space:normal;min-height:88rpx;flex-wrap:wrap}
+.hw-submission-summary .hw-detail-progress .hw-detail-roster{grid-column:1/-1;justify-content:flex-end;min-height:64rpx;border:0}
+.hw-submission-summary .hw-detail-progress strong{color:#3478f6}
+.hw-submission-summary .hw-detail-requirement-head{margin:24rpx 0 8rpx}
+.hw-submission-summary .hw-detail-requirement-head>view{font-size:28rpx}
+.hw-submission-summary .hw-detail-requirement-head text{font-size:24rpx}
+.hw-submission-summary .hw-detail-requirement{grid-template-columns:56rpx minmax(0,1fr) auto;gap:12rpx;padding:24rpx 0}
+.hw-submission-summary .hw-whole-requirement{grid-template-columns:minmax(0,1fr) auto}
+.hw-detail-requirement-content>view{font-size:28rpx;line-height:44rpx;overflow-wrap:anywhere}
+.hw-detail-requirement-content>text{font-size:24rpx;flex-wrap:wrap}
+.hw-detail-requirement-type{font-size:24rpx}
+.hw-detail-requirement-result>view{min-height:88rpx;display:flex;align-items:center;color:#3478f6;font-size:24rpx}
+.hw-detail-requirement-result strong{font-size:26rpx}
+.hw-detail-description{font-size:32rpx;line-height:52rpx;overflow-wrap:anywhere}
+.hw-detail-dates{grid-template-columns:1fr}
+.hw-detail-dates text,.hw-detail-dates>view>view{font-size:26rpx}
+.hw-grading-entries>view,.hw-grading-entries block>view{display:flex;align-items:center;justify-content:space-between;gap:24rpx;border-top:1rpx solid #e4edf6;padding-top:16rpx}
+.hw-grading-entries text{flex:1;min-width:0;font-size:28rpx;overflow-wrap:anywhere}
+.hw-grading-entries button{flex:none;color:#3478f6;min-height:88rpx}
+.hw-grading-help{color:#3478f6;min-height:88rpx}
+.hw-graded-overview strong{color:#3478f6}

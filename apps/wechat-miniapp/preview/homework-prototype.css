@@ -1096,3 +1096,46 @@ body.dw-ui-new #app .hp-draft-preview-content.parent-main .hp-whole-submission .
 .hp-multi-submit-note{font-size:12px;color:#65778a;margin:8px 0 12px}.hp-whole-submit-method+.hp-whole-submit-method{margin-top:16px}
 
 .hp-requirement-count .hp-requirement-submissions{margin:0 0 0 auto;color:inherit}
+/* Homework detail: requirements, submissions, grading, corrections. */
+.hp-detail-layout{--detail-blue:#3478f6;color:#163f5b}
+.hp-detail-layout .hp-card{border:1px solid #dce8f5;border-radius:16px;padding:16px;margin-bottom:16px;box-shadow:none}
+.hp-detail-layout h3,.hp-detail-section-head h3{font-size:16px;line-height:24px;margin:0;font-weight:700}
+.hp-requirements-title{margin:16px 0 10px!important}
+.hp-detail-section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.hp-detail-layout .hp-text-button,.hp-detail-layout .hp-task-action,.hp-detail-layout .hp-requirement-submissions{color:var(--detail-blue);min-height:44px;font-size:13px}
+.hp-detail-layout .hp-task-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.hp-detail-layout .hp-task-action{white-space:normal;line-height:20px;padding:8px 0}
+.hp-detail-layout .hp-brief-content p{font-size:16px;line-height:26px;white-space:pre-wrap;overflow-wrap:anywhere}
+.hp-detail-layout .hp-submission-line{display:grid;grid-template-columns:1fr 1fr;background:none;border:0;border-bottom:1px solid #e4edf6;border-radius:0;padding:0 0 12px;gap:12px}
+.hp-detail-layout .hp-submission-line button{min-width:0;min-height:44px;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:4px;padding:0}
+.hp-detail-layout .hp-submission-line b{font-size:24px;color:var(--detail-blue)}
+.hp-detail-layout .hp-submission-line span{font-size:13px}
+.hp-detail-layout .hp-requirement-overview{padding:0}
+.hp-detail-layout .hp-requirement-heading{margin:12px 0 4px;gap:8px;flex-wrap:wrap}
+.hp-detail-layout .hp-requirement-heading strong{font-size:14px}
+.hp-detail-layout .hp-requirement-heading span{font-size:12px}
+.hp-detail-layout .hp-requirement-entry{grid-template-columns:28px minmax(0,1fr) auto;gap:8px;padding:12px 0;cursor:default}
+.hp-detail-layout .hp-whole-requirement{grid-template-columns:minmax(0,1fr) auto}
+.hp-detail-layout .hp-requirement-content strong{font-size:14px;line-height:22px;overflow-wrap:anywhere}
+.hp-detail-layout .hp-requirement-content small{flex-wrap:wrap;font-size:12px;line-height:18px;gap:4px}
+.hp-detail-layout .hp-requirement-content small em{font-size:12px}
+.hp-detail-layout .hp-requirement-submissions{white-space:nowrap;margin:0!important;padding:4px 0}
+.hp-detail-layout .hp-requirement-submissions b{font-size:14px}
+.hp-submission-download{text-align:right;margin-top:4px}
+.hp-submission-method{font-size:13px;margin:12px 0 0;color:#698399}
+.hp-grading-entries>div{display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid #e4edf6;padding-top:8px}
+.hp-grading-entries strong{min-width:0;font-size:14px;line-height:22px;overflow-wrap:anywhere}
+.hp-grading-entries button{flex-shrink:0}
+.hp-detail-layout .hp-graded-summary-grid b{color:var(--detail-blue)}
+.hp-graded-summary-grid b small{display:inline;font-size:13px;color:#163f5b}
+.hp-grading-help{display:inline-block;text-align:left;font-size:13px}
+.hp-grading-help summary{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;cursor:pointer;color:var(--detail-blue);list-style:none}
+.hp-grading-help[open]{display:block;grid-column:1/-1}
+.hp-grading-help>div{font-size:13px;line-height:22px;padding:12px;background:#f3f7fe;border-radius:8px;color:#536e83}
+.hp-detail-layout .hp-correction-counts button{min-height:64px}
+.hp-detail-layout .hp-reference-shortcut,.hp-detail-layout .hp-task-manage-entry{min-height:44px;color:var(--detail-blue);font-size:13px}
+@media(max-width:360px){.hp-detail-layout .hp-requirement-entry{column-gap:6px}.hp-detail-layout .hp-requirement-submissions{font-size:12px}.hp-detail-layout .hp-requirement-submissions b{font-size:13px}}
+.hp-detail-layout .hp-brief-dates{display:grid;grid-template-columns:1fr;gap:6px;font-size:13px;line-height:20px}
+.hp-detail-layout .hp-brief-dates>div{white-space:normal;gap:8px}
+.hp-detail-layout .hp-graded-basis,.hp-detail-layout .hp-summary-progress,.hp-detail-layout .hp-correction-overview>small{font-size:13px;line-height:20px}
+.hp-detail-layout .hp-grade-label{font-size:13px;color:#536e83}
