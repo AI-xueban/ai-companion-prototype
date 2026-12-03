@@ -141,7 +141,7 @@ const DEMO_TOOL_RAIL_WIDTH = 96;
 
 const demoEntryParams = new URLSearchParams(window.location.search);
 const requestedCompositionDemo = demoEntryParams.get('composition-demo');
-const initialCompositionDemo: CompositionDemoScenario | undefined = APP_CONFIG.features.demoControls && ['photos','history-count','history-age'].includes(requestedCompositionDemo || '') ? requestedCompositionDemo as CompositionDemoScenario : undefined;
+const initialCompositionDemo: CompositionDemoScenario | undefined = APP_CONFIG.features.demoControls && ['photos','history-count','history-age','submission'].includes(requestedCompositionDemo || '') ? requestedCompositionDemo as CompositionDemoScenario : undefined;
 const initialCompositionLanguage = demoEntryParams.get('language') === 'english' ? 'english' : 'chinese';
 const App: React.FC = () => {
   // --- Global Mode State ---
