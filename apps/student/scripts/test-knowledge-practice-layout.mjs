@@ -73,7 +73,20 @@ const renderPanel = (context, source = videos) => renderToStaticMarkup(React.cre
 }));
 const firstCover = renderPanel('book1');
 assert(firstCover.includes(cover) && firstCover.includes('clip-path=') && firstCover.includes('feGaussianBlur'));
-assert.match(firstCover, /<strong>数轴<\/strong>[\s\S]*?开始学习/);
+assert.match(firstCover, /<h2>数轴<\/h2>/);
+assert(firstCover.includes("播放列表") && firstCover.includes("bkl-inline-play"));
+assert(!firstCover.includes("开始学习") && !firstCover.includes("已学习"));
+const playingPanel = renderToStaticMarkup(React.createElement(ChapterTrainingPanel, {
+ context:'book1', chapterId:'point1', knowledgeTitle:'数轴', subject:'数学', videos,
+ player:React.createElement('div', {'data-inline-player':true}, '播放器'), playingTitle:'例题2', onVideo() {}, onTraining() {},
+}));
+assert.match(playingPanel, /<h2>例题2<\/h2>/);
+assert.match(playingPanel, /class="bkl-video-window"><div data-inline-player="true">播放器<\/div><\/div>/);
+assert.equal(playingPanel.slice(playingPanel.indexOf('<section class="bkl-chapter-training"')), firstCover.slice(firstCover.indexOf('<section class="bkl-chapter-training"')), 'playing preserves all stage practice content');
+assert.equal((playingPanel.match(/class="bkl-video-list-dropdown"/g)??[]).length,1);
+const parentSource=fs.readFileSync(path.join(root,'components/PersonalizedLearning/BookKnowledgeLearning.tsx'),'utf8');
+assert(parentSource.includes('aria-label="返回知识图谱" onClick={returnResultToGraph}'));
+
 assert(!renderPanel('book1', []).includes(cover));
 const saveWatch=(context,index,sec,updatedAt)=>{
  const id=syncProgress.makeSectionVideoProgressId(videoProgress.knowledgeVideoItemId(context,videos[index].id),index);
@@ -91,7 +104,8 @@ assert.equal(entry.video.id,'v2','a finished last-viewed video remains the resum
 assert.equal(entry.watchedCount,1);
 const resumeCover = renderPanel('book1');
 assert(resumeCover.includes(cover) && resumeCover.includes('已看完'));
-assert.match(resumeCover, /<strong>例题1<\/strong>[\s\S]*?继续学习/);
+assert.match(resumeCover, /<h2>例题1<\/h2>/);
+assert(!resumeCover.includes("继续学习"));
 assert.equal(videoProgress.getKnowledgeVideoEntry('book2','point1',videos).hasHistory,false,'book progress remains isolated');
 assert.equal(videoProgress.getKnowledgeVideoEntry('book1','point1',[]).video,undefined);
 const leaf=(id)=>({point:{id,name:'一个需要两行显示的较长知识点名称'},children:[]});
@@ -130,3 +144,52 @@ for(const [id,expected] of [['f0',['f0','f1','f2','f3','f4']],['f4',['f2','f3','
 const childLayout=graph.layoutBookGraph([{catalog:{},points:[],roots:[branch,leaf('other')]}]);
 assert.deepEqual(Array.from(graph.bookGraphFocus(childLayout.nodes,childLayout.edges,'d2'),node=>node.point.id),['d1','d2'],'focus stays within the selected parent branch');
 console.log('PASS: three-question allocations, stage transitions and persistence, explicit simulation, two-line label spacing and edge clearance.');
+
+const sharedPlayerSource=fs.readFileSync(path.join(root,'components/Learning/VideoLesson.tsx'),'utf8');
+assert(!sharedPlayerSource.includes('if (embedded) return'), 'embedded mode must use the same player render path');
+assert(!sharedPlayerSource.includes('bkl-inline-controls'), 'no separate simplified controls');
+assert.equal((sharedPlayerSource.match(/Bottom Overlay: Controls/g)??[]).length,1);
+assert(sharedPlayerSource.includes('setVideoQuality') && sharedPlayerSource.includes('setPlaybackSpeed') && sharedPlayerSource.includes('handlePlaylistNext'));
+console.log('PASS: embedded and sync learning share the player and control render path.');
+
+assert(sharedPlayerSource.includes("aria-label={fullscreen ? '退出全屏观看' : '全屏观看'}"));
+assert(sharedPlayerSource.includes('setShowEndPrompt(!embedded)'));
+assert(sharedPlayerSource.includes('Math.min(playbackDuration, prev + 0.5 * playbackSpeed)'));
+assert(firstCover.includes('bkl-playlist-button'));
+console.log('PASS: fullscreen entry, inline end pause policy and visible playlist button.');
+
+const playlistMarkup=resumeCover.match(/<div class="bkl-video-list-dropdown"[\s\S]*?<div class="bkl-video-window">/g)[0];
+assert(playlistMarkup.includes('学习中') && playlistMarkup.includes('已学完'));
+assert.equal((playlistMarkup.match(/class="bkl-video-list-item"/g)??[]).length,3);
+assert(!playlistMarkup.includes('progressbar') && !playlistMarkup.includes('duration') && !playlistMarkup.includes('svg'));
+assert(firstCover.match(/<div class="bkl-video-list-dropdown"[\s\S]*?<div class="bkl-video-window">/)[0].includes('未学习'));
+const panelSource=fs.readFileSync(path.join(root,'components/PersonalizedLearning/ChapterTrainingPanel.tsx'),'utf8');
+assert(!panelSource.includes('showModal') && !panelSource.includes('<dialog'));
+assert(panelSource.includes('ref={playlistAnchor}'));
+console.log('PASS: anchored dropdown playlist with titles and persisted learning states only.');
+
+const exceptionDemo=load('data/knowledgeExceptionDemo.ts');
+const demoA=exceptionDemo.createKnowledgeExceptionDemo('bookA'),demoB=exceptionDemo.createKnowledgeExceptionDemo('bookB');
+assert.equal(demoA.name,'异常情况演示');
+assert.deepEqual(Array.from(demoA.children,c=>c.name),['节内无知识点','知识点无视频','节内知识点全部已掌握']);
+assert.equal(graph.buildBookGraph(demoA.children[0]).length,0);
+assert.equal(graph.buildBookGraph(demoA.children[1])[0].points.length,1);
+assert.notEqual(demoA.children[1].id,demoB.children[1].id);
+assert(exceptionDemo.isNoVideoDemo(demoA.children[1].points[0].id));
+assert(!exceptionDemo.isNoVideoDemo('real-point'));
+const noVideoPanel=renderPanel('book1',[]);
+assert(noVideoPanel.includes('bkl-practice-only'));
+assert(!noVideoPanel.includes('bkl-text-video-module') && !noVideoPanel.includes('bkl-video-window'));
+assert.equal((noVideoPanel.match(/class="bkl-practice-option /g)??[]).length,3);
+assert(noVideoPanel.indexOf('专项攻克') < noVideoPanel.indexOf('巩固强化') && noVideoPanel.indexOf('巩固强化') < noVideoPanel.indexOf('挑战高阶'));
+assert(!noVideoPanel.includes('bkl-inline-play') && !noVideoPanel.includes('播放列表') && !noVideoPanel.includes(cover));
+assert(noVideoPanel.includes('专项攻克') && noVideoPanel.includes('巩固强化') && noVideoPanel.includes('挑战高阶'));
+console.log('PASS: per-book exception catalogs, empty chapter, missing-video state and preserved practice.');
+
+const masteredDemoPoints=graph.buildBookGraph(demoA.children[2])[0].points;
+assert.equal(masteredDemoPoints.length,3);
+const masteredDemoHealth=Object.fromEntries(masteredDemoPoints.map(point=>[point.id,exceptionDemo.getExceptionDemoHealth(point.id)]));
+assert(masteredDemoPoints.every(point=>masteredDemoHealth[point.id].status==='mastered' && masteredDemoHealth[point.id].score===100));
+assert.equal(pointProgress.recommendSectionPoint(masteredDemoPoints,masteredDemoHealth),undefined);
+assert.equal(exceptionDemo.getExceptionDemoHealth('real-point'),undefined);
+console.log('PASS: all-mastered demo has three mastered points and no recommendation.');
