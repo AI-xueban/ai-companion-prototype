@@ -1,3 +1,4 @@
+import { COMPOSITION_PHOTO_LIMIT } from './compositionPolicy';
 import { CHINESE_SAMPLE_RESPONSE } from '../ChineseEssay/chineseSampleResponse';
 import { CHINESE_SAMPLE_IMAGE, CHINESE_WIDTH, CHINESE_HEIGHT, CHINESE_TITLE } from '../ChineseEssay/chineseDemoCase';
 import { ENGLISH_SAMPLE_RESPONSE, ENGLISH_SAMPLE_TEXT } from '../EnglishEssay/englishSampleResponse';
@@ -22,7 +23,7 @@ export const ENGLISH_GRADES = ['KET', ...Array.from({ length: 9 }, (_, i) => Str
 export const DEFAULT_CHINESE_COMMENT='3'; // 通用型，产品固定使用，不向学生展示选择。
 export const newInput = (language: Language): Input => ({mode:'image',photos:[],urls:'',text:'',grade:language==='chinese'?'3':'KET',comment:language==='chinese'?DEFAULT_CHINESE_COMMENT:'1',preprocess:true,sampleId:null});
 export function validateCompositionInput(input:Input,language:Language):string {
- const limit=language==='chinese'?10:5;
+ const limit=COMPOSITION_PHOTO_LIMIT;
  if(input.mode==='text'&&!input.text.trim())return '请先输入作文正文，每行或空行分隔一段。';
  if(input.mode==='image'){
   if(!input.photos.length)return '请先拍摄、上传图片，或选择一篇示例作文。';

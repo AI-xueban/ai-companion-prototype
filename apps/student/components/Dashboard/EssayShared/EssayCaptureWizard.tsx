@@ -1,3 +1,4 @@
+import { COMPOSITION_PHOTO_LIMIT } from './compositionPolicy';
 import { StudentSelect } from '../../UI/StudentSelect';
 import { StudentSurface } from '../../UI/StudentSurface';
 import { AnimatePresence } from 'framer-motion';
@@ -59,7 +60,7 @@ export function EssayCaptureWizard({ language, sample, draft, onChange, onSubmit
   const update=(patch:Partial<CaptureDraft>)=>{onChange(d=>({...d,...patch}));setError('');};
   const capture=(photo:CapturePhoto, reqText='')=> {
     if(requirementPhase){update({requirement:{photo,text:reqText,sampleText:photo.sample?sampleRequirement.sampleText:''},phase:'requirement-review'});}
-    else { const index=replace??draft.photos.length; if(index>=5){setError('同一篇作文最多 5 页。');return;} const next=[...draft.photos]; next[index]=photo; update({photos:next,phase:'review'});setPage(index);setReplace(null); }
+    else { const index=replace??draft.photos.length; if(index>=COMPOSITION_PHOTO_LIMIT){setError(`同一篇作文最多 ${COMPOSITION_PHOTO_LIMIT} 页。`);return;} const next=[...draft.photos]; next[index]=photo; update({photos:next,phase:'review'});setPage(index);setReplace(null); }
   };
   const importPhoto=async(files:FileList|null)=> { if(!files?.length)return;setBusy(true);setError('');try{capture(await readCapture(files[0]));}catch(e){setError(e instanceof Error?e.message:'图片读取失败');}finally{setBusy(false);} };
   const back=()=> { setError(''); if(panel){setPanel(null);return;} if(draft.phase==='requirement') { onBack(); } else if(draft.phase==='requirement-review')update({phase:'requirement'}); else if(draft.phase==='essay')update({phase:'requirement-review'}); else {setReplace(page);update({phase:'essay'});} };

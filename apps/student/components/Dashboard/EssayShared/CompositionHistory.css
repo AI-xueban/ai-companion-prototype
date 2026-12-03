@@ -22,3 +22,5 @@
 @media(prefers-reduced-motion:reduce){.composition-host .cmp-root .cmp-history-card{transition:none}}
 
 .composition-host .cmp-history-host[hidden],.composition-host .cmp-history-page[hidden]{display:none!important}
+
+.composition-host .cmp-history-policy{margin:0 0 14px;color:var(--twj-text-secondary);font-size:12px;line-height:18px}
