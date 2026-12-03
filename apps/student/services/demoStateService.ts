@@ -1,6 +1,7 @@
 import { clearPaperDocuments } from './printedFileService';
 
 const LOCAL_STORAGE_KEYS = new Set([
+  'ai_friend_english_speaking_history_v1',
   'ai_friend_student_community_v1',
   'hivemate_platform_v3',
   'ai_friend_book_knowledge_progress_v1',
