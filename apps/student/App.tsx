@@ -1,3 +1,5 @@
+import { CompositionFlow } from './components/Dashboard/EssayShared/CompositionFlow';
+import type { CompositionDemoScenario } from './components/Dashboard/EssayShared/compositionBoundaryDemo';
 import { ChineseEssayFlow } from './components/Dashboard/ChineseEssay/ChineseEssayFlow';
 import { EnglishEssayFlow } from './components/Dashboard/EnglishEssay/EnglishEssayFlow';
 import './styles/composition-host.css';
@@ -137,6 +139,10 @@ const fadeVariants = {
 
 const DEMO_TOOL_RAIL_WIDTH = 96;
 
+const demoEntryParams = new URLSearchParams(window.location.search);
+const requestedCompositionDemo = demoEntryParams.get('composition-demo');
+const initialCompositionDemo: CompositionDemoScenario | undefined = APP_CONFIG.features.demoControls && ['photos','history-count','history-age'].includes(requestedCompositionDemo || '') ? requestedCompositionDemo as CompositionDemoScenario : undefined;
+const initialCompositionLanguage = demoEntryParams.get('language') === 'english' ? 'english' : 'chinese';
 const App: React.FC = () => {
   // --- Global Mode State ---
   const [appMode, setAppMode] = useState<'student' | 'teacher' | 'internal'>('student');
@@ -177,7 +183,9 @@ const App: React.FC = () => {
   useEffect(() => {
     if (activeSubject === '语文' || activeSubject === '英语') setPersonalizedView('map');
   }, [activeSubject]);
-  const [compositionLanguage, setCompositionLanguage] = useState<'chinese' | 'english' | null>(null);
+  const [compositionLanguage, setCompositionLanguage] = useState<'chinese' | 'english' | null>(initialCompositionDemo ? initialCompositionLanguage : null);
+  const [compositionDemo,setCompositionDemo]=useState<CompositionDemoScenario|undefined>(initialCompositionDemo);
+  const [compositionDemoRun,setCompositionDemoRun]=useState(0);
   const [currentUserPersona, setCurrentUserPersona] = useState<UserPersona>('average');
   const [learningStrategy, setLearningStrategy] = useState<'sync-mode' | 'exam-mode'>('sync-mode');
   const [isStoreOpen, setIsStoreOpen] = useState(false);
@@ -822,7 +830,7 @@ const App: React.FC = () => {
   };
 
   const demoControls = APP_CONFIG.features.demoControls ? (
-    <DemoControls onOpenComposition={(language) => { setAppMode('student'); setJourneyPhase('dashboard'); setCompositionLanguage(language); }}
+    <DemoControls onOpenComposition={(language,scenario) => { setAppMode('student'); setJourneyPhase('dashboard'); setCompositionDemo(scenario); setCompositionDemoRun(run=>run+1); setCompositionLanguage(language); }}
       onControlException={scenario => { setControlException(scenario); setTeacherEntryRole('school-admin'); setAppMode('teacher'); }}
       onSwitchPersona={handlePersonaSwitch}
       onSwitchMode={setAppMode}
@@ -917,7 +925,7 @@ const App: React.FC = () => {
         >
         
         {compositionLanguage && <div className="composition-host" role="dialog" aria-modal="true" aria-label={compositionLanguage === 'chinese' ? '中文作文批改' : '英文作文批改'}>
-          {compositionLanguage === 'chinese' ? <ChineseEssayFlow studentId={currentUserPersona} onBack={() => setCompositionLanguage(null)} onScenarioChange={scenario => setCompositionLanguage(scenario === 'homework' ? null : scenario)} /> : <EnglishEssayFlow studentId={currentUserPersona} onBack={() => setCompositionLanguage(null)} onScenarioChange={scenario => setCompositionLanguage(scenario === 'homework' ? null : scenario)} />}
+          {compositionDemo ? <CompositionFlow key={compositionLanguage+':'+compositionDemo+':'+compositionDemoRun} language={compositionLanguage} demoScenario={compositionDemo} studentId={currentUserPersona} onBack={()=>setCompositionLanguage(null)} onScenarioChange={()=>setCompositionLanguage(null)}/> : compositionLanguage === 'chinese' ? <ChineseEssayFlow studentId={currentUserPersona} onBack={() => setCompositionLanguage(null)} onScenarioChange={scenario => setCompositionLanguage(scenario === 'homework' ? null : scenario)} /> : <EnglishEssayFlow studentId={currentUserPersona} onBack={() => setCompositionLanguage(null)} onScenarioChange={scenario => setCompositionLanguage(scenario === 'homework' ? null : scenario)} />}
         </div>}
         <AnimatePresence mode="popLayout" initial={false}>
             {journeyPhase === 'startup_animation' && (

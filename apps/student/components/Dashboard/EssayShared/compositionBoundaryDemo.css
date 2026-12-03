@@ -1,0 +1,14 @@
+.composition-boundary-panel{position:fixed;z-index:10000;top:90px;left:16px;width:300px;color:#f8fafc;background:#111827f5;border:1px solid #475569;border-radius:14px;box-shadow:0 8px 32px #0003;font:13px/1.6 system-ui,sans-serif}
+.composition-boundary-panel .boundary-toggle{display:flex;justify-content:space-between;align-items:center;width:100%;padding:12px;border:0;border-radius:14px;background:transparent;color:inherit;text-align:left;cursor:pointer}
+.composition-boundary-panel .boundary-toggle span{font-size:12px;color:#c4b5fd}
+.composition-boundary-panel .boundary-body{padding:0 12px 12px;max-height:65vh;overflow:auto;overscroll-behavior:contain}
+.composition-boundary-panel p{margin:8px 0;color:#cbd5e1}
+.composition-boundary-panel output{display:block;font-weight:700;margin:10px 0}
+.composition-boundary-panel button:not(.boundary-toggle){min-height:40px;padding:8px 10px;border:1px solid #64748b;border-radius:8px;background:#334155;color:#fff;cursor:pointer}
+.composition-boundary-panel button:disabled{opacity:.4;cursor:not-allowed}
+.composition-boundary-panel button:focus-visible,.composition-boundary-panel summary:focus-visible{outline:2px solid #c4b5fd;outline-offset:2px}
+.composition-boundary-panel details{margin-top:10px}.composition-boundary-panel summary{cursor:pointer;padding:6px 0}
+.composition-boundary-panel .boundary-archive{max-height:220px;overflow:auto;border-top:1px solid #475569}
+.composition-boundary-panel .boundary-archive div{display:flex;flex-direction:column;border-bottom:1px solid #475569;padding:8px 0}
+.composition-boundary-panel time,.composition-boundary-panel .boundary-archive span{font-size:12px;color:#cbd5e1}
+.composition-boundary-panel .boundary-actions{display:flex;gap:8px;margin-top:12px}

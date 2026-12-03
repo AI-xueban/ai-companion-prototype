@@ -1,3 +1,4 @@
+import { boundaryHistory, boundaryPhoto, boundaryReport, CompositionBoundaryPanel, type CompositionDemoScenario } from './compositionBoundaryDemo';
 import { COMPOSITION_PHOTO_LIMIT } from './compositionPolicy';
 import { CompositionFurtherReview } from './CompositionFurtherReview';
 import { CompositionSubmission, type SubmissionIssue } from './CompositionSubmission';
@@ -121,24 +122,25 @@ function Report({report,backLabel,onBack,onHistory,onUpdate}:{report:Composition
 </div>;
 }
 
-type FlowProps={studentId:string;language:Language;onBack:()=>void;onScenarioChange:(s:HomeworkScenario)=>void};
+type FlowProps={demoScenario?:CompositionDemoScenario;studentId:string;language:Language;onBack:()=>void;onScenarioChange:(s:HomeworkScenario)=>void};
 function initialCompositionInput(userId:string,language:Language):Input {
  const input=newInput(language),choices=language==='english'?ENGLISH_GRADES:CHINESE_GRADES.map((_,index)=>String(index));
  input.grade=readCompositionGrade(userId,language,choices,input.grade);
  const fixture=SAMPLES.find(item=>item.language===language&&item.recording);if(fixture)input.preprocess=fixture.recording!.preprocess;
  return input;
 }
-function CompositionSession({language,onBack,userId}:FlowProps&{userId:string}) {
- const [step,setStep]=useState<Step>('input'),[input,setInput]=useState<Input>(()=>initialCompositionInput(userId,language)),[error,setError]=useState(''),[storageWarning,setStorageWarning]=useState(false),[report,setReport]=useState<CompositionReport|null>(null),[groupId,setGroupId]=useState<string|null>(null);
+function CompositionSession({language,onBack,userId,demoScenario}:FlowProps&{userId:string}) {
+ const [demoBase]=useState(()=>Date.now()),[demoNow,setDemoNow]=useState(demoBase),[demoPage,setDemoPage]=useState(1),[demoMessage,setDemoMessage]=useState('');
+ const [step,setStep]=useState<Step>(demoScenario&&demoScenario!=='photos'?'history':'input'),[input,setInput]=useState<Input>(()=>initialCompositionInput(userId,language)),[error,setError]=useState(''),[storageWarning,setStorageWarning]=useState(false),[report,setReport]=useState<CompositionReport|null>(null),[groupId,setGroupId]=useState<string|null>(null);
  const [submissionIssue,setSubmissionIssue]=useState<SubmissionIssue>('failure');
  const storageKey=`composition-demo-v3:${language}:${userId}`;
- const {quota,quotaError,refreshQuota}=useCompositionQuota(userId,language);
+ const {quota,quotaError,refreshQuota}=useCompositionQuota(userId,language,!!demoScenario);
  const submission=useRef(false),operationId=useRef(''),processing=useRef<AbortController|null>(null);
  useEffect(()=>{if(step!=='processing')submission.current=false;},[step]);
- const [records,setRecords]=useState<CompositionReport[]>(()=>{const current=readHistory(storageKey,language);const old=legacyHistory(language,userId);return [...current,...old.filter(r=>!current.some(c=>c.id===r.id))];});
+ const [records,setRecords]=useState<CompositionReport[]>(()=>{if(demoScenario)return boundaryHistory(language,demoScenario,demoBase);const current=readHistory(storageKey,language);const old=legacyHistory(language,userId);return [...current,...old.filter(r=>!current.some(c=>c.id===r.id))];});
  const historyReturn=useRef<Step>('input'),reportOrigin=useRef<'input'|'history'>('input');
  const cn=language==='chinese',limit=COMPOSITION_PHOTO_LIMIT,sample=sampleFor(input);
- useEffect(()=>{try{tabletLocalStorage.setItem(storageKey,JSON.stringify(records));setStorageWarning(false);}catch{setStorageWarning(true);}},[records,storageKey]);
+ useEffect(()=>{if(demoScenario)return;try{tabletLocalStorage.setItem(storageKey,JSON.stringify(records));setStorageWarning(false);}catch{setStorageWarning(true);}},[records,storageKey,demoScenario]);
 
  useEffect(()=>{
   if(step!=='processing')return;
@@ -158,7 +160,7 @@ function CompositionSession({language,onBack,userId}:FlowProps&{userId:string}) 
   }catch(cause){if(controller.signal.aborted)return;setSubmissionIssue('failure');setError('照片已保留，次数未扣除。请稍后重试。');setStep('error');void refreshQuota().catch(()=>{});}})();},RECORDED_COMPOSITION_DELAY_MS);
   return()=>{window.removeEventListener('offline',disconnected);clearTimeout(timer);controller.abort();if(processing.current===controller)processing.current=null;};
  },[step,input,groupId,language,records,userId,refreshQuota]);
- const update=(patch:Partial<Input>)=>{setInput(previous=>({...previous,...patch}));setError('');if(patch.grade!==undefined){const choices=cn?CHINESE_GRADES.map((_,index)=>String(index)):ENGLISH_GRADES;if(!saveCompositionGrade(userId,language,patch.grade,choices))setError('本次选择已生效，但暂时无法保存，下次可能需要重新选择。');}};
+ const update=(patch:Partial<Input>)=>{setInput(previous=>({...previous,...patch}));setError('');if(patch.grade!==undefined&&!demoScenario){const choices=cn?CHINESE_GRADES.map((_,index)=>String(index)):ENGLISH_GRADES;if(!saveCompositionGrade(userId,language,patch.grade,choices))setError('本次选择已生效，但暂时无法保存，下次可能需要重新选择。');}};
  const openCamera=()=>{setStep('input');setError('');};
  const capturePhoto=async(captured:Photo[],selected:typeof SAMPLES[number]|null)=>{
   try{const current=await refreshQuota();if(!current.remaining){setStep('input');setError('');return;}}catch{setStep('input');setError('暂时无法读取批改次数，请重试。');return;}
@@ -167,18 +169,24 @@ function CompositionSession({language,onBack,userId}:FlowProps&{userId:string}) 
   if(photos.length>limit)throw new Error(`同一篇作文最多 ${limit} 页。`);
   const recorded=selected&&photos.length===1&&photos[0].sha256===selected.photo.sha256;
   setInput(previous=>({...previous,mode:'image',text:'',urls:'',photos,sampleId:recorded?selected.id:null}));setPreviewPage(index);
+  if(demoScenario)setDemoPage(page=>page+1);
   setStep('input');setError('');
  };
- const submit=async()=>{if(submission.current)return;submission.current=true;if(!navigator.onLine){submission.current=false;setSubmissionIssue('offline');setError('照片和批改设置已保留。请连接网络后重试。');setStep('error');return;}try{const current=await refreshQuota();if(!current.remaining){submission.current=false;setError('');return;}const message=validateCompositionInput(input,language);if(message){submission.current=false;setError(message);return;}if(!sampleFor(input)?.recording||!isSampleInput(input)){submission.current=false;setSubmissionIssue('unsupported');setError('照片已保留，次数未扣除。请返回调整批改标准，或检查照片。');setStep('error');return;}operationId.current=crypto.randomUUID();setError('');setStep('processing');}catch{submission.current=false;setError('暂时无法读取批改次数，请重试。');}};
+ const submit=async()=>{if(submission.current)return;submission.current=true;if(!navigator.onLine){submission.current=false;setSubmissionIssue('offline');setError('照片和批改设置已保留。请连接网络后重试。');setStep('error');return;}try{const current=await refreshQuota();if(!current.remaining){submission.current=false;setError('');return;}const message=validateCompositionInput(input,language);if(message){submission.current=false;setError(message);return;}if(demoScenario){submission.current=false;setDemoMessage(`${input.photos.length}张照片数量校验通过；验收场景不生成批改报告。`);setError('照片数量校验通过，请在验收面板查看结果。');return;}if(!sampleFor(input)?.recording||!isSampleInput(input)){submission.current=false;setSubmissionIssue('unsupported');setError('照片已保留，次数未扣除。请返回调整批改标准，或检查照片。');setStep('error');return;}operationId.current=crypto.randomUUID();setError('');setStep('processing');}catch{submission.current=false;setError('暂时无法读取批改次数，请重试。');}};
  const openHistory=()=>{historyReturn.current=step;setStep('history');};
  const cancelProcessing=()=>{processing.current?.abort();submission.current=false;setError('');setStep('input');};
  const [previewPage,setPreviewPage]=useState(0);
  useEffect(()=>{setPreviewPage(p=>Math.max(0,Math.min(p,input.photos.length-1)));},[input.photos.length]);
- return <><div className="cmp-capture-host" hidden={!['input','processing','error'].includes(step)} inert={step==='processing'||step==='error'}><CompositionCamera submitting={step==='processing'||step==='error'} open={step==='input'||step==='processing'||step==='error'} sample={SAMPLES.find(item=>item.language===language&&item.recording)||null} language={language} input={input} page={previewPage} setPage={setPreviewPage} quota={quota} quotaError={quotaError} error={step==='input'?error:''} onDemoQuota={async remaining=>{await setCompositionDemoRemaining(userId,language,remaining);await refreshQuota();setError('');}} onRetryQuota={()=>{void refreshQuota().catch(()=>{});}} onClose={onBack} onHistory={openHistory} onCapture={capturePhoto} onChange={update} onStart={submit}/></div><CompositionSubmission state={step==='processing'||step==='error'?step:null} issue={submissionIssue} message={error} onCancel={cancelProcessing} onReturn={()=>{setError('');setStep('input');}} onRetry={()=>void submit()} restoreFocus={step==='input'}/>{report&&<div className="cmp-report-host" hidden={step!=='report'}><Report key={report.id} report={report} backLabel={reportOrigin.current==='history'?'返回批改记录':'返回作文入口'} onBack={()=>setStep(reportOrigin.current)} onHistory={openHistory} onUpdate={next=>{setReport(next);setRecords(prev=>prev.map(r=>r.id===next.id?next:r));}}/></div>}<div className="cmp-history-host" hidden={step!=='history'}><CompositionHistory open={step==='history'} records={records} onBack={()=>setStep(historyReturn.current)} onOpen={next=>{setReport(next);reportOrigin.current='history';setStep('report');}}/></div>{storageWarning&&<div className="cmp-storage-warning" role="status">浏览器存储空间不足，本次报告仅在当前会话保留。</div>}</>;
+ return <><div className="cmp-capture-host" hidden={!['input','processing','error'].includes(step)} inert={step==='processing'||step==='error'}><CompositionCamera demoCapture={demoScenario==='photos'} submitting={step==='processing'||step==='error'} open={step==='input'||step==='processing'||step==='error'} sample={demoScenario==='photos'?{...SAMPLES.find(item=>item.language===language&&item.recording)!,photo:boundaryPhoto(language,demoPage)}:SAMPLES.find(item=>item.language===language&&item.recording)||null} language={language} input={input} page={previewPage} setPage={setPreviewPage} quota={quota} quotaError={quotaError} error={step==='input'?error:''} onDemoQuota={async remaining=>{if(demoScenario)return;await setCompositionDemoRemaining(userId,language,remaining);await refreshQuota();setError('');}} onRetryQuota={()=>{void refreshQuota().catch(()=>{});}} onClose={onBack} onHistory={openHistory} onCapture={capturePhoto} onChange={update} onStart={submit}/></div><CompositionSubmission state={step==='processing'||step==='error'?step:null} issue={submissionIssue} message={error} onCancel={cancelProcessing} onReturn={()=>{setError('');setStep('input');}} onRetry={()=>void submit()} restoreFocus={step==='input'}/>{report&&<div className="cmp-report-host" hidden={step!=='report'}><Report key={report.id} report={report} backLabel={reportOrigin.current==='history'?'返回批改记录':'返回作文入口'} onBack={()=>setStep(reportOrigin.current)} onHistory={openHistory} onUpdate={next=>{setReport(next);setRecords(prev=>prev.map(r=>r.id===next.id?next:r));}}/></div>}<div className="cmp-history-host" hidden={step!=='history'}><CompositionHistory nowOverride={demoScenario?demoNow:undefined} open={step==='history'} records={records} onBack={()=>setStep(historyReturn.current)} onOpen={next=>{setReport(next);reportOrigin.current='history';setStep('report');}}/></div>{demoScenario&&<CompositionBoundaryPanel scenario={demoScenario} language={language} photos={input.photos.length} records={records} now={demoNow} message={demoMessage}
+ onFifth={()=>{void capturePhoto([boundaryPhoto(language,demoPage)],null).catch(cause=>{const message=cause instanceof Error?cause.message:'照片未加入';setError(message);setDemoMessage('第5张已被拒绝，现有4张保持不变。');});}}
+ onAdd={()=>{const at=demoNow+1000;setDemoNow(at);setRecords(previous=>[boundaryReport(language,previous.length+1,at),...previous]);}}
+ onAdvance={()=>setDemoNow(value=>value+60000)}
+ onReset={()=>{setInput(initialCompositionInput(userId,language));setRecords(boundaryHistory(language,demoScenario,demoBase));setDemoNow(demoBase);setDemoPage(1);setDemoMessage('');setError('');setReport(null);setStep(demoScenario==='photos'?'input':'history');}}
+ onExit={onBack}/>}{storageWarning&&<div className="cmp-storage-warning" role="status">浏览器存储空间不足，本次报告仅在当前会话保留。</div>}</>;
 }
 
 // Remount the session when the active student changes; drafts and quotas cannot leak between identities.
 export function CompositionFlow(props:FlowProps) {
  const userId=props.studentId;
- return <CompositionSession key={props.language+':'+userId} {...props} userId={userId}/>;
+ return <CompositionSession key={props.language+':'+userId+':'+(props.demoScenario||'normal')} {...props} userId={userId}/>;
 }

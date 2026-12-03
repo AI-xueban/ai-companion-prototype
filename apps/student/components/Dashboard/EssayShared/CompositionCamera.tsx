@@ -10,12 +10,12 @@ import type { CompositionQuota } from '../../../services/compositionQuota';
 import { type Input, type Language, type Photo, type Sample } from './compositionModel';
 import './CompositionCamera.css';
 
-type Props={open:boolean;submitting?:boolean;sample:Sample|null;language:Language;input:Input;page:number;setPage:(index:number)=>void;quota:CompositionQuota|null;quotaError:string;error:string;onRetryQuota:()=>void;onDemoQuota:(remaining:number)=>Promise<void>;onClose:()=>void;onHistory:()=>void;onCapture:(photos:Photo[],sample:Sample|null)=>Promise<void>;onChange:(patch:Partial<Input>)=>void;onStart:()=>void};
-export function CompositionCamera({open,submitting=false,sample,language,input,page,setPage,quota,quotaError,error,onRetryQuota,onDemoQuota,onClose,onHistory,onCapture,onChange,onStart}:Props){
+type Props={demoCapture?:boolean;open:boolean;submitting?:boolean;sample:Sample|null;language:Language;input:Input;page:number;setPage:(index:number)=>void;quota:CompositionQuota|null;quotaError:string;error:string;onRetryQuota:()=>void;onDemoQuota:(remaining:number)=>Promise<void>;onClose:()=>void;onHistory:()=>void;onCapture:(photos:Photo[],sample:Sample|null)=>Promise<void>;onChange:(patch:Partial<Input>)=>void;onStart:()=>void};
+export function CompositionCamera({demoCapture=false,open,submitting=false,sample,language,input,page,setPage,quota,quotaError,error,onRetryQuota,onDemoQuota,onClose,onHistory,onCapture,onChange,onStart}:Props){
  const video=useRef<HTMLVideoElement>(null),track=useRef<MediaStreamTrack|null>(null),locked=useRef(false),shutter=useRef<HTMLButtonElement>(null);
  const [ready,setReady]=useState(false),[cameraError,setCameraError]=useState(''),[busy,setBusy]=useState(false),[attempt,setAttempt]=useState(0),[torch,setTorch]=useState(false),[torchSupported,setTorchSupported]=useState(false),[reviewing,setReviewing]=useState(false);
  const cn=language==='chinese',limit=COMPOSITION_PHOTO_LIMIT,count=input.photos.length,atLimit=count>=limit,exhausted=quota?.remaining===0,blocked=!quota||exhausted||!!quotaError;
- const showPaper=!!sample&&count===0;
+ const showPaper=!!sample&&(count===0||demoCapture)&&!atLimit;
  const reviewPhoto=reviewing||submitting?input.photos[page]:null;
  useEffect(()=>{if(!open||!count)setReviewing(false);},[open,count]);
  useEffect(()=>{
@@ -52,7 +52,7 @@ export function CompositionCamera({open,submitting=false,sample,language,input,p
   <header className="cmp-capture-top"><StudentBackButton onClick={onClose} aria-label="返回学习工作台"/><h1>{cn?'中文作文批改':'英文作文批改'}</h1><CompositionQuotaControl quota={quota} error={quotaError} disabled={busy} onChange={onDemoQuota}/><button className="cmp-capture-history" onClick={onHistory}><Clock size={16}/>批改记录</button></header>
   <section className="cmp-live-frame" aria-label="作文取景区">
    {(!blocked||reviewPhoto)&&<>{sample?showPaper&&!reviewing&&<img className="cmp-sample-view" src={sample.photo.src} alt="作文取景"/>:<video ref={video} playsInline muted autoPlay style={reviewing?{visibility:'hidden'}:undefined}/>}{reviewPhoto&&<img className="cmp-captured-preview" src={reviewPhoto.src} alt={`已拍作文第 ${page+1} 页`}/>}
-   <span className="cmp-live-label">{reviewPhoto?`已拍第 ${page+1} 页`:atLimit?'已达页数上限':`拍摄第 ${count+1} 页`}</span><div className="cmp-camera-guides" aria-hidden="true"><i/><i/><i/><i/></div>{reviewing&&<button className="cmp-return-capture" onClick={()=>{setReviewing(false);shutter.current?.focus();}}>返回拍摄</button>}{sample&&count>0&&!reviewPhoto&&<span className="cmp-next-page-hint">已拍 {count} 页，拍齐后可开始批改</span>}</>}
+   <span className="cmp-live-label">{reviewPhoto?`已拍第 ${page+1} 页`:atLimit?'已达页数上限':`拍摄第 ${count+1} 页`}</span><div className="cmp-camera-guides" aria-hidden="true"><i/><i/><i/><i/></div>{reviewing&&<button className="cmp-return-capture" onClick={()=>{setReviewing(false);shutter.current?.focus();}}>返回拍摄</button>}{sample&&!demoCapture&&count>0&&!reviewPhoto&&<span className="cmp-next-page-hint">已拍 {count} 页，拍齐后可开始批改</span>}</>}
    {blocked&&!reviewPhoto?<div className="cmp-capture-notice" role="status"><Clock size={28}/><h2>{exhausted?'今日批改次数已用完':quotaError?'暂时无法读取次数':'正在读取次数…'}</h2><p>{exhausted?'每天可批改 2 次，明天再来吧。':quotaError||'请稍候'}</p>{quotaError&&<button onClick={onRetryQuota}>重试</button>}</div>:!ready&&!cameraError&&<div className="cmp-capture-notice" role="status"><LoaderCircle className="cmp-spinner"/>正在打开相机…</div>}
   </section>
   {!exhausted&&<div className="cmp-shoot-controls" aria-label="拍摄操作">{torchSupported&&!blocked&&<button className="cmp-light" aria-label={torch?'关闭补光灯':'打开补光灯'} aria-pressed={torch} onClick={()=>void toggleTorch()}><Flashlight size={20}/></button>}<button ref={shutter} className="cmp-round-shutter" aria-label={reviewing?'返回拍摄':'拍照'} disabled={!ready||busy||blocked||atLimit} onClick={()=>reviewing?setReviewing(false):void shoot()}><span/></button><span>{atLimit?'已达页数上限':reviewing?'返回拍摄':'拍照'}</span></div>}
