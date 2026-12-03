@@ -1,3 +1,4 @@
+import { COMPOSITION_PHOTO_LIMIT } from './compositionPolicy';
 import React from 'react';
 import { ArrowRight, ArrowLeft, Camera, Clock, FileText, Plus, X, ZoomIn } from 'lucide-react';
 import { StudentSelect } from '../../UI/StudentSelect';
@@ -7,7 +8,7 @@ import './CompositionEntry.css';
 
 type Props={language:Language;input:Input;page:number;setPage:(page:number)=>void;recorded:boolean;revision:boolean;quota:CompositionQuota|null;quotaError:string;onRetryQuota:()=>void;onChange:(patch:Partial<Input>)=>void;onCapture:(replace?:number|null)=>void;onPreview:()=>void;onStart:()=>void};
 export function CompositionEntry({language,input,page,setPage,recorded,revision,quota,quotaError,onRetryQuota,onChange,onCapture,onPreview,onStart}:Props) {
- const cn=language==='chinese',limit=cn?10:5,photo=input.photos[page],exhausted=quota?.remaining===0,blocked=!quota||exhausted||!!quotaError;
+ const cn=language==='chinese',limit=COMPOSITION_PHOTO_LIMIT,photo=input.photos[page],exhausted=quota?.remaining===0,blocked=!quota||exhausted||!!quotaError;
  return <main className={`cmp-entry-stage ${photo?'has-photo':''}`}>
   {!photo?<section className="cmp-start-card" aria-label="拍摄作文">
    <div className="cmp-start-art" aria-hidden="true">{exhausted?<Clock size={54} strokeWidth={1.2}/>:<><FileText size={56} strokeWidth={1.2}/><span><Camera size={22} strokeWidth={1.6}/></span></>}</div>

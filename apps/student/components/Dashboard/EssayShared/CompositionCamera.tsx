@@ -1,3 +1,4 @@
+import { COMPOSITION_PHOTO_LIMIT } from './compositionPolicy';
 import { CompositionQuotaControl } from './CompositionQuotaControl';
 import { AnimatePresence } from 'framer-motion';
 import { StudentSurface } from '../../UI/StudentSurface';
@@ -13,7 +14,7 @@ type Props={open:boolean;submitting?:boolean;sample:Sample|null;language:Languag
 export function CompositionCamera({open,submitting=false,sample,language,input,page,setPage,quota,quotaError,error,onRetryQuota,onDemoQuota,onClose,onHistory,onCapture,onChange,onStart}:Props){
  const video=useRef<HTMLVideoElement>(null),track=useRef<MediaStreamTrack|null>(null),locked=useRef(false),shutter=useRef<HTMLButtonElement>(null);
  const [ready,setReady]=useState(false),[cameraError,setCameraError]=useState(''),[busy,setBusy]=useState(false),[attempt,setAttempt]=useState(0),[torch,setTorch]=useState(false),[torchSupported,setTorchSupported]=useState(false),[reviewing,setReviewing]=useState(false);
- const cn=language==='chinese',limit=cn?10:5,count=input.photos.length,atLimit=count>=limit,exhausted=quota?.remaining===0,blocked=!quota||exhausted||!!quotaError;
+ const cn=language==='chinese',limit=COMPOSITION_PHOTO_LIMIT,count=input.photos.length,atLimit=count>=limit,exhausted=quota?.remaining===0,blocked=!quota||exhausted||!!quotaError;
  const showPaper=!!sample&&count===0;
  const reviewPhoto=reviewing||submitting?input.photos[page]:null;
  useEffect(()=>{if(!open||!count)setReviewing(false);},[open,count]);

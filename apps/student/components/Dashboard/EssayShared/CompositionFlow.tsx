@@ -1,3 +1,4 @@
+import { COMPOSITION_PHOTO_LIMIT } from './compositionPolicy';
 import { CompositionFurtherReview } from './CompositionFurtherReview';
 import { CompositionSubmission, type SubmissionIssue } from './CompositionSubmission';
 import { CompositionHistory } from './CompositionHistory';
@@ -26,7 +27,7 @@ import './CompositionReading.css';
 const RECORDED_COMPOSITION_DELAY_MS=16000;
 type Step='input'|'processing'|'error'|'report'|'history';
 function readHistory(key:string,language:Language):CompositionReport[] {
- try {const value=JSON.parse(tabletLocalStorage.getItem(key)||'[]');if(Array.isArray(value))return value.filter(r=>r?.language===language&&typeof r.id==='string'&&r.input&&r.data?.original_essay_info&&r.data?.overall_result).slice(0,20).map(r=>({...r,data:normalizeCompositionData(language,r.data)}));}catch{}
+ try {const value=JSON.parse(tabletLocalStorage.getItem(key)||'[]');if(Array.isArray(value))return value.filter(r=>r?.language===language&&typeof r.id==='string'&&r.input&&r.data?.original_essay_info&&r.data?.overall_result).map(r=>({...r,data:normalizeCompositionData(language,r.data)}));}catch{}
  return [];
 }
 function legacyHistory(language:Language,userId:string):CompositionReport[] {
@@ -134,9 +135,9 @@ function CompositionSession({language,onBack,userId}:FlowProps&{userId:string}) 
  const {quota,quotaError,refreshQuota}=useCompositionQuota(userId,language);
  const submission=useRef(false),operationId=useRef(''),processing=useRef<AbortController|null>(null);
  useEffect(()=>{if(step!=='processing')submission.current=false;},[step]);
- const [records,setRecords]=useState<CompositionReport[]>(()=>{const current=readHistory(storageKey,language);const old=legacyHistory(language,userId);return [...current,...old.filter(r=>!current.some(c=>c.id===r.id))].slice(0,20);});
+ const [records,setRecords]=useState<CompositionReport[]>(()=>{const current=readHistory(storageKey,language);const old=legacyHistory(language,userId);return [...current,...old.filter(r=>!current.some(c=>c.id===r.id))];});
  const historyReturn=useRef<Step>('input'),reportOrigin=useRef<'input'|'history'>('input');
- const cn=language==='chinese',limit=cn?10:5,sample=sampleFor(input);
+ const cn=language==='chinese',limit=COMPOSITION_PHOTO_LIMIT,sample=sampleFor(input);
  useEffect(()=>{try{tabletLocalStorage.setItem(storageKey,JSON.stringify(records));setStorageWarning(false);}catch{setStorageWarning(true);}},[records,storageKey]);
 
  useEffect(()=>{
@@ -153,7 +154,7 @@ function CompositionSession({language,onBack,userId}:FlowProps&{userId:string}) 
    const next:CompositionReport={id,groupId:group,version:Math.max(0,...records.filter(r=>r.groupId===group).map(r=>r.version))+1,language,title:fixture.title,createdAt:Date.now(),input:{...structuredClone(input),...(input.mode==='text'?{}:{photos:[{...fixture.photo}]})},data,sampleId:fixture.id,recording:fixture.recording,reviews:{...fixture.recordedReviews}};
    const result=await consumeCompositionQuota(userId,language,id,controller.signal);
    if(!result.ok){void refreshQuota().catch(()=>{});setError('');setStep('input');return;}
-   setRecords(previous=>[next,...previous.filter(r=>r.id!==id)].slice(0,20));setReport(next);reportOrigin.current='input';setStep('report');
+   setRecords(previous=>[next,...previous.filter(r=>r.id!==id)]);setReport(next);reportOrigin.current='input';setStep('report');
   }catch(cause){if(controller.signal.aborted)return;setSubmissionIssue('failure');setError('照片已保留，次数未扣除。请稍后重试。');setStep('error');void refreshQuota().catch(()=>{});}})();},RECORDED_COMPOSITION_DELAY_MS);
   return()=>{window.removeEventListener('offline',disconnected);clearTimeout(timer);controller.abort();if(processing.current===controller)processing.current=null;};
  },[step,input,groupId,language,records,userId,refreshQuota]);

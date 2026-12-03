@@ -1,3 +1,4 @@
+import { visibleCompositionHistory } from './compositionPolicy';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { FileText } from 'lucide-react';
 import { StudentBackButton } from '../../UI/StudentBackButton';
@@ -19,15 +20,18 @@ function HistoryThumbnail({report}:{report:CompositionReport}) {
 
 export function CompositionHistory({open,records,onBack,onOpen}:{open:boolean;records:CompositionReport[];onBack:()=>void;onOpen:(report:CompositionReport)=>void}) {
  const heading=useRef<HTMLHeadingElement>(null),lastCard=useRef<HTMLButtonElement|null>(null);
+ const [now,setNow]=useState(()=>Date.now());
+ useEffect(()=>{if(!open)return;const refresh=()=>setNow(Date.now());refresh();const timer=window.setInterval(refresh,60000);window.addEventListener('focus',refresh);document.addEventListener('visibilitychange',refresh);return()=>{window.clearInterval(timer);window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',refresh);};},[open]);
  const groups=useMemo(()=>{
   const result=new Map<string,CompositionReport[]>();
-  for(const report of [...records].sort((a,b)=>(b.createdAt||0)-(a.createdAt||0))){const key=dayKey(report.createdAt);result.set(key,[...(result.get(key)||[]),report]);}
+  for(const report of visibleCompositionHistory(records,now)){const key=dayKey(report.createdAt);result.set(key,[...(result.get(key)||[]),report]);}
   return [...result].map(([key,items])=>({key,label:dayLabel(key),items}));
- },[records]);
+ },[records,now]);
  useEffect(()=>{if(!open)return;const frame=requestAnimationFrame(()=>(lastCard.current?.isConnected?lastCard.current:heading.current)?.focus({preventScroll:true}));return()=>cancelAnimationFrame(frame);},[open]);
  return <div className="cmp-root cmp-history-page" hidden={!open}>
   <header className="cmp-history-top"><StudentBackButton aria-label="返回上一页" onClick={onBack}/><h1 ref={heading} tabIndex={-1}>批改记录</h1></header>
   <main className="cmp-history-scroll" aria-label="作文批改记录">
+   <p className="cmp-history-policy">保留最近6个月，最多50篇</p>
    {groups.length?groups.map(group=><section className="cmp-history-day" key={group.key}><h2>{group.label}</h2><div className="cmp-history-grid">
     {group.items.map(report=>{
      const pages=report.input.photos.length,type=pages>1?'多页批改':pages===1?'单页批改':'作文批改',time=timeLabel(report.createdAt);
