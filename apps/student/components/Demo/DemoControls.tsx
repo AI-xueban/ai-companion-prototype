@@ -12,6 +12,7 @@ import { printerDemoScenarios, type PrinterDemoScenarioId } from './printerDemoS
 import type { ControlExceptionDemo } from '../Teacher/data/controlExceptionDemo';
 
 interface DemoControlsProps {
+    onOpenComposition?: (language: 'chinese' | 'english') => void;
     onControlException?: (scenario: ControlExceptionDemo) => void;
     onSwitchPersona: (type: UserPersona, calibrated?: boolean, grade?: string) => void;
     onSwitchMode: (mode: 'student' | 'teacher' | 'internal') => void;
@@ -34,6 +35,7 @@ interface DemoControlsProps {
 }
 
 export const DemoControls: React.FC<DemoControlsProps> = ({ 
+    onOpenComposition,
     onSwitchPersona, 
     onSwitchMode,
     onSwitchTeacherRole,
@@ -101,6 +103,10 @@ export const DemoControls: React.FC<DemoControlsProps> = ({
                             </h3>
                             <button type="button" onClick={() => setIsOpen(false)} aria-label="关闭演示控制台" className="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-white transition-colors"><X size={16} /></button>
                         </div>
+
+                            <div className="grid grid-cols-2 gap-2 col-span-full">
+                              {(['chinese', 'english'] as const).map(language => <button key={language} type="button" className="py-2 px-3 rounded-lg bg-white/10 text-white text-xs" onClick={() => { onOpenComposition?.(language); setIsOpen(false); }}>{language === 'chinese' ? '中文作文批改' : '英文作文批改'}</button>)}
+                            </div>
 
                         <div className="p-1 bg-white/10 rounded-xl grid grid-cols-3 gap-1">
                             <button 

@@ -1,0 +1,29 @@
+{
+  "id": "en-full",
+  "language": "english",
+  "capturedAt": "2026-12-01T04:57:16.317Z",
+  "grade": "KET",
+  "comment": null,
+  "preprocess": true,
+  "preprocessed": false,
+  "images": [
+    {
+      "id": "en-full-1",
+      "src": "./essay-samples/real/english/page-1.png",
+      "width": 600,
+      "height": 800,
+      "name": "完整作文样张",
+      "sha256": "c4f8ed9c91840e20be2d4e30a0948871f77417c07f6452f04b4d83f1589db573",
+      "sourceSha256": "c4f8ed9c91840e20be2d4e30a0948871f77417c07f6452f04b4d83f1589db573"
+    }
+  ],
+  "sourceSha256": [
+    "c4f8ed9c91840e20be2d4e30a0948871f77417c07f6452f04b4d83f1589db573"
+  ],
+  "requestId": "17961010333451577307585518276608",
+  "code": 20000,
+  "provider": "好未来 AI 开放平台",
+  "endpoint": "/aitext/english-composition/text-correction",
+  "responseSha256": "323c36fa9c6adde9365c0c5993f640db044e2f6832b94e4971aff4b5e539aaa2",
+  "title": "完整作文样张"
+}

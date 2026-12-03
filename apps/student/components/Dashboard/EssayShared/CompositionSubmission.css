@@ -1,0 +1,42 @@
+.composition-host .cmp-capture-host{position:absolute;inset:0}
+.composition-host .cmp-capture-host[hidden]{display:none!important}
+.composition-host .cmp-submission-backdrop{position:absolute;inset:0;z-index:2200;display:flex;align-items:center;justify-content:center;padding:20px;background:#101c2c66}
+.composition-host .cmp-submission-panel{width:360px;max-width:100%;max-height:calc(100% - 40px);overflow:auto;overscroll-behavior:contain;padding:28px 24px 24px;border:1px solid #ffffffeb;border-radius:24px;background:#fff;color:var(--twj-text);box-shadow:var(--twj-floating-shadow);text-align:center;font-family:var(--twj-font-family)}
+.composition-host .cmp-submission-panel:focus{outline:none}
+.composition-host .cmp-submission-visual{height:104px;display:flex;align-items:center;justify-content:center;margin:0 auto 18px;color:var(--twj-primary)}
+.composition-host .cmp-submission-symbol{display:flex;align-items:center;justify-content:center;width:60px;height:60px;background:var(--twj-secondary);color:var(--twj-primary);border-radius:20px}
+.composition-host .cmp-submission-symbol.is-offline{background:#fff5e7;color:#a76e21}
+.composition-host .cmp-submission-symbol.is-failure{background:#fff0f2;color:#b74958}
+.composition-host .cmp-submission-panel h2{display:flex;align-items:center;justify-content:center;gap:4px;font-size:18px;line-height:26px;font-weight:600;margin:0 0 8px}
+.composition-host .cmp-submission-panel p{font-size:13px;line-height:22px;color:var(--twj-text-secondary);margin:0}
+.composition-host .cmp-submission-actions{display:flex;justify-content:center;gap:12px;margin-top:20px}
+.composition-host .cmp-submission-actions>button{flex:1;min-height:44px;padding:8px 12px;border:1px solid var(--twj-border);border-radius:12px;background:var(--twj-secondary);color:var(--twj-primary);font:500 13px/20px var(--twj-font-family);cursor:pointer;transition:transform .15s,background .15s}
+.composition-host .cmp-submission-actions>.cmp-submission-primary{color:white;background:var(--twj-primary);border-color:transparent}
+.composition-host .cmp-submission-actions>button:disabled{opacity:.45;cursor:default}
+.composition-host .cmp-submission-actions>button:focus-visible{outline:2px solid var(--twj-primary);outline-offset:3px}
+.composition-host .cmp-submission-actions>button:hover:not(:disabled){transform:translateY(-1px)}
+.composition-host .cmp-submission-actions>button:active:not(:disabled){transform:scale(.98)}
+.composition-host .cmp-scan-art{position:relative;width:104px;height:104px}
+.composition-host .cmp-scan-halo{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle,var(--twj-secondary) 40%,transparent 72%);animation:cmp-scan-breathe 3.2s ease-in-out infinite}
+.composition-host .cmp-scan-orbit{position:absolute;inset:4px;border:1px dashed color-mix(in srgb,var(--twj-primary) 24%,transparent);border-radius:50%;animation:cmp-scan-orbit 18s linear infinite}
+.composition-host .cmp-scan-back{position:absolute;left:38px;top:26px;width:40px;height:57px;border:1px solid color-mix(in srgb,var(--twj-primary) 24%,white);border-radius:8px;background:white;transform:rotate(10deg)}
+.composition-host .cmp-scan-paper{position:absolute;left:27px;top:20px;display:flex;flex-direction:column;gap:6px;width:44px;height:60px;padding:13px 8px;border:1.5px solid color-mix(in srgb,var(--twj-primary) 70%,white);border-radius:8px;background:white;overflow:hidden;box-shadow:0 5px 14px color-mix(in srgb,var(--twj-primary) 12%,transparent)}
+.composition-host .cmp-scan-paper>i{display:block;flex:none;height:2px;border-radius:2px;background:color-mix(in srgb,var(--twj-primary) 36%,white)}
+.composition-host .cmp-scan-paper>i:last-of-type{width:65%}
+.composition-host .cmp-scan-beam{position:absolute;left:0;right:0;top:2px;height:12px;background:linear-gradient(transparent,color-mix(in srgb,var(--twj-primary) 18%,transparent));border-bottom:1.5px solid var(--twj-primary);animation:cmp-paper-scan 2.6s ease-in-out infinite}
+.composition-host .cmp-scan-pencil{position:absolute;right:14px;bottom:16px;padding:3px;border-radius:7px;background:white;box-shadow:0 2px 8px color-mix(in srgb,var(--twj-primary) 12%,transparent);animation:cmp-pencil-write 2.6s ease-in-out infinite}
+.composition-host .cmp-submission-panel .cmp-wait-expectation{min-height:22px;font-size:12px}
+.composition-host .cmp-submission-panel .cmp-wait-return{min-height:44px;margin-top:12px;padding:8px 16px;border:0;background:transparent;color:var(--twj-primary);font:500 13px/20px var(--twj-font-family);cursor:pointer}
+.composition-host .cmp-wait-return:focus-visible{outline:2px solid var(--twj-primary);outline-offset:2px;border-radius:8px}
+.composition-host .cmp-scan-spark{position:absolute;right:2px;top:7px;color:var(--twj-primary);animation:cmp-spark-pulse 2s ease-in-out infinite}
+.composition-host .cmp-working-dots{display:inline-flex;align-items:center;gap:3px;margin:5px 0 0 1px}
+.composition-host .cmp-working-dots>i{width:3px;height:3px;border-radius:50%;background:var(--twj-primary);animation:cmp-working-dot 1.2s ease-in-out infinite}
+.composition-host .cmp-working-dots>i:nth-child(2){animation-delay:.15s}
+.composition-host .cmp-working-dots>i:nth-child(3){animation-delay:.3s}
+@keyframes cmp-paper-scan{0%{transform:translateY(0);opacity:0}15%{opacity:1}80%{opacity:1}100%{transform:translateY(43px);opacity:0}}
+@keyframes cmp-scan-orbit{to{transform:rotate(360deg)}}
+@keyframes cmp-pencil-write{0%,100%{transform:translate(0,0) rotate(-6deg)}35%{transform:translate(2px,-2px) rotate(3deg)}65%{transform:translate(-1px,1px) rotate(-3deg)}}
+@keyframes cmp-scan-breathe{0%,100%{transform:scale(.94);opacity:.65}50%{transform:scale(1.08);opacity:1}}
+@keyframes cmp-spark-pulse{0%,100%{transform:translateY(1px) scale(.94);opacity:.55}50%{transform:translateY(-2px) scale(1.06);opacity:1}}
+@keyframes cmp-working-dot{0%,70%,100%{opacity:.3;transform:translateY(0)}35%{opacity:1;transform:translateY(-2px)}}
+@media(prefers-reduced-motion:reduce){.composition-host .cmp-submission-backdrop *,.composition-host .cmp-submission-backdrop *:before,.composition-host .cmp-submission-backdrop *:after{animation:none!important;transition:none!important}.composition-host .cmp-scan-beam{transform:translateY(16px);opacity:.7}.composition-host .cmp-working-dots>i{opacity:.6}}

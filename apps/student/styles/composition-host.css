@@ -1,0 +1,467 @@
+/* 通晤纪学习平板 · Design System V1.0
+   All rules are scoped to the student canvas. Teacher/parent iframes are isolated.
+   Reference bitmap dimensions do not determine the responsive viewport size. */
+.composition-host {
+  --twj-font-family: "Noto Sans SC Variable", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --hm-tab-home-background: var(--twj-gradient);
+  --twj-primary: #6366f1;
+  --twj-information: var(--twj-primary);
+  --twj-background-start: #f6f9ff;
+  --twj-background-end: #f6f9ff;
+  --twj-secondary: #eef0ff;
+  --twj-card: rgb(255 255 255 / 84%);
+  --twj-text: #0f172a;
+  --twj-text-secondary: #64748b;
+  --twj-text-muted: #718096;
+  --twj-disabled: #d2d9e7;
+  --twj-border: #e7eaf3;
+  --twj-success: #258468;
+  --twj-warning: #a66b17;
+  --twj-error: #c85d68;
+  --twj-orb-1: rgb(196 181 253 / 32%);
+  --twj-orb-2: rgb(165 243 252 / 34%);
+  --twj-orb-3: rgb(251 207 232 / 20%);
+  --twj-gradient: radial-gradient(ellipse at 8% 8%, var(--twj-orb-1), transparent 48%), radial-gradient(ellipse at 94% 24%, var(--twj-orb-2), transparent 50%), radial-gradient(ellipse at 64% 100%, var(--twj-orb-3), transparent 52%), #f6f9ff;
+  --twj-action-gradient: linear-gradient(120deg, color-mix(in srgb, var(--twj-primary) 78%, white), var(--twj-primary));
+  --twj-card-shadow: 0 8px 28px rgb(15 23 42 / 4%);
+  --twj-floating-shadow: 0 12px 32px rgb(15 23 42 / 9%);
+  --twj-page-padding: 20px;
+  --twj-card-padding: 20px;
+  --twj-gap: 12px;
+  --twj-radius: 24px;
+  --twj-control-radius: 16px;
+  --twj-ease: cubic-bezier(.16, 1, .3, 1);
+  --twj-duration: .25s;
+  --ai-v2-accent: var(--twj-primary);
+  --ai-v2-blue: var(--twj-information);
+  --ai-v2-green: var(--twj-success);
+  --ai-v2-amber: var(--twj-warning);
+  --ai-v2-red: var(--twj-error);
+  --ai-v2-neutral: var(--twj-text-secondary);
+}
+.composition-host[data-student-stage="primary"] {
+  --twj-primary: #0ea5e9; --twj-secondary: #e8f6fd;
+  --twj-orb-1: rgb(254 240 138 / 8%); --twj-orb-2: rgb(186 230 253 / 45%); --twj-orb-3: rgb(187 247 208 / 28%);
+}
+.composition-host[data-student-stage="senior"] {
+  --twj-primary: #1e40af; --twj-secondary: #edf2fa;
+  --twj-orb-1: rgb(148 163 184 / 15%); --twj-orb-2: rgb(186 230 253 / 25%); --twj-orb-3: transparent;
+  --twj-duration: .18s;
+}
+
+/* The first tab hosts the three shared-learning activities independently. */
+.composition-host .hm-colearning { background: var(--twj-gradient); }
+.composition-host .hm-colearning .hm-home-header { background: transparent; border-bottom: 0; height: 52px; min-height: 52px; }
+.composition-host .hm-colearning .hm-wordmark small { color: var(--twj-text-secondary); }
+.composition-host .hm-colearning-label { color: var(--twj-text-secondary); font-size: 12px; }
+.composition-host .hm-colearning .hm-home-scroll { padding: 16px 24px; }
+.composition-host .hm-colearning-intro { position: relative; padding: 0 8px 12px; min-height: 122px; }
+.composition-host .hm-colearning-intro .hm-eyebrow { color: var(--twj-primary); font-size: 9px; letter-spacing: 2px; }
+.composition-host .hm-colearning-intro h1 { font-size: 24px; font-weight: 600; letter-spacing: -1px; line-height: 1.25; margin: 6px 0; }
+.composition-host .hm-colearning-intro p { color: var(--twj-text-secondary); font-size: 12px; }
+.composition-host .hm-colearning-art { position: absolute; right: 32px; top: -20px; width: 160px; height: 150px; transform: scale(.7); transform-origin: center; }
+.composition-host .hm-colearning-art>div { display: grid; place-items: center; width: 125px; height: 125px; border-radius: 40px; transform: rotate(-12deg); background: linear-gradient(140deg, #fff, #eaf2ff); box-shadow: var(--twj-floating-shadow); color: var(--twj-primary); }
+.composition-host .hm-colearning-art>div svg { transform: rotate(12deg); }
+.composition-host .hm-colearning-art>span { position: absolute; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 16px; background: var(--twj-action-gradient); color: white; top: -5px; right: 0; box-shadow: var(--twj-card-shadow); }
+.composition-host .hm-colearning-art>span:last-child { width: 40px; height: 40px; top: auto; bottom: 0; right: 24px; background: white; color: var(--twj-primary); }
+.composition-host .hm-colearning-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; }
+.composition-host .hm-colearning-card { display: grid; grid-template-columns: 40px 1fr; align-items: start; text-align: left; padding: 16px; gap: 12px; border-radius: 24px; border: 1px solid var(--twj-border); background: white; box-shadow: var(--twj-card-shadow); transition: transform .18s, box-shadow .18s; }
+.composition-host .hm-colearning-card:hover { transform: translateY(-2px); box-shadow: var(--twj-floating-shadow); }
+.composition-host .hm-colearning-icon { display: grid; place-items: center; width: 40px; height: 44px; border-radius: 12px; color: var(--twj-primary); background: var(--twj-secondary); flex-shrink: 0; }
+.composition-host .hm-colearning-copy small { font-size: 8px; letter-spacing: 1.5px; color: var(--twj-text-muted); }
+.composition-host .hm-colearning-copy h2 { margin: 5px 0 8px; font-size: 21px; font-weight: 600; color: var(--twj-text); }
+.composition-host .hm-colearning-copy p { font-size: 11px; line-height: 1.8; color: var(--twj-text-secondary); }
+.composition-host .hm-colearning-action { display: flex; grid-column: 2; align-items: center; gap: 8px; color: var(--twj-primary); font-size: 11px; margin-top: auto; min-height: 28px; }
+.composition-host .hm-colearning-inbox { display: flex; grid-column: 1 / -1; flex-direction: row; align-items: center; padding: 12px 16px; }
+.composition-host .hm-colearning-inbox .hm-colearning-action { margin: 0 0 0 auto; white-space: nowrap; }
+.composition-host .hm-colearning .hm-home-footer { padding-top: 12px; }
+.composition-host .hm-home { padding-bottom: 67px; }
+.composition-host .hm-bottom-nav { gap: 24px; height: 67px; }
+.composition-host .hm-bottom-nav button { min-height: 50px; }
+
+/* Canvas, shared controls, text and surfaces. */
+.composition-host {
+  font-family: var(--twj-font-family);
+  color: var(--twj-text);
+  background: var(--twj-gradient);
+  accent-color: var(--twj-primary);
+  border-radius: 24px;
+}
+.composition-host :is(button, input, textarea, select, .font-sans) { font-family: inherit; }
+.hm-student-preview #tablet-stage { border-radius: 32px !important; }
+.composition-host :is(button, input, textarea, select, a):focus-visible {
+  outline: 2px solid var(--twj-primary);
+  outline-offset: 3px;
+}
+.composition-host ::selection { background: var(--twj-background-start); color: var(--twj-text); }
+.composition-host input[type=range] { accent-color: var(--twj-primary); }
+.composition-host :is(input, textarea, select)::placeholder { color: var(--twj-text-muted); }
+.composition-host :is(.text-gray-950,.text-gray-900,.text-gray-800,.text-slate-950,.text-slate-900,.text-slate-800,.text-text-main) { color: var(--twj-text) !important; }
+.composition-host :is(.text-gray-700,.text-gray-600,.text-gray-500,.text-slate-700,.text-slate-600,.text-slate-500,.text-text-muted) { color: var(--twj-text-secondary) !important; }
+.composition-host :is(.text-gray-400,.text-slate-400) { color: var(--twj-text-muted) !important; }
+.composition-host :is(.text-gray-300,.text-slate-300) { color: var(--twj-disabled) !important; }
+.composition-host :is(.bg-surface,.bg-gray-50,.bg-gray-100,.bg-slate-50,.bg-slate-100,[class~="bg-[#F5F7FA]"],[class~="bg-[#FAF9F6]"]) { background-color: var(--twj-secondary) !important; }
+.composition-host :is([class*="border-gray-1"],[class*="border-gray-2"],[class*="border-slate-1"],[class*="border-slate-2"]) { border-color: var(--twj-border) !important; }
+.composition-host :is([class*="text-brand"],[class*="text-indigo-"],[class*="text-purple-"],[class*="text-violet-"],[class*="text-blue-"],[class*="text-sky-"],[class~="text-[#007AFF]"]) { color: var(--twj-primary) !important; }
+.composition-host :is([class*="border-brand"],[class*="border-indigo-"],[class*="border-purple-"],[class*="border-violet-"]) { border-color: var(--twj-border) !important; }
+.composition-host :is(:is([class~="bg-indigo-50"],[class^="bg-indigo-50/"],[class*=" bg-indigo-50/"]),:is([class~="bg-indigo-100"],[class^="bg-indigo-100/"],[class*=" bg-indigo-100/"]),:is([class~="bg-purple-50"],[class^="bg-purple-50/"],[class*=" bg-purple-50/"]),:is([class~="bg-purple-100"],[class^="bg-purple-100/"],[class*=" bg-purple-100/"]),:is([class~="bg-violet-50"],[class^="bg-violet-50/"],[class*=" bg-violet-50/"]),:is([class~="bg-violet-100"],[class^="bg-violet-100/"],[class*=" bg-violet-100/"]),:is([class^="bg-brand/"],[class*=" bg-brand/"]),[class~="bg-[#E8F0FF]"]) { background-color: var(--twj-secondary) !important; }
+.composition-host :is(.bg-brand,.bg-brand-dark,:is([class~="bg-indigo-500"],[class^="bg-indigo-500/"],[class*=" bg-indigo-500/"]),:is([class~="bg-indigo-600"],[class^="bg-indigo-600/"],[class*=" bg-indigo-600/"]),:is([class~="bg-purple-500"],[class^="bg-purple-500/"],[class*=" bg-purple-500/"]),:is([class~="bg-purple-600"],[class^="bg-purple-600/"],[class*=" bg-purple-600/"]),:is([class~="bg-violet-500"],[class^="bg-violet-500/"],[class*=" bg-violet-500/"]),:is([class~="bg-violet-600"],[class^="bg-violet-600/"],[class*=" bg-violet-600/"]),[class~="bg-[#007AFF]"]) { background-color: var(--twj-primary) !important; }
+.composition-host :is([class~="border-[#007AFF]"],.border-brand) { border-color: var(--twj-primary) !important; }
+.composition-host :is([class*="from-brand"],[class*="from-indigo"],[class*="from-violet"],[class*="from-purple"],[class*="from-blue"],[class*="from-sky"]).text-white { background: var(--twj-action-gradient) !important; }
+
+/* Semantic colours retain their meaning in feedback, rewards and validation. */
+.composition-host :is(.text-green-500,.text-green-600,.text-emerald-500,.text-emerald-600) { color: var(--twj-success) !important; }
+.composition-host :is(.bg-green-500,.bg-green-600,.bg-emerald-500,.bg-emerald-600) { background-color: var(--twj-success) !important; }
+.composition-host :is(.text-orange-500,.text-amber-500,.text-yellow-500) { color: var(--twj-warning) !important; }
+.composition-host :is(.bg-orange-500,.bg-amber-500,.bg-yellow-500) { background-color: var(--twj-warning) !important; }
+.composition-host :is(.text-red-500,.text-red-600,.text-rose-500,.text-rose-600) { color: var(--twj-error) !important; }
+.composition-host :is(.bg-red-500,.bg-rose-500) { background-color: var(--twj-error) !important; }
+.composition-host :is(button,input,textarea,select):disabled { border-color: var(--twj-disabled); }
+.composition-host .rounded-lg { border-radius: 8px !important; }
+.composition-host .rounded-xl { border-radius: 16px !important; }
+.composition-host .rounded-2xl { border-radius: 24px !important; }
+.composition-host .rounded-3xl { border-radius: 24px !important; }
+.composition-host :is([class~="rounded-[28px]"],[class~="rounded-[32px]"],[class~="rounded-[40px]"],[class~="rounded-[44px]"]) { border-radius: 32px !important; }
+.composition-host .rounded-full { border-radius: 999px !important; }
+.composition-host :is(.bg-white,.bg-white\/95).shadow-lg,
+.composition-host :is(.bg-white,.bg-white\/95).shadow-xl,
+.composition-host :is(.bg-white,.bg-white\/95).shadow-2xl { box-shadow: var(--twj-floating-shadow) !important; }
+
+/* Learning home: airy white surfaces over the specified blue canvas. */
+.composition-host .hm-dashboard { background: var(--twj-gradient); color: var(--twj-text); }
+.composition-host .hm-home-header { border-color: var(--twj-border); padding: 0 24px; }
+.composition-host .hm-home-scroll { padding: 24px; }
+.composition-host .hm-wordmark strong { color: var(--twj-text); }
+.composition-host :is(.hm-wordmark small,.hm-header-actions>span,.hm-tools small,.hm-home-footer) { color: var(--twj-text-muted); }
+.composition-host :is(.hm-mark,.hm-header-actions .hm-avatar) { background: var(--twj-secondary); color: var(--twj-primary); border-radius: 12px; }
+.composition-host .hm-header-actions .hm-avatar { border-radius: 999px; }
+.composition-host .hm-header-actions button { color: var(--twj-text-secondary); }
+.composition-host .hm-header-actions i { background: var(--twj-information); }
+.composition-host .hm-hero { background: linear-gradient(112deg, #fff 0%, #eaf2ff 65%, #cee1ff 100%); border: 1px solid var(--twj-border); border-radius: 24px; box-shadow: var(--twj-card-shadow); }
+.composition-host .hm-hero-copy { padding: 24px; }
+.composition-host .hm-hero h1 { color: var(--twj-text); }
+.composition-host :is(.hm-hero p,.hm-orbit>span) { color: var(--twj-text-secondary); }
+.composition-host .hm-eyebrow { color: var(--twj-primary); }
+.composition-host .hm-primary { color: white; background: var(--twj-action-gradient); border-color: var(--twj-primary); border-radius: 12px; padding: 0 16px; min-height: 36px; box-shadow: var(--twj-card-shadow); }
+.composition-host .hm-tools { gap: 12px; margin-top: 16px; }
+.composition-host .hm-tools>button { border-color: var(--twj-border); border-radius: 16px; box-shadow: var(--twj-card-shadow); padding: 16px 4px; gap: 8px; }
+.composition-host .hm-tools>button:hover { border-color: var(--twj-information); box-shadow: var(--twj-floating-shadow); }
+.composition-host .hm-tool-icon { background: var(--twj-secondary); color: var(--twj-information); border-radius: 12px; width: 40px; height: 40px; }
+.composition-host .hm-tools strong { color: var(--twj-text); }
+.composition-host .hm-section { margin-top: 24px; }
+.composition-host .hm-section-title { margin-bottom: 12px; }
+.composition-host .hm-section-title h2 { color: var(--twj-text); }
+.composition-host .hm-section-title button { color: var(--twj-primary); min-height: 32px; }
+.composition-host :is(.hm-learning-grid,.hm-progress-grid) { gap: 16px; }
+.composition-host :is(.hm-learning-card,.hm-progress-grid>button) { background: var(--twj-card); border-color: var(--twj-border); border-radius: 16px; padding: 16px; box-shadow: var(--twj-card-shadow); }
+.composition-host .hm-project { background: var(--twj-secondary); }
+.composition-host .hm-learning-card small { color: var(--twj-primary); }
+.composition-host :is(.hm-learning-card h3,.hm-progress-grid strong) { color: var(--twj-text); }
+.composition-host :is(.hm-learning-card p,.hm-progress-grid em,.hm-progress-grid small,.hm-more button) { color: var(--twj-text-secondary); }
+.composition-host :is(.hm-learning-card>svg,.hm-progress-grid>button>svg) { color: var(--twj-information); }
+.composition-host .hm-more { margin: 16px 0; gap: 12px; }
+.composition-host .hm-more button { min-height: 36px; }
+.composition-host .hm-more svg { color: var(--twj-information); }
+.composition-host .hm-voice-slot { color: var(--twj-text-secondary); }
+.composition-host .hm-voice-slot [class*="text-white"] { color: var(--twj-text-secondary) !important; }
+.composition-host .hm-voice-slot button { color: var(--twj-primary); }
+.composition-host .hm-voice-slot [class*="bg-black/"] { background: #fff !important; border-color: var(--twj-border) !important; box-shadow: var(--twj-card-shadow) !important; }
+.composition-host .hm-voice-slot [class*="bg-white/"] { background: var(--twj-secondary) !important; }
+.composition-host .hm-bottom-nav { border-color: var(--twj-border); background: #fff; }
+.composition-host .hm-bottom-nav button { color: var(--twj-text-muted); border-radius: 12px; }
+.composition-host .hm-bottom-nav button[aria-current=page] { color: var(--twj-primary); background: var(--twj-secondary); }
+.composition-host .hm-bottom-nav>i { background: var(--twj-text); }
+
+/* Subject, companion and growth use the same surface and colour hierarchy. */
+.composition-host .hm-teacher-card { background: var(--twj-card) !important; border-color: var(--twj-border) !important; border-radius: 16px !important; }
+/* Keep sync entry surfaces distinct from the blue canvas, including hover utilities. */
+.composition-host .hm-sync-entry-card { background: var(--twj-card) !important; border-color: var(--twj-border) !important; }
+.composition-host :is(.hm-teacher-card,.hm-sync-entry-card):hover { border-color: var(--twj-information) !important; }
+.composition-host .hm-teacher-card>div:first-child span { background: #eaf2ffde; }
+.composition-host .hm-profile-header { background: var(--twj-gradient) !important; border-color: var(--twj-border); border-radius: 24px !important; margin: 16px 24px 0; padding: 16px !important; }
+.composition-host .hm-profile-header [class*="text-white"] { color: var(--twj-text-secondary) !important; }
+.composition-host .hm-profile-header [class*="bg-[#FF5B7A]"] { background: #fff !important; border-color: var(--twj-border); color: var(--twj-error); }
+.composition-host .hm-profile-header [class*="text-white/12"] { color: #ff6c6a26 !important; }
+.composition-host .hm-profile-header [class*="text-yellow-"] { color: var(--twj-warning) !important; }
+.composition-host .hm-profile-header [class*="bg-black/"] { background: #eaf2ff !important; }
+.composition-host .hm-profile-header [class*="from-accent"] { background: var(--twj-action-gradient) !important; }
+.composition-host .hm-profile-header [class*="from-accent"][class*="text-brand"] { color: white !important; }
+.composition-host .hm-profile-header h1 { color: var(--twj-text) !important; }
+.composition-host .hm-lumi { background: var(--twj-secondary) !important; color: var(--twj-text-secondary) !important; }
+.composition-host .hm-lumi-background { background: radial-gradient(ellipse at 25% 55%, #cee1ff 0%, transparent 58%), #eaf2ff; }
+/* Slightly stronger blue for the five tab landing surfaces only. */
+.composition-host [data-tab-home],
+.composition-host .hm-growth,
+.composition-host .hm-lumi[data-surface=hub] .hm-lumi-background { background: var(--hm-tab-home-background) !important; }
+.composition-host .hm-lumi[data-surface=hub] .hm-lumi-background:after { background: radial-gradient(circle at 36% 30%, #fff, #cee1ff 62%, #57a2f9); color: var(--twj-primary); box-shadow: var(--twj-floating-shadow); }
+.composition-host .hm-lumi [class*="text-white"] { color: var(--twj-text-secondary) !important; }
+.composition-host .hm-lumi :is(h1,h2) { color: var(--twj-text) !important; }
+.composition-host .hm-lumi :is(h1,h2)[class*="text-white"] { color: var(--twj-text) !important; }
+.composition-host .hm-lumi [class*="bg-white/"] { border-color: var(--twj-border) !important; box-shadow: var(--twj-card-shadow) !important; }
+.composition-host .hm-lumi :is([class~="bg-sky-50"],[class^="bg-sky-50/"],[class*=" bg-sky-50/"]) { background: var(--twj-secondary) !important; }
+.composition-host .hm-lumi :is(:is([class~="bg-sky-500"],[class^="bg-sky-500/"],[class*=" bg-sky-500/"]),.bg-brand) { background: var(--twj-action-gradient) !important; color: white !important; }
+.hm-student-preview .hm-legacy-activity>header { border-color: var(--twj-border); }
+.hm-student-preview .hm-legacy-activity>header button { color: var(--twj-primary); }
+.hm-student-preview .hm-legacy-activity>header strong { color: var(--twj-text); }
+
+/* Existing quiz and review controls follow the same primary-action contract. */
+.composition-host [class~="bg-gray-50/50"] { background: var(--twj-secondary) !important; }
+.composition-host button:is(.bg-gray-900,.bg-slate-900).text-white { background: var(--twj-action-gradient) !important; border-color: var(--twj-primary) !important; }
+.composition-host [class~="bg-[#0A84FF]"] { background-color: var(--twj-primary) !important; }
+.composition-host [class~="bg-[#EBF5FF]"] { background-color: var(--twj-secondary) !important; }
+.composition-host :is(.text-orange-600,.text-amber-600) { color: var(--twj-warning) !important; }
+
+/* Legacy literal colour utilities are aliases of the student tokens. */
+.composition-host .hm-onboarding { background:var(--twj-gradient); color:var(--twj-text); }
+.composition-host .hm-onboarding>div:first-child { display:none; }
+.composition-host .hm-onboarding>div:last-child { overflow-y:auto; justify-content:flex-start; padding:24px; }
+.composition-host .hm-onboarding>div:last-child>div { flex-shrink:0; max-width:640px; }
+.composition-host .hm-onboarding .space-y-6>:not([hidden])~:not([hidden]) { margin-top:16px; }
+.composition-host .hm-onboarding [class*="text-white"] { color:var(--twj-text-secondary) !important; }
+.composition-host .hm-onboarding [class*="bg-white/"] { background:#fff !important; border-color:var(--twj-border) !important; }
+.composition-host .hm-onboarding [class*="bg-white/30"] { background:var(--twj-secondary) !important; color:var(--twj-primary) !important; }
+.composition-host .hm-onboarding :is(h1,h2,h3) { color:var(--twj-text) !important; }
+.composition-host .hm-onboarding :is(input,select) { color:var(--twj-text-secondary) !important; background:var(--twj-secondary) !important; border-color:var(--twj-border) !important; }
+.composition-host .hm-onboarding input::placeholder { color:var(--twj-text-muted) !important; }
+.composition-host .hm-onboarding button.bg-brand { color:#fff !important; background:var(--twj-action-gradient) !important; box-shadow:var(--twj-card-shadow) !important; }
+.composition-host :is([class~="bg-[#5a4bc4]" i],[class~="bg-[#5b67f5]" i],[class~="bg-[#6A52E8]" i],[class~="bg-[#6b75f7]" i],[class~="bg-[#6F55F6]" i],[class~="bg-[#7B61FF]" i],[class~="bg-[#7b6cff]" i],[class~="bg-[#8b7dff]" i],[class~="bg-[#3B82F6]" i],[class~="bg-[#3B9EFF]" i]) { background-color:var(--twj-primary) !important; }
+.composition-host :is([class~="bg-[#c9b6f3]" i],[class~="bg-[#d4c4f8]" i],[class~="bg-[#ddd0fb]" i],[class~="bg-[#D8EEFF]" i],[class~="bg-[#E8F1FF]" i],[class~="bg-[#EAF4FF]" i],[class~="bg-[#EEF1FF]" i],[class~="bg-[#F3F0FA]" i],[class~="bg-[#F3F0FF]" i],[class~="bg-[#f4f6ff]" i],[class~="bg-[#F5F7FB]" i],[class~="bg-[#F7F8FB]" i],[class~="bg-[#F8FAFC]" i],[class~="bg-[#FAFBFD]" i]) { background-color:var(--twj-secondary) !important; }
+.composition-host :is([class~="text-[#0A84FF]" i],[class~="text-[#2F6BFF]" i],[class~="text-[#3B9EFF]" i],[class~="text-[#5B4AD1]" i],[class~="text-[#7B61FF]" i],[class~="text-[#7b6cff]" i]) { color:var(--twj-primary) !important; }
+.composition-host :is([class~="border-[#0A84FF]" i],[class~="border-[#7B61FF]" i],[class~="border-[#7b6cff]" i]) { border-color:var(--twj-primary) !important; }
+.composition-host :is([class~="bg-[#34C759]" i]) { background-color:var(--twj-success) !important; }
+.composition-host :is([class~="bg-[#FF3B30]" i],[class~="bg-[#FF5B7A]" i]) { background-color:var(--twj-error) !important; }
+.composition-host :is([class~="text-[#34C759]" i]) { color:var(--twj-success) !important; }
+.composition-host :is([class~="text-[#F04343]" i],[class~="text-[#FF3B30]" i]) { color:var(--twj-error) !important; }
+
+/* Match complete utility tokens: hover/focus classes must not paint idle cards. */
+.composition-host :is(:is([class~="hover:bg-indigo-50"],[class^="hover:bg-indigo-50/"],[class*=" hover:bg-indigo-50/"]),:is([class~="hover:bg-indigo-100"],[class^="hover:bg-indigo-100/"],[class*=" hover:bg-indigo-100/"]),:is([class~="hover:bg-purple-50"],[class^="hover:bg-purple-50/"],[class*=" hover:bg-purple-50/"]),:is([class~="hover:bg-purple-100"],[class^="hover:bg-purple-100/"],[class*=" hover:bg-purple-100/"]),:is([class~="hover:bg-violet-50"],[class^="hover:bg-violet-50/"],[class*=" hover:bg-violet-50/"]),:is([class~="hover:bg-violet-100"],[class^="hover:bg-violet-100/"],[class*=" hover:bg-violet-100/"])):hover { background-color: color-mix(in srgb, var(--twj-primary) 6%, white) !important; }
+.composition-host :is(:is([class~="hover:bg-indigo-500"],[class^="hover:bg-indigo-500/"],[class*=" hover:bg-indigo-500/"]),:is([class~="hover:bg-indigo-600"],[class^="hover:bg-indigo-600/"],[class*=" hover:bg-indigo-600/"]),:is([class~="hover:bg-purple-500"],[class^="hover:bg-purple-500/"],[class*=" hover:bg-purple-500/"]),:is([class~="hover:bg-purple-600"],[class^="hover:bg-purple-600/"],[class*=" hover:bg-purple-600/"]),:is([class~="hover:bg-violet-500"],[class^="hover:bg-violet-500/"],[class*=" hover:bg-violet-500/"]),:is([class~="hover:bg-violet-600"],[class^="hover:bg-violet-600/"],[class*=" hover:bg-violet-600/"])):hover { background-color: var(--twj-primary) !important; }
+.composition-host :is(:is([class~="active:bg-indigo-50"],[class^="active:bg-indigo-50/"],[class*=" active:bg-indigo-50/"]),:is([class~="active:bg-indigo-100"],[class^="active:bg-indigo-100/"],[class*=" active:bg-indigo-100/"]),:is([class~="active:bg-purple-50"],[class^="active:bg-purple-50/"],[class*=" active:bg-purple-50/"]),:is([class~="active:bg-purple-100"],[class^="active:bg-purple-100/"],[class*=" active:bg-purple-100/"]),:is([class~="active:bg-violet-50"],[class^="active:bg-violet-50/"],[class*=" active:bg-violet-50/"]),:is([class~="active:bg-violet-100"],[class^="active:bg-violet-100/"],[class*=" active:bg-violet-100/"])):active { background-color: color-mix(in srgb, var(--twj-primary) 6%, white) !important; }
+.composition-host :is(:is([class~="active:bg-indigo-500"],[class^="active:bg-indigo-500/"],[class*=" active:bg-indigo-500/"]),:is([class~="active:bg-indigo-600"],[class^="active:bg-indigo-600/"],[class*=" active:bg-indigo-600/"]),:is([class~="active:bg-purple-500"],[class^="active:bg-purple-500/"],[class*=" active:bg-purple-500/"]),:is([class~="active:bg-purple-600"],[class^="active:bg-purple-600/"],[class*=" active:bg-purple-600/"]),:is([class~="active:bg-violet-500"],[class^="active:bg-violet-500/"],[class*=" active:bg-violet-500/"]),:is([class~="active:bg-violet-600"],[class^="active:bg-violet-600/"],[class*=" active:bg-violet-600/"])):active { background-color: var(--twj-primary) !important; }
+.composition-host :is(:is([class~="focus-visible:bg-indigo-50"],[class^="focus-visible:bg-indigo-50/"],[class*=" focus-visible:bg-indigo-50/"]),:is([class~="focus-visible:bg-indigo-100"],[class^="focus-visible:bg-indigo-100/"],[class*=" focus-visible:bg-indigo-100/"]),:is([class~="focus-visible:bg-purple-50"],[class^="focus-visible:bg-purple-50/"],[class*=" focus-visible:bg-purple-50/"]),:is([class~="focus-visible:bg-purple-100"],[class^="focus-visible:bg-purple-100/"],[class*=" focus-visible:bg-purple-100/"]),:is([class~="focus-visible:bg-violet-50"],[class^="focus-visible:bg-violet-50/"],[class*=" focus-visible:bg-violet-50/"]),:is([class~="focus-visible:bg-violet-100"],[class^="focus-visible:bg-violet-100/"],[class*=" focus-visible:bg-violet-100/"])):focus-visible { background-color: color-mix(in srgb, var(--twj-primary) 6%, white) !important; }
+.composition-host :is(:is([class~="focus-visible:bg-indigo-500"],[class^="focus-visible:bg-indigo-500/"],[class*=" focus-visible:bg-indigo-500/"]),:is([class~="focus-visible:bg-indigo-600"],[class^="focus-visible:bg-indigo-600/"],[class*=" focus-visible:bg-indigo-600/"]),:is([class~="focus-visible:bg-purple-500"],[class^="focus-visible:bg-purple-500/"],[class*=" focus-visible:bg-purple-500/"]),:is([class~="focus-visible:bg-purple-600"],[class^="focus-visible:bg-purple-600/"],[class*=" focus-visible:bg-purple-600/"]),:is([class~="focus-visible:bg-violet-500"],[class^="focus-visible:bg-violet-500/"],[class*=" focus-visible:bg-violet-500/"]),:is([class~="focus-visible:bg-violet-600"],[class^="focus-visible:bg-violet-600/"],[class*=" focus-visible:bg-violet-600/"])):focus-visible { background-color: var(--twj-primary) !important; }
+.composition-host :is(:is([class~="disabled:bg-indigo-50"],[class^="disabled:bg-indigo-50/"],[class*=" disabled:bg-indigo-50/"]),:is([class~="disabled:bg-indigo-100"],[class^="disabled:bg-indigo-100/"],[class*=" disabled:bg-indigo-100/"]),:is([class~="disabled:bg-purple-50"],[class^="disabled:bg-purple-50/"],[class*=" disabled:bg-purple-50/"]),:is([class~="disabled:bg-purple-100"],[class^="disabled:bg-purple-100/"],[class*=" disabled:bg-purple-100/"]),:is([class~="disabled:bg-violet-50"],[class^="disabled:bg-violet-50/"],[class*=" disabled:bg-violet-50/"]),:is([class~="disabled:bg-violet-100"],[class^="disabled:bg-violet-100/"],[class*=" disabled:bg-violet-100/"])):disabled { background-color: color-mix(in srgb, var(--twj-primary) 6%, white) !important; }
+.composition-host :is(:is([class~="disabled:bg-indigo-500"],[class^="disabled:bg-indigo-500/"],[class*=" disabled:bg-indigo-500/"]),:is([class~="disabled:bg-indigo-600"],[class^="disabled:bg-indigo-600/"],[class*=" disabled:bg-indigo-600/"]),:is([class~="disabled:bg-purple-500"],[class^="disabled:bg-purple-500/"],[class*=" disabled:bg-purple-500/"]),:is([class~="disabled:bg-purple-600"],[class^="disabled:bg-purple-600/"],[class*=" disabled:bg-purple-600/"]),:is([class~="disabled:bg-violet-500"],[class^="disabled:bg-violet-500/"],[class*=" disabled:bg-violet-500/"]),:is([class~="disabled:bg-violet-600"],[class^="disabled:bg-violet-600/"],[class*=" disabled:bg-violet-600/"])):disabled { background-color: var(--twj-primary) !important; }
+
+/* Shared student interaction contract. The viewport also contains all student portals. */
+.composition-host :is(.exchange,.ex-dialog) { font-family: var(--twj-font-family); }
+.composition-host :is(.ex-card,.ex-empty,.ex-note) { background: var(--twj-card); padding: 20px; border: 1px solid white; border-radius: 24px; box-shadow: var(--twj-card-shadow); }
+.composition-host .ex-tag { color: var(--twj-primary); background: var(--twj-secondary); border-radius: 999px; }
+.composition-host .ex-dialog { padding: 20px; max-height: calc(100% - 40px); }
+.composition-host .hm-charity-page { background: var(--twj-gradient); }
+.composition-host .hm-charity-header { background: var(--twj-card); border-bottom: 1px solid var(--twj-border); }
+.composition-host .hm-charity-header h2 { font-size: 22px; line-height: 28px; font-weight: 700; color: var(--twj-text); }
+.composition-host .hm-charity-page :is(.text-emerald-100,.text-rose-100) { color: var(--twj-success); }
+.composition-host .hm-k12-light-surface :is(.bg-slate-800,.bg-slate-900,.bg-slate-950,.bg-gray-900,[class*="bg-black/"],[class*="bg-slate-800/"]) { background: var(--twj-card); }
+.composition-host .hm-k12-light-surface :is(.bg-brand,.bg-indigo-500,.bg-indigo-600,.bg-blue-600) { color: white !important; }
+.composition-host .hm-k12-light-surface :is(.bg-brand,.bg-indigo-500,.bg-indigo-600,.bg-blue-600) [class*="text-white"] { color: white !important; }
+.composition-host :is(.text-yellow-400,.text-amber-400,[class*="text-yellow-400/"]) { color: var(--twj-warning); }
+.composition-host .hm-mood-picker [class*="from-[#1c1c1e]"] { background: var(--twj-card); }
+.composition-host .hm-team-modal { inset: 20px; margin: auto; width: min(480px,calc(100% - 40px)); height: min(600px,calc(100% - 40px)); border-radius: 24px; background: var(--twj-card); box-shadow: var(--twj-floating-shadow); }
+.composition-host .hm-k12-light-surface { color: var(--twj-text); }
+.composition-host .hm-k12-light-surface [class*="text-white"] { color: var(--twj-text) !important; }
+.composition-host .hm-k12-light-surface :is([class*="text-white/"],.text-slate-300,.text-slate-400) { color: var(--twj-text-secondary) !important; }
+.composition-host .hm-k12-light-surface [class*="border-white/"] { border-color: var(--twj-border); }
+.composition-host .hm-k12-light-surface :is([class*="bg-white/"],.bg-black) { background-color: var(--twj-card); }
+.composition-host .hm-k12-light-surface :is(button.bg-brand,button.bg-indigo-500,button.bg-indigo-600,button.bg-blue-600) { background: var(--twj-primary); color: white !important; border-radius: 999px; min-height: 44px; }
+.composition-host .hm-k12-light-surface :is(button.bg-brand,button.bg-indigo-500,button.bg-indigo-600,button.bg-blue-600) [class*="text-white"] { color: white !important; }
+.composition-host .hm-mood-picker { left: 50%; top: 50%; translate: -50% -50%; width: min(360px,calc(100% - 40px)); max-height: calc(100% - 40px); overflow-y: auto; }
+.composition-host .hm-mood-heading { display: flex; align-items: center; justify-content: space-between; padding: 12px 20px 0; gap: 12px; }
+.composition-host .hm-mood-heading h2 { font-size: 16px; font-weight: 600; color: var(--twj-text); }
+.composition-host .hm-mood-picker button { min-height: 44px; color: var(--twj-text-secondary); }
+.composition-host .hm-mood-picker button[aria-pressed=true] { color: var(--twj-primary); }
+.composition-host .hm-mood-picker button[aria-pressed=true] > div { background: var(--twj-secondary); box-shadow: 0 0 0 1px var(--twj-primary); }
+.composition-host [data-modal-backdrop=true] { background: rgb(15 23 42 / 30%); backdrop-filter: blur(3px); }
+.composition-host .hc-bridge { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; margin-bottom: 12px; padding: 12px 20px; border: 1px solid white; border-radius: 24px; background: var(--twj-card); color: var(--twj-primary); text-align: left; box-shadow: var(--twj-card-shadow); }
+.composition-host .hc-bridge > span { display: grid; gap: 4px; flex: 1; min-width: 0; }
+.composition-host .hc-bridge strong { color: var(--twj-text); font-size: 14px; font-weight: 600; }
+.composition-host .hc-bridge small { color: var(--twj-text-secondary); font-size: 12px; }
+.composition-host .hc-intro { padding: 0; margin-bottom: 12px; }
+.composition-host .hc-intro h1 { font-size: 22px; line-height: 28px; font-weight: 700; }
+/* Media stays dark; navigation and task controls use the same accessible light surface. */
+.composition-host [data-student-camera-header] {
+  background: var(--twj-card); color: var(--twj-text); backdrop-filter: blur(18px);
+  padding: 8px 20px; min-height: 60px; gap: 12px;
+}
+.composition-host [data-student-camera-header] button:not(.student-back) { color: var(--twj-primary); }
+.composition-host [data-student-camera-header] .bg-brand { background: var(--twj-primary); color: white; }
+.composition-host [data-student-camera-header] > div { background: var(--twj-secondary); box-shadow: none; }
+.composition-host .ec-root { background: var(--twj-gradient); color: var(--twj-text); }
+.composition-host .ec-root button { color: var(--twj-text-secondary); border-color: var(--twj-border); min-height: 44px; border-radius: 16px; }
+.composition-host .ec-root button:hover { background: var(--twj-secondary); }
+.composition-host .ec-root :is(button,select,textarea):focus-visible { outline-color: var(--twj-primary); }
+.composition-host .ec-header { background: var(--twj-card); padding: 8px 20px; min-height: 60px; }
+.composition-host .ec-header nav { background: var(--twj-secondary); }
+.composition-host .ec-header nav button[aria-pressed=true] { background: var(--twj-primary); color: white; }
+.composition-host .ec-steps { padding: 12px 20px; gap: 12px; }
+.composition-host .ec-steps li { color: var(--twj-text-secondary); }
+.composition-host .ec-steps :is(li[aria-current=step],.is-done) { color: var(--twj-primary); }
+.composition-host .ec-steps li[aria-current=step]>span { background: var(--twj-secondary); color: var(--twj-primary); border-color: var(--twj-primary); }
+.composition-host .ec-footer { background: var(--twj-card); border-color: var(--twj-border); padding: 12px 20px 20px; gap: 12px; }
+.composition-host .ec-root :is(.ec-instruction small,.ec-grade>small,.ec-grade label,.ec-shutter-area small,.ec-tools button,.ec-empty) { color: var(--twj-text-secondary); }
+.composition-host .ec-root .ec-primary { background: var(--twj-primary); border-color: var(--twj-primary); color: white; border-radius: 999px; }
+.composition-host .ec-grade select { background: var(--twj-secondary); color: var(--twj-text); border-color: var(--twj-border); border-radius: 16px; min-height: 44px; }
+.composition-host .ec-pages button[aria-pressed=true] { background: var(--twj-secondary); color: var(--twj-primary); }
+.composition-host .ec-root .ec-shutter { border-color: var(--twj-primary); border-radius: 50%; }
+.composition-host .ec-shutter>span { background: var(--twj-primary); }
+.composition-host .ec-dialog { background: var(--twj-card); color: var(--twj-text); box-shadow: var(--twj-floating-shadow); border-radius: 24px 0 0 24px; backdrop-filter: blur(18px); }
+.composition-host .ec-dialog :is(header,footer) { padding: 12px 20px; border-color: var(--twj-border); }
+.composition-host .ec-dialog textarea { border-color: var(--twj-border); border-radius: 16px; color: var(--twj-text); padding: 12px 14px; }
+.composition-host .ec-error { color: var(--twj-error); }
+.composition-host .ec-main.is-camera { padding: 12px 20px 20px; gap: 12px; }
+.composition-host .ec-photo-area { border-radius: 24px; }
+@container tablet (max-width: 650px) {
+  .composition-host .ec-header { grid-template-columns: 1fr auto; gap: 8px; }
+  .composition-host .ec-header nav { grid-row: 2; grid-column: 1 / -1; justify-content: center; }
+}
+/* Explicit return semantics take priority over legacy button utilities and screen CSS. */
+.composition-host button.student-back.student-back {
+  display: inline-flex !important; flex-direction: row !important; align-items: center !important;
+  justify-content: center !important; gap: 0 !important; flex: none !important;
+  width: 44px !important; min-width: 44px !important; max-width: 44px !important;
+  height: 44px !important; min-height: 44px !important; padding: 0 !important;
+  color: var(--twj-primary) !important; background: var(--twj-secondary) !important;
+  border: 1px solid rgb(255 255 255 / 70%) !important; border-radius: 999px !important;
+  box-shadow: 0 2px 8px rgb(15 23 42 / 3%) !important;
+  opacity: 1; overflow: visible !important; text-decoration: none !important;
+}
+.composition-host button.student-back > svg {
+  width: 20px !important; height: 20px !important; flex-shrink: 0;
+  color: inherit !important; transform: none !important;
+}
+.composition-host button.student-back:hover:not(:disabled) {
+  color: color-mix(in srgb, var(--twj-primary) 80%, #0f172a) !important;
+  background: color-mix(in srgb, var(--twj-primary) 14%, white) !important;
+  box-shadow: 0 4px 12px rgb(15 23 42 / 6%) !important;
+}
+.composition-host button.student-back:disabled { opacity: .45; }
+.composition-host button.student-close.student-close {
+  display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  width: 44px !important; height: 44px !important; min-width: 44px !important; min-height: 44px !important;
+  flex: none !important; padding: 10px !important; border-radius: 999px !important;
+  color: var(--twj-text-secondary) !important; background: var(--twj-secondary) !important;
+  border: 0 !important; box-shadow: none !important;
+}
+.composition-host button.student-close:hover { color: var(--twj-primary) !important; }
+.composition-host [data-student-surface] { animation: none !important; }
+.composition-host [data-student-page],
+.composition-host :is(.tutor-board, .hm-legacy-activity) { background: var(--twj-gradient) !important; color: var(--twj-text); }
+.composition-host :is([data-modal-surface="true"], .ex-dialog, .oral-modal, .ce-discard, .ee-modal > div) {
+  background: var(--twj-card); border: 1px solid rgb(255 255 255 / 95%);
+  border-radius: var(--twj-radius); box-shadow: var(--twj-floating-shadow); backdrop-filter: blur(18px);
+}
+.composition-host :is(.tb-header, .oral-header, .ce-header, .ee-header, .hc-student-header) {
+  min-height: 60px; padding-inline: 20px; background: var(--twj-card); border-color: var(--twj-border);
+}
+.composition-host :is(.tb-button, .tb-send, .hc button, .oral-app button, .ce-shell button, .ee-flow button):not(.student-back):not(.student-close) {
+  min-height: 44px; border-radius: var(--twj-control-radius);
+}
+.composition-host :is(.ex-dialog .ex-heading button, .tb-icon) {
+  min-width: 44px; min-height: 44px; border-radius: 999px;
+}
+.composition-host :is(.tb-primary, .tb-send, .ce-primary, .ee-primary, .ex-primary, .oral-mic) {
+  background: var(--twj-primary); color: white; border-radius: 999px;
+}
+.composition-host :is(.tb-button, .ex-tabs button, .hc button, .oral-app button):is([aria-pressed="true"], [aria-selected="true"], .selected) {
+  background: var(--twj-secondary); color: var(--twj-primary); border-color: var(--twj-primary);
+}
+.composition-host :is(.sw-workspace, .hm-growth, .hm-lumi-background, .hc-student, .oral-app, .ce-shell, .ee-flow, .hm-student-settings, .hm-files-page, [data-tab-home]) {
+  background: var(--twj-gradient) !important;
+}
+.composition-host .hm-files-page > header { padding-inline: 20px; background: var(--twj-card); }
+/* Companion return and toolbar share one continuous page canvas. */
+.composition-host [data-student-subpage="partner"] { background: var(--twj-gradient) !important; }
+.composition-host [data-student-subpage="partner"] :is(.hm-lumi, .hm-lumi-background) { background: transparent !important; }
+.composition-host [data-student-subpage="partner"] .hm-lumi[data-surface] .hm-lumi-background { background: transparent !important; }
+.composition-host .hm-files-page > main { padding: 20px; }
+.composition-host .hm-files-page > footer { padding: 12px 20px 20px; }
+.composition-host :is(.hm-student-settings .bg-white, .bg-white.rounded-2xl, .bg-white.rounded-3xl) {
+  background-color: var(--twj-card); border-color: rgb(255 255 255 / 95%);
+  border-radius: var(--twj-radius); box-shadow: var(--twj-card-shadow);
+}
+.composition-host .hc-student :is(.hc-card, .hc-modal) { padding: var(--twj-card-padding); }
+.composition-host .hc-student h1 { font-size: 22px; line-height: 28px; }
+.composition-host .hc-student h2 { font-size: 16px; line-height: 22px; }
+.composition-host .oral-topic-grid > button > svg { color: var(--twj-primary); background: var(--twj-secondary); }
+/* Retire the old bottom-tab reserve where the side rail is present. */
+.composition-host .hm-installed-app > div:has(> .hm-bottom-nav) [class~="pb-[67px]"] { padding-bottom: 20px; }
+.composition-host :is(.hc, .oral-app, .ce-shell, .ee-flow) {
+  --hc-blue: var(--twj-primary); --hc-text: var(--twj-text); --hc-muted: var(--twj-text-secondary);
+  color: var(--twj-text);
+}
+.composition-host :is(.hc-card, .hc-modal, .hc-course-card, .oral-topic-grid > button, .oral-bubble, .ce-card, .ee-score-card, .ee-note-card, .sw-account-card, .sw-profile-panel, [role="dialog"] > .bg-white) {
+  background: var(--twj-card) !important;
+  border: 1px solid rgb(255 255 255 / 95%);
+  border-radius: var(--twj-radius) !important;
+  box-shadow: var(--twj-card-shadow);
+  backdrop-filter: blur(18px);
+}
+.composition-host :is(button, a, summary, input, textarea, select) {
+  transition: background-color var(--twj-duration) ease, color var(--twj-duration) ease,
+    border-color var(--twj-duration) ease, box-shadow var(--twj-duration) ease,
+    transform var(--twj-duration) var(--twj-ease);
+  -webkit-tap-highlight-color: transparent;
+}
+.composition-host :is(button, input, textarea, select) { accent-color: var(--twj-primary); }
+.composition-host :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, select) {
+  border-radius: var(--twj-control-radius); border-color: var(--twj-border);
+}
+.composition-host :is(button, a, summary, input, textarea, select):focus-visible {
+  outline: 2px solid var(--twj-primary); outline-offset: 3px;
+}
+.composition-host :is(button, input, select, textarea):disabled {
+  opacity: .45; cursor: not-allowed;
+}
+.composition-host button:active:not(:disabled) { scale: .98; }
+.composition-host :is(.sw-primary, .hc-primary, .oral-primary, button[data-ui-action="primary"]) {
+  background: var(--twj-primary) !important; color: white !important;
+  border-color: transparent; border-radius: 999px; min-height: 44px;
+}
+.composition-host :is(.sw-primary, .hc-primary, .oral-primary, button[data-ui-action="primary"]):hover:not(:disabled) {
+  background: color-mix(in srgb, var(--twj-primary) 88%, #0f172a) !important;
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--twj-primary) 18%, transparent);
+}
+.composition-host :is(button[data-ui-action="secondary"], button[data-ui-action="text"]) {
+  color: var(--twj-primary); border-color: var(--twj-border);
+}
+.composition-host :is(.hc-student-tabs, .hc-round-list, .oral-options, .sw-workspace, .sw-profile-scroll) button:is([aria-selected="true"], [aria-pressed="true"], .selected) {
+  color: var(--twj-primary); background: var(--twj-secondary);
+}
+.composition-host :is(.sw-icon, .sw-profile-icon, .sw-quick-links, .hm-bottom-nav) .lucide {
+  stroke-width: 1.7;
+}
+.composition-host :is(.sw-row, .sw-profile-link, .sw-account-settings, .sw-quick-links button, .hm-bottom-nav button):hover:not(:disabled) {
+  background: var(--twj-secondary);
+}
+.composition-host :is(.sw-state, .sw-icon, .sw-profile-icon, .sw-quick-links svg) { color: var(--twj-primary); }
+.composition-host .sw-profile-heart { color: var(--twj-error); }
+.composition-host :is(.tabular-nums, progress, time) { font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: no-preference) {
+  .composition-host :is(.sw-scroll > .sw-panel, .sw-current, .sw-columns > .sw-panel, .sw-profile-scroll > *, .hc-modal, [role="dialog"]) {
+    animation: student-reveal .55s var(--twj-ease) both;
+  }
+  .composition-host .sw-columns > :nth-child(2) { animation-delay: .06s; }
+  .composition-host :is(.sw-row, .sw-quick-links button, .sw-profile-link):hover:not(:disabled) { transform: translateY(-1px); }
+  @keyframes student-reveal {
+    from { opacity: 0; filter: blur(8px); transform: translateY(14px); }
+    to { opacity: 1; filter: blur(0); transform: translateY(0); }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .composition-host *, .composition-host *::before, .composition-host *::after {
+    animation-duration: .01ms !important; animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important; scroll-behavior: auto !important;
+  }
+}
+
+/* Orientation belongs to the simulated tablet, independent of the review browser width. */
+.hm-portrait .composition-host .hm-quiz-view[data-quiz-paper="false"] .hm-quiz-desktop { display:none; }
+.hm-portrait .composition-host .hm-quiz-view[data-quiz-paper="false"] .hm-quiz-mobile { display:flex; }
+.hm-portrait .composition-host .hm-store-heading { flex-wrap:wrap; padding:12px 20px; }
+.hm-portrait .composition-host .hm-store-heading > div:first-child { flex-wrap:wrap; width:100%; gap:12px; }
+.hm-portrait .composition-host .hm-store-heading .whitespace-nowrap { white-space:normal; flex-wrap:wrap; }
+.hm-portrait .composition-host .hm-store-desktop-tabs { display:none; }
+.hm-portrait .composition-host .hm-store-mobile-tabs { display:flex; gap:12px; padding:8px 20px; background:var(--twj-card); }
+.composition-host .hm-k12-light-surface :is(.bg-brand,.bg-indigo-500,.bg-indigo-600,.bg-blue-600).text-white { color:white!important; }
+
+#app-viewport .composition-host {position:absolute;inset:0;z-index:5000;isolation:isolate;overflow:hidden;background:var(--twj-gradient);font-family:var(--twj-font-family);color:var(--twj-text)}

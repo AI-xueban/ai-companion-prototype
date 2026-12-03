@@ -1,0 +1,24 @@
+/* Same dimensions and hierarchy as ZhiyueHistoryPage; composition content stays isolated. */
+.composition-host .cmp-history-host{height:100%;min-height:0;overflow:hidden}
+.composition-host .cmp-history-page .cmp-history-top{position:relative;display:flex;align-items:center;justify-content:center;flex:none;min-height:64px;padding:8px 20px}
+.composition-host .cmp-history-top .student-back{position:absolute;left:16px;top:50%;transform:translateY(-50%)}
+.composition-host .cmp-history-top h1{font-size:22px;line-height:32px;font-weight:700;color:var(--twj-text)}
+.composition-host .cmp-history-scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 20px 20px}
+.composition-host .cmp-history-day{margin-bottom:24px}
+.composition-host .cmp-history-day h2{font-size:14px;font-weight:700;line-height:20px;color:var(--twj-text-secondary);margin-bottom:12px}
+.composition-host .cmp-history-grid{display:flex;flex-wrap:wrap;gap:12px}
+.composition-host .cmp-root .cmp-history-card{display:block;flex:none;width:196px;max-width:100%;min-height:44px;padding:0;border:0;border-radius:24px;overflow:hidden;text-align:left;background:var(--twj-card);box-shadow:0 8px 28px #0f172a0a;transition:transform .15s}
+.composition-host .cmp-root .cmp-history-card:hover{background:var(--twj-card);transform:translateY(-2px)}
+.composition-host .cmp-history-thumbnail{position:relative;display:flex;aspect-ratio:16/10;width:100%;overflow:hidden;background:var(--twj-secondary);color:var(--twj-text)}
+.composition-host .cmp-history-photo{width:100%;height:100%;overflow:hidden;background:#edf0f4}
+.composition-host .cmp-history-photo img{display:block;width:100%;height:100%;object-fit:cover;object-position:top}
+.composition-host .cmp-history-pages{position:absolute;top:8px;left:8px;padding:2px 8px;border-radius:6px;background:#000a;color:white;font-size:11px;line-height:16px;font-weight:700}
+.composition-host .cmp-history-card-footer{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px;background:var(--twj-secondary);color:var(--twj-primary);font-size:12px;font-weight:500;line-height:18px}
+.composition-host .cmp-history-placeholder{width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:12px;color:var(--twj-text-secondary)}
+.composition-host .cmp-history-placeholder>span{font-size:12px;line-height:18px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.composition-host .cmp-history-empty{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px;color:var(--twj-text-secondary)}
+.composition-host .cmp-history-empty p{font-size:16px;font-weight:700}
+.composition-host .cmp-history-empty>span{font-size:14px;color:var(--twj-text-muted)}
+@media(prefers-reduced-motion:reduce){.composition-host .cmp-root .cmp-history-card{transition:none}}
+
+.composition-host .cmp-history-host[hidden],.composition-host .cmp-history-page[hidden]{display:none!important}
