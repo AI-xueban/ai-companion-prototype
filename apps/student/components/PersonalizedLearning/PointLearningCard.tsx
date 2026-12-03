@@ -34,7 +34,6 @@ export function PointLearningCard({ point, health, commonTypes, details, academi
     {!!commonTypes?.length && <p className="bkl-common-types">常考：{commonTypes.join('、')}</p>}
     <PointKnowledgeInfo details={details} />
     <div className="bkl-mastery-body"><div className="bkl-ring" style={{ background: pointColors[health.status] }}><div><strong>{health.score == null ? '—' : Math.round(health.score * 10) / 10}</strong><small>健康分</small></div></div>{onTrace && <button className="bkl-trace-link" onClick={onTrace}>查漏补缺 <span aria-hidden="true">›</span></button>}</div>
-    {health.score == null && <p>{health.status === 'exploring' ? '已有练习记录，逐题状态不足' : '暂无做题记录'}</p>}
     <div className="bkl-detail-actions">
       {!!correction?.count && <button onClick={correction.onClick}>订正错题（{correction.count}）</button>}
       <button className="bkl-selected-learn" onClick={onLearn}><BookOpen size={18} aria-hidden="true" /><span>去学习</span><ArrowRight size={18} aria-hidden="true" /></button>

@@ -120,7 +120,7 @@ const initial = renderToStaticMarkup(React.createElement(exports.KnowledgeTraceP
 assert(initial.includes('已选溯源知识点'));
 assert(initial.includes('data-shared-point="c1"'));
 assert.match(initial, /class="trace-node trace-origin"[^>]*aria-label="当前学习，category，已掌握"[\s\S]*?background:#2cb8a4/);
-assert(initial.includes('aria-label="category，下级知识点，待攻克"'));
+assert(initial.includes('aria-label="category，下级知识点，待攻克，推荐学习"'));
 assert.doesNotMatch(initial, /<small>下级知识点<\/small>|当前学习 · /);
 assert(!initial.includes('关闭知识点详情'));
 assert(initial.indexOf('已选溯源知识点') < initial.indexOf('知识点溯源图谱'));
@@ -128,38 +128,28 @@ assert.equal((initial.match(/aria-pressed="true"/g) ?? []).length, 1);
 assert(initial.includes('data-point-id="deepWeak"'));
 assert.equal((initial.match(/<line /g) ?? []).length, 4);
 assert(initial.includes('orient="auto"'));
-const traceWith = (mistakes, selected = null) => renderToStaticMarkup(React.createElement(exports.KnowledgeTracePage, {
+const traceWith = (healthOverrides = {}, selected = null, mistakes = scoredMistakes) => renderToStaticMarkup(React.createElement(exports.KnowledgeTracePage, {
   origin: index.origin, selected, index, subject: '数学', context: 'test',
-  commonTypes: {}, mistakes, onSelect() {}, onBack() {}, onLearn() {}, onCorrect() {},
+  commonTypes: {}, mistakes, healthOverrides, onSelect() {}, onBack() {}, onLearn() {}, onCorrect() {},
 }));
-const recommended = traceWith(scoredMistakes);
-assert.match(recommended, /data-point-id="c2"[^>]*aria-pressed="true"[^>]*推荐学习/);
+const health = { c1: { status: 'weak', score: 10 }, c2: { status: 'weak', score: 50 }, c3: { status: 'weak', score: 20 } };
+const recommended = traceWith(health);
+assert.match(recommended, /data-point-id="c1"[^>]*aria-pressed="true"[^>]*推荐学习/); // c2 has highest mistake weight, c1 has lowest health.
 assert.equal((recommended.match(/class="trace-node-recommend"/g) ?? []).length, 1);
-assert(recommended.includes('data-point-id="c1"') && !recommended.includes('data-point-id="b"'));
-const manual = traceWith(scoredMistakes, index.c1);
-assert.match(manual, /data-point-id="c1"[^>]*aria-pressed="true"/);
-assert.match(manual, /data-point-id="c2"[^>]*aria-pressed="false"[^>]*推荐学习/);
-assert.match(traceWith(scoredMistakes, index.a), /data-point-id="c2"[^>]*aria-pressed="true"/);
-assert.match(traceWith([mistake('first', ['c1']), mistake('second', ['c2'])]), /data-point-id="c1"[^>]*aria-pressed="true"[^>]*推荐学习/);
-const unrelatedEvidence = traceWith([
-  mistake('first', ['c1']), mistake('second', ['c2']),
-  mistake('parent1', ['category']), mistake('parent2', ['category']),
-  mistake('descendant1', ['deepWeak']), mistake('descendant2', ['deepWeak']),
-]);
-assert.match(unrelatedEvidence, /data-point-id="c1"[^>]*aria-pressed="true"[^>]*推荐学习/);
-assert.equal((unrelatedEvidence.match(/class="trace-node-recommend"/g) ?? []).length, 1);
-assert(!traceWith([mistake('only-previous', ['category']), mistake('only-grandchild', ['deepWeak'])]).includes('trace-node-recommend'));
-assert(!traceWith([]).includes('trace-node-recommend'));
-const demoSource = fs.readFileSync(path.join(root, 'data/traceRecommendationDemo.ts'), 'utf8');
-const demoCompiled = ts.transpileModule(demoSource, { compilerOptions: { module: ts.ModuleKind.ES2022 } }).outputText;
-const { traceRecommendationDemo, getTraceDemoWeights } = await import(`data:text/javascript;base64,${Buffer.from(demoCompiled).toString('base64')}`);
+assert.match(traceWith(health, index.c2), /data-point-id="c2"[^>]*aria-pressed="true"/);
+assert.match(traceWith(health, index.c2), /data-point-id="c1"[^>]*aria-pressed="false"[^>]*推荐学习/);
+assert.match(traceWith(health, index.a), /data-point-id="c1"[^>]*aria-pressed="true"/);
+assert.match(traceWith({}, null, []), /data-point-id="c1"[^>]*aria-pressed="true"[^>]*推荐学习/); // ties, no mistake evidence needed.
+assert.match(traceWith({ ...health, c3: { status: 'weak', score: 0 } }), /data-point-id="c3"[^>]*aria-pressed="true"[^>]*推荐学习/);
+assert.match(traceWith({ ...health, c1: { status: 'mastered', score: 100 } }, index.c1), /data-point-id="c3"[^>]*aria-pressed="true"[^>]*推荐学习/); // return after learning recomputes path and default.
+assert.match(traceWith({ ...health, c1: { status: 'weak', score: null } }), /data-point-id="c3"[^>]*aria-pressed="true"[^>]*推荐学习/);
+assert(!traceWith(Object.fromEntries(['c1','c2','c3'].map(id=>[id,{status:'weak',score:null}]))).includes('trace-node-recommend'));
 const mathIndex = buildStagePointIndex(JSON.parse(fs.readFileSync(path.join(root, 'data/learning-books/point-trees/math.json'), 'utf8')));
 const demoOrigin = mathIndex['223ga'];
-const demoWeights = traceRecommendationDemo[demoOrigin.id];
 const demoHealth = Object.fromEntries([demoOrigin.id, ...demoOrigin.childIds].map(id => [id, { status: 'weak', score: 40 }]));
 const renderDemo = (overrides = {}) => renderToStaticMarkup(React.createElement(exports.KnowledgeTracePage, {
   origin: demoOrigin, selected: null, index: mathIndex, subject: '数学', context: 'demo',
-  commonTypes: {}, mistakes: [], healthOverrides: demoHealth, demoWeights,
+  commonTypes: {}, mistakes: [], healthOverrides: demoHealth,
   onSelect() {}, onBack() {}, onLearn() {}, onCorrect() {}, ...overrides,
 }));
 const inverseProportionProperties = mathIndex['223g4'];
@@ -179,20 +169,9 @@ assert(!blockedPrevious.includes('已选溯源知识点'));
 assert(blockedPrevious.includes('当前没有可继续溯源的知识点'));
 assert.equal((blockedPrevious.match(/<line /g) ?? []).length, 0);
 const demo = renderDemo();
-assert.match(demo, /data-point-id="223ga3"[^>]*aria-pressed="true"[^>]*推荐学习/);
-assert.match(demo, /class="trace-node-recommend" title="演示权重"/);
-assert.equal((demo.match(/data-point-id="223ga[123]"/g) ?? []).length, 3);
-const realOverDemo = renderDemo({ mistakes: [{
-  ...mistake('real', [mathIndex['223ga1'].name]), knowledgePointId: '223ga1',
-}] });
-assert.match(realOverDemo, /data-point-id="223ga1"[^>]*aria-pressed="true"[^>]*推荐学习/);
-assert(!realOverDemo.includes('演示权重'));
-assert.match(renderDemo({ healthOverrides: { ...demoHealth, '223ga3': { status: 'mastered', score: 100 } } }),
-  /data-point-id="223ga2"[^>]*aria-pressed="true"[^>]*推荐学习/);
-assert(!renderDemo({
-  healthOverrides: { ...demoHealth, '223ga1': { status: 'mastered', score: 100 }, '223ga2': { status: 'mastered', score: 100 } },
-  mistakes: [{ ...mistake('single', [mathIndex['223ga3'].name]), knowledgePointId: '223ga3' }],
-}).includes('trace-node-recommend'));
+assert.match(demo, /data-point-id="223ga1"[^>]*aria-pressed="true"[^>]*推荐学习/);
+assert(!demo.includes('演示权重'));
+assert(!renderDemo({ healthOverrides: { ...demoHealth, '223ga1': { status: 'mastered', score: 100 }, '223ga2': { status: 'mastered', score: 100 } } }).includes('trace-node-recommend'));
 const previousOnly = renderDemo({
   origin: mathIndex['224j6'],
   healthOverrides: { '224j5': { status: 'weak', score: 40 }, '224j4': { status: 'weak', score: 50 } },
@@ -202,15 +181,13 @@ assert(previousOnly.includes('data-point-id="224j5"') && previousOnly.includes('
 assert(!previousOnly.includes('trace-node-recommend'));
 const triangle = Object.values(mathIndex).find(point => point.name === '三角形综合题');
 assert(triangle);
-const triangleWeights = getTraceDemoWeights(mathIndex);
 const triangleMarkup = renderDemo({
   origin: triangle,
-  healthOverrides: Object.fromEntries(triangle.childIds.map(id => [id, {status:'weak',score:40}])),
-  demoWeights: triangleWeights,
+  healthOverrides: Object.fromEntries(triangle.childIds.map((id, i) => [id, {status:'weak',score:50-i}])),
 });
 assert.equal((triangleMarkup.match(/class="trace-node-recommend"/g) ?? []).length, 1);
-const winner = triangle.childIds.reduce((best, id) => triangleWeights[id] > triangleWeights[best] ? id : best);
-assert(triangleMarkup.includes(`data-point-id="${winner}"`));
-assert.equal(triangleWeights[winner],getTraceDemoWeights(mathIndex)[winner]);
+assert.match(triangleMarkup, new RegExp('data-point-id="'+triangle.childIds.at(-1)+'"[^>]*aria-pressed="true"[^>]*推荐学习'));
+const nested = traceWith({ ...health, deepDone: { status: 'weak', score: 5 } });
+assert((nested.match(/class="trace-node-recommend"/g) ?? []).length >= 2);
 postcss.parse(fs.readFileSync(path.join(root, 'components/PersonalizedLearning/knowledgeTracePage.css'), 'utf8'));
-console.log('PASS: branch rendering, total weight recommendation, demo weighting, stable ties, manual selection, corrected evidence and CSS parsing.');
+console.log('PASS: branch rendering, lowest health recommendation, missing scores, nested branches, stable ties, manual selection, corrected evidence and CSS parsing.');

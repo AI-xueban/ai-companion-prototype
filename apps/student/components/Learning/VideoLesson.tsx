@@ -1,8 +1,9 @@
 
 import React, { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { KnowledgeVideoFrame } from './KnowledgeVideoFrame';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ChevronLeft, Play, Pause, ChevronRight, RotateCcw, Volume2, Settings, BookOpen, AlertTriangle, Languages, PenTool, Highlighter, ChevronDown, Check, Mic, MessageCircle, Zap, X, PanelLeft, ListMusic, SkipBack, SkipForward, ClipboardList } from 'lucide-react';
+import { ChevronLeft, Play, Pause, ChevronRight, RotateCcw, Volume2, Settings, BookOpen, AlertTriangle, Languages, PenTool, Highlighter, ChevronDown, Check, Mic, MessageCircle, Zap, X, PanelLeft, ListMusic, SkipBack, SkipForward, ClipboardList, Maximize2, Minimize2 } from 'lucide-react';
 import { Task } from '../../types';
 import { grantVideoReward } from '../../services/rewardService';
 import { RewardGrantResult } from '../../types/reward';
@@ -33,6 +34,9 @@ export interface VideoPlaylistItem {
 }
 
 interface VideoLessonProps {
+  embedded?: boolean;
+  initialFullscreen?: boolean;
+  onTitleChange?: (title: string) => void;
   knowledgePreview?: { title: string; steps: string[]; playlistSteps?: string[][] };
   onWatched?: () => void;
   onPractice?: () => void;
@@ -163,7 +167,16 @@ const LESSON_DB: Record<string, LessonData> = {
   }
 };
 
-export const VideoLesson: React.FC<VideoLessonProps> = ({ onComplete, onExit, task, onRewardGranted, knowledgePreview, onWatched, onPractice }) => {
+export const VideoLesson: React.FC<VideoLessonProps> = ({ embedded: embeddedMode, initialFullscreen = false, onTitleChange, onComplete, onExit: exitVideo, task, onRewardGranted, knowledgePreview, onWatched, onPractice }) => {
+  const [fullscreen, setFullscreen] = useState(initialFullscreen);
+  const embedded = Boolean(embeddedMode && !fullscreen);
+  const onExit = () => { if (fullscreen) setFullscreen(false); else exitVideo(); };
+  useEffect(() => {
+    if (!fullscreen) return;
+    const escape = (event: KeyboardEvent) => { if (event.key === 'Escape') setFullscreen(false); };
+    window.addEventListener('keydown', escape);
+    return () => window.removeEventListener('keydown', escape);
+  }, [fullscreen]);
   // 1. Identify Subject & Load Data
   const subjectStr = task?.subject || '数学';
   // Fallback map for loose matching
@@ -192,6 +205,7 @@ export const VideoLesson: React.FC<VideoLessonProps> = ({ onComplete, onExit, ta
     : isKgMicroLessonTask(task) && task?.title
       ? task.title
       : data.title;
+  useEffect(() => { if (displayTitle) onTitleChange?.(displayTitle); }, [displayTitle, onTitleChange]);
   const syncKpoints = activeSyncLesson
     ? activeSyncLesson.kpoint_list.map((k) => k.title)
     : task?.syncLesson?.kpointTitles ?? [];
@@ -500,7 +514,9 @@ export const VideoLesson: React.FC<VideoLessonProps> = ({ onComplete, onExit, ta
                setIsPlaying(false);
                return playbackDuration;
            }
-           return prev + (0.5 * playbackSpeed);
+           const next = Math.min(playbackDuration, prev + 0.5 * playbackSpeed);
+           if (next >= playbackDuration) setIsPlaying(false);
+           return next;
         });
         setEffectiveWatchedSec((prev) => Math.min(playbackDuration, prev + 0.5 * playbackSpeed));
       }, 500);
@@ -513,8 +529,8 @@ export const VideoLesson: React.FC<VideoLessonProps> = ({ onComplete, onExit, ta
     if (!sectionPlaylist?.items.length || playbackDuration <= 0) return;
     if (currentTime < playbackDuration) return;
     setIsPlaying(false);
-    setShowEndPrompt(true);
-  }, [currentTime, playbackDuration, sectionPlaylist?.items.length, playbackError]);
+    setShowEndPrompt(!embedded);
+  }, [currentTime, playbackDuration, sectionPlaylist?.items.length, playbackError, embedded]);
 
   const watchProgressRef = useRef({ currentTime, effectiveWatchedSec, playbackDuration });
   watchProgressRef.current = { currentTime, effectiveWatchedSec, playbackDuration };
@@ -985,17 +1001,17 @@ export const VideoLesson: React.FC<VideoLessonProps> = ({ onComplete, onExit, ta
   };
 
 
-  return (
-    <div className="w-full h-full flex flex-col lg:flex-row bg-black relative z-40">
+  const playerView = (
+    <div className={`w-full h-full flex flex-col lg:flex-row bg-black relative z-40 ${embedded ? 'bkl-shared-video-player' : ''}`}>
         
         {/* === SECTION 1: VIDEO PLAYER === */}
         <div className={`w-full bg-black relative shrink-0 z-20 group flex flex-col justify-center transition-all ${
-          sidePanelOpen ? 'lg:flex-[2] lg:h-full aspect-video lg:aspect-auto' : 'flex-1 h-full aspect-auto'
+          !embedded && sidePanelOpen ? 'lg:flex-[2] lg:h-full aspect-video lg:aspect-auto' : 'flex-1 h-full aspect-auto'
         }`}>
              {/* Main Visual Content */}
              {renderPlayerVisual()}
 
-             <button
+             {!embedded && <button
                type="button"
                aria-label="返回"
                onClick={() => {
@@ -1017,7 +1033,7 @@ export const VideoLesson: React.FC<VideoLessonProps> = ({ onComplete, onExit, ta
                className="absolute left-4 top-4 z-40 flex h-10 w-10 items-center justify-center rounded-full bg-white/95 text-slate-700 shadow-[0_6px_16px_rgba(15,23,42,0.16)] transition hover:bg-white hover:text-slate-900"
              >
                <ChevronLeft size={22} />
-             </button>
+             </button>}
 
              <AnimatePresence>
                {playbackError ? (
@@ -1128,7 +1144,7 @@ export const VideoLesson: React.FC<VideoLessonProps> = ({ onComplete, onExit, ta
                  </div>
              </div>
 
-             {!sidePanelOpen && isScopeSyncLesson ? (
+             {!embedded && !sidePanelOpen && isScopeSyncLesson ? (
                <button
                  type="button"
                  onClick={() => setPlaylistOpen(true)}
@@ -1142,7 +1158,7 @@ export const VideoLesson: React.FC<VideoLessonProps> = ({ onComplete, onExit, ta
                    </span>
                  ) : null}
                </button>
-             ) : !sidePanelOpen ? (
+             ) : !embedded && !sidePanelOpen ? (
                <button
                  type="button"
                  onClick={() => setSidePanelOpen(true)}
@@ -1250,7 +1266,7 @@ export const VideoLesson: React.FC<VideoLessonProps> = ({ onComplete, onExit, ta
                          ) : null}
                          <button
                            type="button"
-                           onClick={() => setIsPlaying(!isPlaying)}
+                           onClick={() => currentTime >= playbackDuration ? handleReplayCurrent() : setIsPlaying(!isPlaying)}
                            className="hover:text-white/80 transition-colors"
                            aria-label={isPlaying ? '暂停' : '播放'}
                          >
@@ -1293,6 +1309,7 @@ export const VideoLesson: React.FC<VideoLessonProps> = ({ onComplete, onExit, ta
                          >
                              {playbackSpeed}x
                          </button>
+                         {embeddedMode && <button type="button" aria-label={fullscreen ? '退出全屏观看' : '全屏观看'} title={fullscreen ? '退出全屏观看' : '全屏观看'} onClick={() => setFullscreen(value => !value)} className="p-1 text-white hover:bg-white/15 rounded">{fullscreen ? <Minimize2 size={20} /> : <Maximize2 size={20} />}</button>}
                      </div>
                  </div>
                  </div>
@@ -1301,7 +1318,7 @@ export const VideoLesson: React.FC<VideoLessonProps> = ({ onComplete, onExit, ta
 
         {/* === SECTION 2: SMART CONTENT PANEL === */}
         <AnimatePresence initial={false}>
-          {sidePanelOpen ? (
+          {!embedded && sidePanelOpen ? (
         <motion.div
           key="side-panel"
           initial={{ opacity: 0, x: 24 }}
@@ -1387,4 +1404,5 @@ export const VideoLesson: React.FC<VideoLessonProps> = ({ onComplete, onExit, ta
         </AnimatePresence>
     </div>
   );
+  return fullscreen ? createPortal(<div className="fixed inset-0 z-[10000] bg-black" role="dialog" aria-label="全屏视频观看">{playerView}</div>, document.body) : playerView;
 };
