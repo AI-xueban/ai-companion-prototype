@@ -1,7 +1,7 @@
-import React, { useId } from 'react';
-import { Video, PlayCircle, NotebookPen, ChevronRight, Target, Layers, Rocket } from 'lucide-react';
+import React, { useId, useState, useRef, useEffect } from 'react';
+import { Video, PlayCircle, NotebookPen, ChevronRight, Target, Layers, Rocket, ListVideo, ChevronDown, Maximize } from 'lucide-react';
 import type { KnowledgeVideo } from '../../data/bookKnowledgeResources';
-import { getKnowledgeVideoEntry } from './knowledgeVideoProgress';
+import { getKnowledgeVideoEntry, getKnowledgeVideoWatch } from './knowledgeVideoProgress';
 import knowledgeVideoCover from '../../assets/knowledge-video-point-line-plane-solid-demo.jpg';
 import { getRecommendedStagePractice, readBookPointProgress } from '../../services/bookKnowledgeProgress';
 
@@ -14,15 +14,32 @@ const options = [
 export type TextTrainingDifficulty = typeof options[number]['name'];
 export const pointTrainingLabels: Record<TextTrainingDifficulty, string> = { 基础: '专项攻克', 进阶: '巩固强化', 拓展: '挑战高阶' };
 
-export function ChapterTrainingPanel({ context, chapterId, knowledgeTitle, videos, onVideo, onTraining }: { context: string; chapterId: string; knowledgeTitle: string; subject: string; videos: KnowledgeVideo[]; onVideo: () => void; onTraining: (difficulty: TextTrainingDifficulty) => void }) {
+export function ChapterTrainingPanel({ context, chapterId, knowledgeTitle, videos, onVideo, onTraining, player, playingTitle }: { context: string; chapterId: string; knowledgeTitle: string; subject: string; videos: KnowledgeVideo[]; player?: React.ReactNode; playingTitle?: string; onVideo: (video?: KnowledgeVideo, fullscreen?: boolean) => void; onTraining: (difficulty: TextTrainingDifficulty) => void }) {
   const coverId = useId();
   const recommendedDifficulty = getRecommendedStagePractice(readBookPointProgress(context, chapterId));
-  const { videos: uniqueVideos, video, watch, hasHistory, watchedCount } = getKnowledgeVideoEntry(context, chapterId, videos);
-  const videoAction = hasHistory ? '继续学习' : '开始学习';
-  return <div className="bkl-text-modules bkl-learning-modules">
-    <section className="bkl-text-video-module" aria-label="知识精讲">
-      <div className="bkl-video-module-heading"><h2><Video size={19} />知识精讲</h2><span className="bkl-video-study-count" aria-live="polite">已学习 <strong>{watchedCount}/{uniqueVideos.length}</strong></span></div>
-      <button type="button" disabled={!uniqueVideos.length} className="bkl-video-entry" aria-label={`${videoAction}当前知识精讲，直接播放，已学习${watchedCount}/${uniqueVideos.length}`} onClick={onVideo}>
+  const { videos: uniqueVideos, video, watch, hasHistory } = getKnowledgeVideoEntry(context, chapterId, videos);
+  const [playlistOpen, setPlaylistOpen] = useState(false);
+  const playlistAnchor = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!playlistOpen) return;
+    const dismiss = (event: PointerEvent) => {
+      if (!playlistAnchor.current?.contains(event.target as Node)) setPlaylistOpen(false);
+    };
+    const escape = (event: KeyboardEvent) => { if (event.key === 'Escape') setPlaylistOpen(false); };
+    document.addEventListener('pointerdown', dismiss);
+    document.addEventListener('keydown', escape);
+    return () => { document.removeEventListener('pointerdown', dismiss); document.removeEventListener('keydown', escape); };
+  }, [playlistOpen]);
+  return <div className={`bkl-text-modules bkl-learning-modules${uniqueVideos.length ? '' : ' bkl-practice-only'}`}>
+    {uniqueVideos.length > 0 && <section className="bkl-text-video-module" aria-label="知识精讲">
+      <div className="bkl-video-module-heading" ref={playlistAnchor}><h2><Video size={19} />{playingTitle ?? video?.title ?? knowledgeTitle}</h2>{uniqueVideos.length > 0 && <button type="button" className="bkl-video-study-count bkl-playlist-button" aria-expanded={playlistOpen} onClick={() => setPlaylistOpen(!playlistOpen)}><ListVideo size={16} aria-hidden="true" />播放列表<ChevronDown size={14} aria-hidden="true" /></button>}<div className="bkl-video-list-dropdown" role="region" aria-label="视频列表" hidden={!playlistOpen}>
+          <div className="bkl-video-list-items">{uniqueVideos.map((item, index) => {
+            const watch = getKnowledgeVideoWatch(context, chapterId, item, index);
+            const status = watch.status === '已学完' ? '已学完' : watch.ratio > 0 ? '学习中' : '未学习';
+            return <button type="button" key={item.id} className="bkl-video-list-item" onClick={() => { setPlaylistOpen(false); onVideo(item); }}><span>{item.title}</span><small className={status === '已学完' ? 'is-done' : status === '未学习' ? '' : 'is-learning'}>{status}</small></button>;
+          })}</div>
+      </div></div>
+      <div className="bkl-video-window">{player ?? <><button type="button" disabled={!uniqueVideos.length} className="bkl-video-entry" aria-label={`播放${video?.title ?? knowledgeTitle}`} onClick={() => onVideo()}>
         <span className="bkl-video-first-frame">
           {video && <svg className="bkl-video-demo-cover" viewBox="0 33 1800 1013" preserveAspectRatio="xMidYMid slice" role="img" aria-label={`${knowledgeTitle}视频演示封面`}>
             <defs>
@@ -37,12 +54,9 @@ export function ChapterTrainingPanel({ context, chapterId, knowledgeTitle, video
           </svg>}
           {hasHistory && <span className="bkl-video-resume-progress"><span role="progressbar" aria-label="视频观看进度" aria-valuemin={0} aria-valuemax={100} aria-valuenow={watch.ratio}><i style={{ width: `${watch.ratio}%` }} /></span><small>{watch.status === '已学完' ? '已看完' : `已观看 ${watch.ratio}%`}</small></span>}
         </span>
-        <span className="bkl-video-entry-footer">
-          <span className="bkl-video-current-title"><PlayCircle size={22} aria-hidden="true" /><strong>{video?.title ?? '暂无视频'}</strong></span>
-          <span className="bkl-video-entry-caption"><span>{uniqueVideos.length ? videoAction : '暂无视频'}</span><ChevronRight size={18} /></span>
-        </span>
-      </button>
-    </section>
+        <span className="bkl-inline-play"><PlayCircle size={54} aria-hidden="true" /></span>
+      </button><button type="button" className="bkl-cover-fullscreen" aria-label="全屏观看" title="全屏观看" onClick={() => onVideo(video, true)}><Maximize size={20} aria-hidden="true" /></button></>}</div>
+    </section>}
     <section className="bkl-chapter-training" aria-label="阶段练习"><h2><NotebookPen size={19} />阶段练习</h2>
       <div className="bkl-practice-options">{options.map((option, index) => {
         const Icon = option.icon;
@@ -51,7 +65,7 @@ export function ChapterTrainingPanel({ context, chapterId, knowledgeTitle, video
           {recommended && <span className="bkl-practice-recommend">推荐学习</span>}
           <span className="bkl-practice-icon" aria-hidden="true"><Icon size={27} /></span>
           <span className="bkl-practice-copy"><strong>{option.label}</strong><small>{option.caption}</small></span>
-          <ChevronRight size={18} aria-hidden="true" />
+          {uniqueVideos.length > 0 && <ChevronRight size={18} aria-hidden="true" />}
         </button>;
       })}</div>
     </section>

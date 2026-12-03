@@ -330,8 +330,8 @@
 .bkl-learning-heading h1{margin:0;color:#34364f;font-size:17px;font-weight:700;line-height:1.35}
 .bkl-learning-heading>span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#8b839d;font-size:11px;line-height:1.4}
 .bkl-learning-heading>span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#92889f;font-size:11px;line-height:1.4}
-.bkl-point-learning-body{position:relative;flex:1;min-height:0;padding:18px 22px;container-name:text-learning;container-type:size;box-sizing:border-box}
-.bkl-point-learning-body>.bkl-text-modules{height:100%;min-height:0;padding-top:0}
+.bkl-point-learning-body{position:relative;display:flex;flex-direction:column;flex:1;min-height:0;padding:22px;container-name:text-learning;container-type:size;box-sizing:border-box}
+.bkl-point-learning-body>.bkl-text-modules{flex:1;height:auto;min-height:0;padding-top:0}
 .bkl-point-learning-page .bkl-chapter-training,.bkl-point-learning-page .bkl-text-video-module{min-height:0}
 .bkl-text-modules.bkl-learning-modules{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
 .bkl-learning-modules>.bkl-text-video-module{grid-column:1;grid-row:1}
@@ -394,4 +394,108 @@
  .bkl-graph-workspace .bkl-mastery .bkl-ring{width:64px;height:64px;padding:5px}
  .bkl-graph-workspace .bkl-mastery .bkl-ring strong{font-size:23px}
  .bkl-graph-workspace .bkl-mastery .bkl-detail-actions button{min-height:28px;padding:5px 8px;font-size:11px}
+}
+
+/* Knowledge video remains in its learning card. */
+.bkl-inline-player{position:relative;display:flex;flex-direction:column;gap:12px;flex:1;min-height:0;width:100%}
+.bkl-video-module-heading h2{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bkl-video-module-heading button{border:0;cursor:pointer;flex-shrink:0}
+.bkl-inline-visual{position:relative;flex:1;min-height:100px;overflow:hidden;border-radius:14px;background:#171c30}
+.bkl-inline-play{position:absolute;inset:0;display:grid;place-items:center;color:white;filter:drop-shadow(0 2px 8px #0009)}
+.bkl-inline-controls{display:flex;align-items:center;gap:8px;font-size:11px;color:#51318c}
+.bkl-inline-controls input{min-width:0;flex:1;accent-color:#8b5cf6}
+.bkl-inline-controls button{border:0;border-radius:8px;padding:6px 10px;background:#f0ebfa;cursor:pointer}
+.bkl-inline-playlist{position:absolute;right:12px;top:48px;z-index:30;width:min(280px,90%);max-height:70%;overflow:auto;padding:8px;background:white;border:1px solid #e6dcfa;border-radius:12px;box-shadow:0 8px 30px #30205026}
+.bkl-text-video-module{position:relative}
+.bkl-inline-playlist button{display:block;width:100%;padding:9px;text-align:left;border:0;border-radius:8px;background:white;color:#51318c;cursor:pointer}
+.bkl-inline-playlist button:hover,.bkl-inline-playlist button[aria-current=true]{background:#f0ebfa}
+
+/* The player occupies exactly the cover slot; surrounding card content stays mounted. */
+.bkl-video-window{position:relative;display:flex;flex:1;min-height:0;overflow:hidden;border-radius:14px;background:#171c30}
+.bkl-video-window>.bkl-video-entry{padding:0;gap:0;border-radius:0}
+.bkl-video-window>.bkl-inline-player{height:100%;gap:0}
+.bkl-video-window .bkl-inline-visual{min-height:0;border-radius:0}
+.bkl-video-window .bkl-inline-controls{position:absolute;bottom:0;left:0;right:0;z-index:5;padding:8px;background:#171c30d9;color:#fff}
+.bkl-video-window .bkl-inline-controls button{background:#ffffff26;color:#fff}
+
+.bkl-shared-video-player{overflow:hidden;border-radius:14px;min-height:0}
+.bkl-shared-video-player>.group{min-height:0}
+.bkl-shared-video-player .group>div.pointer-events-none{display:none}
+
+.bkl-video-module-heading .bkl-playlist-button{display:inline-flex;align-items:center;gap:6px;padding:9px 13px;border:1px solid #d8c7f8;border-radius:12px;background:#faf8ff;color:#7950cf;font-size:12px;font-weight:650;box-shadow:0 2px 5px #6d28d908;cursor:pointer}
+.bkl-video-module-heading .bkl-playlist-button:hover{background:#f3edff;border-color:#b99be8}
+.bkl-playlist-button:focus-visible{outline:2px solid #8b5cf6;outline-offset:3px}
+.bkl-video-module-heading .bkl-playlist-button[aria-expanded=true]{background:#f0e9fc;border-color:#b99be8}
+
+/* Expand from the playlist trigger without moving the video window. */
+.bkl-video-module-heading{position:relative;z-index:100}
+.bkl-video-list-dropdown{position:absolute;top:calc(100% + 8px);right:0;z-index:100;width:min(300px,100%);max-height:min(350px,50vh);overflow:auto;border:1px solid #dfd3f7;border-radius:12px;background:white;color:#39314c;box-shadow:0 10px 28px #21103f30}
+.bkl-video-list-dropdown[hidden]{display:none}
+.bkl-video-list-items{overflow:auto;padding:6px 12px 12px}
+.bkl-video-list-item{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;padding:14px 8px;border:0;border-bottom:1px solid #f0ebf8;background:white;color:#39314c;text-align:left;cursor:pointer}
+.bkl-video-list-item:hover,.bkl-video-list-item:focus-visible{background:#f3edff;border-radius:8px}
+.bkl-video-list-item>span{font-size:14px;font-weight:600;overflow-wrap:anywhere}
+.bkl-video-list-item>small{flex-shrink:0;font-size:12px;color:#9ca3af}
+.bkl-video-list-item>small.is-done{color:#0d9488}.bkl-video-list-item>small.is-learning{color:#7c3aed}
+
+/* Mastered state: white card with a compact completion badge. */
+.bkl-graph-workspace>.bkl-sidebar>.bkl-mastery.bkl-all-mastered{align-items:center;justify-content:center;gap:10px;padding:20px 14px;background:#fff;border:1px solid #e8e2f5;border-radius:20px;box-shadow:0 5px 18px #7060a80a}
+.bkl-mastered-badge{position:relative;width:70px;height:58px;display:grid;place-items:center;margin-bottom:2px;flex-shrink:0}
+.bkl-mastered-badge>span{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:#d8f7ee;color:#159b85}
+.bkl-mastered-badge .bkl-mastered-spark{position:absolute;top:0;right:0;color:#50bda8}
+.bkl-graph-workspace .bkl-all-mastered h3{margin:0;color:#302c44;font-size:17px;font-weight:800;line-height:1.5}
+.bkl-graph-workspace .bkl-all-mastered p{margin:0;color:#9692a7;font-size:12px;line-height:1.6}
+.bkl-graph-workspace .bkl-all-mastered .bkl-detail-actions{align-self:stretch;margin:10px 0 0}
+.bkl-graph-workspace .bkl-all-mastered .bkl-detail-actions .bkl-selected-learn{min-height:36px;border-radius:12px;gap:7px}
+@container point-detail (max-height:260px){.bkl-graph-workspace>.bkl-sidebar>.bkl-mastery.bkl-all-mastered{padding:14px 12px;gap:7px}.bkl-mastered-badge{height:44px}.bkl-mastered-badge>span{width:40px;height:40px}.bkl-graph-workspace .bkl-all-mastered .bkl-detail-actions{margin-top:5px}}
+.bkl-graph-workspace>.bkl-sidebar>.bkl-all-mastered .bkl-detail-actions .bkl-selected-learn{display:grid;grid-template-columns:18px minmax(0,1fr) 18px;align-items:center;justify-content:normal;background:#faf7ff;border:1px solid #d8c7f8;color:#8662ba;box-shadow:none;font-weight:600}
+.bkl-graph-workspace>.bkl-sidebar>.bkl-all-mastered .bkl-detail-actions .bkl-selected-learn:hover{background:#f2ebff;border-color:#b99be8}
+
+.bkl-graph-workspace .bkl-all-mastered .bkl-selected-learn>span{text-align:center}
+
+.bkl-graph-workspace>.bkl-section-toolbar>.bkl-chapter-selector{max-width:100%}
+
+/* Empty chapter follows the sync-learning empty-state visual language. */
+.bkl-knowledge-empty{gap:0}
+.bkl-knowledge-empty-art{position:relative;display:grid;place-items:center;width:80px;height:80px;margin-bottom:18px;border-radius:24px;background:#eef0ff;flex-shrink:0}
+.bkl-knowledge-empty-art:before{content:'';position:absolute;inset:6px;border:1px dashed #c7d2fe;border-radius:19px}
+.bkl-knowledge-empty-art svg{position:relative}
+.bkl-graph-workspace .bkl-knowledge-empty h3{margin:0;color:#69768e;font-size:16px;font-weight:600;line-height:1.6}
+.bkl-graph-workspace .bkl-knowledge-empty p{margin:7px 0 0;color:#9ba6bb;font-size:12px;line-height:1.6}
+.bkl-graph-workspace>.bkl-sidebar>.bkl-empty-detail{align-items:center;justify-content:center;gap:16px;background:#fff;border:1px solid #e8e2f5;border-radius:20px;box-shadow:0 5px 18px #7060a806}
+.bkl-empty-detail-art{display:grid;place-items:center;flex-shrink:0;width:60px;height:60px;border-radius:17px;background:#f2efff;color:#b0a2d8}
+.bkl-graph-workspace .bkl-empty-detail p{margin:0;color:#a09aaf;font-size:12px;font-weight:400;line-height:1.6}
+.bkl-graph-workspace>.bkl-sidebar>.bkl-mastery.bkl-empty-detail{flex:1 1 0;height:100%}
+
+
+/* Missing video: dedicate the learning page to three parallel practice stages. */
+.bkl-text-modules.bkl-learning-modules.bkl-practice-only{grid-template-columns:minmax(0,1fr)}
+.bkl-practice-only>.bkl-chapter-training{grid-column:1;grid-row:1;padding:20px;gap:24px}
+.bkl-practice-only .bkl-practice-options{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:minmax(0,1fr);gap:18px}
+.bkl-practice-only .bkl-practice-option{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:22px;padding:24px 16px;text-align:center}
+.bkl-practice-only .bkl-practice-icon{width:64px;height:64px;border-radius:18px}
+.bkl-practice-only .bkl-practice-icon>svg{width:32px;height:32px}
+.bkl-practice-only .bkl-practice-copy{flex:0;gap:10px}
+.bkl-practice-only .bkl-practice-copy strong{font-size:20px}
+.bkl-practice-only .bkl-practice-copy small{font-size:12px;line-height:1.6}
+@media(max-height:580px){.bkl-practice-only>.bkl-chapter-training{padding:14px;gap:16px}.bkl-practice-only .bkl-practice-option{gap:14px;padding:18px 12px}.bkl-practice-only .bkl-practice-icon{width:50px;height:50px}}
+
+/* Video-card design; practice cards keep their established styling. */
+.bkl-point-learning-page .bkl-text-video-module{padding:18px;gap:18px;border-color:#ece6fa;border-radius:24px;background:#fff;box-shadow:0 7px 22px #71609e0b}
+.bkl-point-learning-page .bkl-video-module-heading h2{gap:8px;color:#3e3852;font-size:17px;font-weight:750}
+.bkl-point-learning-page .bkl-video-module-heading h2>svg{width:22px;height:22px;color:#936bd7}
+.bkl-point-learning-page .bkl-video-window{border-radius:18px;flex:1;min-height:0;width:100%}
+.bkl-point-learning-page .bkl-text-video-module{align-self:stretch}
+.bkl-point-learning-page .bkl-video-first-frame{border-radius:0;background:#f5f3ff}
+.bkl-point-learning-page .bkl-inline-play>svg{width:72px;height:72px}
+.bkl-cover-fullscreen{position:absolute;right:10px;bottom:10px;z-index:3;display:grid;place-items:center;width:34px;height:34px;padding:0;border:1px solid #ffffff35;border-radius:9px;background:#342b1c80;color:#fff;box-shadow:0 2px 9px #0002;backdrop-filter:blur(6px);cursor:pointer}
+.bkl-cover-fullscreen:hover{background:#342b1cb3}
+.bkl-cover-fullscreen:focus-visible{outline:2px solid #fff;outline-offset:-4px}
+.bkl-video-window:has(.bkl-cover-fullscreen) .bkl-video-resume-progress>small{left:12px;right:auto}
+@container text-learning (max-width:780px){
+ .bkl-point-learning-page .bkl-text-video-module{padding:14px;gap:16px;border-radius:20px}
+ .bkl-point-learning-page .bkl-video-module-heading h2{font-size:15px}
+}
+@container text-learning (max-height:350px){
+ .bkl-point-learning-page .bkl-text-video-module{padding:12px;gap:12px;border-radius:18px}
 }

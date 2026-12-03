@@ -1,3 +1,4 @@
+import { isKnowledgeExceptionDemo } from '../../data/knowledgeExceptionDemo';
 import React, { useRef, useState } from 'react';
 import { BookOpen, ChevronDown, ChevronRight, X } from 'lucide-react';
 import type { Catalog } from './bookLearningGraph';
@@ -21,7 +22,7 @@ export function BookChapterPicker({ chapters, selectedId, onSelect, onClearChapt
       <span title={selectedSection?.name}>
         <strong>{selectedSection?.name ?? '选择章节'}</strong>
       </span>
-      <span className="bkl-selector-hint">切换</span><ChevronDown size={15} aria-hidden="true" />
+      <ChevronDown size={15} aria-hidden="true" />
     </button>
     <dialog ref={dialog} className="bkl-chapter-dialog" aria-labelledby="bkl-chapter-picker-title" onClick={event => {
       if (event.target !== event.currentTarget) return;
@@ -34,7 +35,7 @@ export function BookChapterPicker({ chapters, selectedId, onSelect, onClearChapt
         <section aria-label="课节列表">
           <div className="bkl-chapter-section-heading">
             <h3>{chapter?.name}</h3>
-            {chapter && (onSimulateChapter || onClearChapter) && <div className="bkl-chapter-actions">
+            {chapter && !isKnowledgeExceptionDemo(chapter.id) && (onSimulateChapter || onClearChapter) && <div className="bkl-chapter-actions">
               {onSimulateChapter && <button type="button" className="bkl-simulate-chapter" onClick={() => { onSimulateChapter(chapter); dialog.current?.close(); }}>
                 模拟学情（演示用）
               </button>}
