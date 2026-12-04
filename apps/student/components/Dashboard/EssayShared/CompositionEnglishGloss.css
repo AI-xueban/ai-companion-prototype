@@ -6,3 +6,5 @@
 .composition-host .cmp-v-suggestion-list .cmp-candidates>.cmp-english-gloss{display:inline-flex;padding:6px 8px}
 .composition-host .cmp-word-suggestion>b>.cmp-english-gloss{display:flex}
 .composition-host .cmp-markdown .cmp-english-gloss{margin:0 2px;vertical-align:middle}
+.composition-host .cmp-markdown .cmp-english-gloss{font:inherit;color:inherit}
+.composition-host .cmp-english-gloss>[lang="en"]{font:inherit;color:inherit}
