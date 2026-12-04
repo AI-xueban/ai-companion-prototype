@@ -113,8 +113,8 @@ export const DemoControls: React.FC<DemoControlsProps> = ({
 
                         <fieldset className="space-y-2 border-t border-white/10 pt-3 text-xs text-white">
                           <legend className="text-gray-300">作文边界验收</legend>
-                          <label className="block">语种<select aria-label="作文验收语种" className="mt-1 w-full rounded-lg bg-gray-800 p-2" value={essayLanguage} onChange={event=>setEssayLanguage(event.target.value as 'chinese'|'english')}><option value="chinese">中文</option><option value="english">英文</option></select></label>
-                          <label className="block">场景<select aria-label="作文验收场景" className="mt-1 w-full rounded-lg bg-gray-800 p-2" value={essayScenario} onChange={event=>setEssayScenario(event.target.value as CompositionDemoScenario)}>{compositionDemoScenarios.map(item=><option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
+                          <label className="block">语种<select aria-label="作文验收语种" className="mt-1 w-full rounded-lg bg-gray-800 p-2" value={essayLanguage} onChange={event=>{setEssayLanguage(event.target.value as 'chinese'|'english');if(event.target.value==='chinese'&&essayScenario==='feedback')setEssayScenario('photos');}}><option value="chinese">中文</option><option value="english">英文</option></select></label>
+                          <label className="block">场景<select aria-label="作文验收场景" className="mt-1 w-full rounded-lg bg-gray-800 p-2" value={essayScenario} onChange={event=>{setEssayScenario(event.target.value as CompositionDemoScenario);if(event.target.value==='feedback')setEssayLanguage('english');}}>{compositionDemoScenarios.map(item=><option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
                           <button type="button" className="w-full rounded-lg bg-brand py-3 text-white" onClick={()=>{onOpenComposition?.(essayLanguage,essayScenario);setIsOpen(false);}}>进入作文验收场景</button>
                         </fieldset>
                         <div className="p-1 bg-white/10 rounded-xl grid grid-cols-3 gap-1">
