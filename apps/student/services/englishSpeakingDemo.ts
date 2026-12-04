@@ -19,10 +19,10 @@ export const demoWait = (ms = 700) => new Promise<void>(resolve => window.setTim
 // Progress is a local demonstration, not an interpretation of vendor report stars.
 export function getDemoSceneTasks(title: string, turns: number) {
   return [
-    { id: 'main', title: `聊聊${title}`, main: true, completed: turns >= 8 },
+    { id: 'main', title: `聊聊${title}`, main: true, completed: turns >= 1 },
     { id: 'answer', title: `回答${title.replace(/^我的/, '')}相关问题`, main: false, completed: turns >= 1 },
-    { id: 'experience', title: '分享自己的经历', main: false, completed: turns >= 3 },
-    { id: 'reason', title: '为回答补充一个理由', main: false, completed: turns >= 5 },
+    { id: 'experience', title: '分享自己的经历', main: false, completed: turns >= 4 },
+    { id: 'reason', title: '为回答补充一个理由', main: false, completed: turns >= 8 },
   ];
 }
 export function speakingSceneSnapshot(topic: number, scene: number) {
@@ -59,7 +59,7 @@ export function createDemoReport(session: Session): SpeakingReport {
       grammarScore: mean(history.flatMap(item => item.suggest.grammar ? [Number(item.suggest.grammar.score)] : [])) || '0',
       voiceScore: mean(history.flatMap(item => item.suggest.voice ? [Number(item.suggest.voice.overall)] : [])),
       wordNum: String(session.turns.reduce((sum, turn) => sum + turn.answer.trim().split(/\s+/).length, 0)),
-      star: String(session.turns.length >= 8 ? 3 : session.turns.length >= 4 ? 2 : 1),
+      star: String(session.turns.length >= 8 ? 3 : session.turns.length >= 4 ? 2 : session.turns.length ? 1 : 0),
     },
   };
 }

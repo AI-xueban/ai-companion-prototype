@@ -1008,3 +1008,46 @@
 .es-conversation .es-user-expression-tools .es-audio-button { width:26px; min-width:26px; min-height:26px; height:26px; }
 .es-user-expression-tools .es-audio-glyph { transform:scale(.8); }
 .es-audio-button:disabled { opacity:.35; cursor:not-allowed; }
+/* Study report: compact overview, then tasks and review in one scrolling document. */
+.es-new-report { padding:14px 4% 20px; }
+.es-report-study .es-report-scene-summary { gap:4px; padding:0 8px 10px; }
+.es-report-scene-identity { display:flex; align-items:center; justify-content:center; gap:10px; max-width:100%; }
+.es-report-study .es-report-scene-emoji { width:38px; height:38px; font-size:25px; background:#fffb; box-shadow:0 2px 8px #aa85d10b; }
+.es-report-study .es-report-scene-summary h1 { font-size:19px; line-height:1.4; }
+.es-report-study .es-report-scene-stars { gap:7px; }
+.es-report-study .es-report-scene-stars svg { width:22px; height:22px; }
+.es-report-study .es-report-scene-summary > p { font-size:12px; line-height:1.5; color:#9475b4; }
+.es-report-study .es-report-score-row { gap:12px; margin-bottom:12px; }
+.es-report-study .es-report-score-tile { gap:4px; min-height:66px; padding:8px; border-color:#e1d3f4; background:#ffffffb8; border-radius:18px; box-shadow:0 2px 7px #8763b608; }
+.es-report-study .es-report-score-tile strong { font-size:28px; line-height:1.15; }
+.es-report-study .es-report-score-tile > span { display:flex; align-items:center; justify-content:center; gap:6px; font-size:12px; color:#8f74a8; }
+.es-report-study .es-report-score-tile > span svg { color:#b395e4; padding:3px; box-sizing:content-box; border-radius:6px; background:#f0e8fb; }
+.es-report-study .es-report-score-tile.voice > span svg { color:#69b8aa; background:#e9f6f1; }
+.es-report-study .es-report-score-tile.words > span svg { color:#de9e9b; background:#fceeed; }
+.es-report-tasks { margin-bottom:18px; }
+.es-report-tasks > h2 { display:flex; align-items:center; gap:8px; font-size:18px; line-height:1.4; font-weight:700; color:#302641; margin:0 0 9px; }
+.es-report-task-art { display:grid; place-items:center; width:32px; height:32px; border-radius:10px; background:linear-gradient(145deg,#f1e7ff,#e5f0fc); color:#9974cd; transform:rotate(-5deg); }
+.es-report-tasks-card { padding:12px 16px; border:1px solid #dfd0f4; border-radius:20px; background:#ffffffb8; }
+.es-report-tasks-card h3 { margin:0 0 5px; color:#9a7cb8; font-size:12px; font-weight:600; line-height:1.5; }
+.es-report-main-task, .es-report-sub-tasks { display:grid; grid-template-columns:42px minmax(0,1fr); gap:4px; }
+.es-report-tasks-card ul { display:flex; flex-direction:column; gap:4px; list-style:none; margin:0; padding:0; }
+.es-report-tasks-card li { display:flex; align-items:flex-start; gap:8px; font-size:13px; line-height:1.5; color:#574963; overflow-wrap:anywhere; }
+.es-report-main-task li { font-weight:600; }
+.es-report-sub-tasks { margin-top:8px; }
+.es-report-task-check { display:grid; place-items:center; width:17px; height:17px; margin-top:2px; flex:none; border:1px solid #d5c9df; border-radius:50%; background:#fff9; }
+.is-completed > .es-report-task-check { background:#7dcdb0; border-color:#7dcdb0; color:#fff; }
+.es-report-study .es-review-heading { margin-bottom:10px; }
+.es-report-study .es-review-heading h2 { font-size:19px; }
+.es-report-study .es-review-item { padding:16px; border-radius:20px; }
+.es-report-study .es-review-number { font-size:14px; height:25px; min-width:32px; border-radius:10px; }
+.es-report-study .es-review-main > small { margin:-24px 0 13px 45px; font-size:12px; line-height:22px; }
+.es-report-study .es-review-main > .es-spoken-line { margin:8px 0 14px 2px; }
+.es-report-study .es-review-main > .es-spoken-line > strong { font-size:16px; font-weight:500; }
+.es-report-study .es-evaluation-details { margin-top:12px; }
+.es-report-study .es-evaluation-details .es-feedback-section { padding:12px 14px; border:0; background:#f2ebfc; border-radius:14px; }
+.es-report-study .es-evaluation-pair > .es-feedback-section:nth-child(2) { background:#eaf5f1; }
+.es-report-study .es-evaluation-details .es-feedback-section h3 { font-size:15px; margin-bottom:5px; gap:10px; }
+.es-report-study .es-evaluation-details h3 strong { font-size:19px; color:#bc9140; }
+.es-report-study .es-evaluation-details .es-feedback-section > p { font-size:14px; }
+.es-report-study .es-evaluation-details .es-rewrite-comparison > p { font-size:14px; }
+@media(max-width:560px) { .es-report-study .es-report-scene-summary h1 { font-size:17px; } .es-report-study .es-report-score-row { gap:8px; } .es-report-study .es-report-score-tile { min-height:67px; padding:8px 4px; } .es-report-study .es-report-score-tile strong { font-size:25px; } .es-report-tasks-card { padding:12px; } }
