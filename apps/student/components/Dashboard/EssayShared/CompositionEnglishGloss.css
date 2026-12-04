@@ -1,0 +1,8 @@
+.composition-host .cmp-english-gloss{display:inline-flex;flex-direction:column;align-items:flex-start;gap:2px;max-width:100%;vertical-align:top;white-space:normal}
+.composition-host .cmp-english-gloss>span{overflow-wrap:anywhere}
+.composition-host .cmp-english-gloss>small,.composition-host .cmp-chinese-meaning{display:block;font-size:12px;line-height:1.6;font-weight:400;color:var(--twj-text-secondary);overflow-wrap:anywhere;white-space:normal}
+.composition-host .cmp-chinese-meaning{margin-top:4px}
+.composition-host .cmp-note .cmp-chinese-meaning{padding:0;background:none}
+.composition-host .cmp-v-suggestion-list .cmp-candidates>.cmp-english-gloss{display:inline-flex;padding:6px 8px}
+.composition-host .cmp-word-suggestion>b>.cmp-english-gloss{display:flex}
+.composition-host .cmp-markdown .cmp-english-gloss{margin:0 2px;vertical-align:middle}
