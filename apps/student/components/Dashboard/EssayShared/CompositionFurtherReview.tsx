@@ -14,7 +14,7 @@ export function CompositionFurtherReview({report}:{report:CompositionReport}) {
    const text=localizeCompositionReview(report,view.key,sourceText);
    return <section key={view.key} aria-labelledby={`${id}-review-${index}`} className="cmp-review-output">
     <h3 id={`${id}-review-${index}`}>{view.label}</h3>
-    {text?<div className="cmp-generated-text"><CompositionMarkdown text={text}/></div>:<p className="cmp-muted">暂无这类点评。</p>}
+    {text?<div className="cmp-generated-text"><CompositionMarkdown text={text} glossEnglish={report.language==='english'}/></div>:<p className="cmp-muted">暂无这类点评。</p>}
    </section>;
   })}
  </div>;

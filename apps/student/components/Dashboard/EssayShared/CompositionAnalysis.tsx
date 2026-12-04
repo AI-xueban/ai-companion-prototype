@@ -1,3 +1,4 @@
+import { CompositionEnglishGloss } from './CompositionEnglishGloss';
 import React from 'react';
 import { BookOpen, ChevronRight, CircleAlert, PencilLine, Sparkles } from 'lucide-react';
 import type { ChineseData, EnglishData } from './algorithmTypes';
@@ -23,7 +24,7 @@ export function Analysis({report,onNote}:Props) {
    <section className="cmp-v-card"><div className="cmp-v-card-heading"><h3><Sparkles size={16}/>写作亮点</h3>{noteLink('highlight','查看原文','查看原文中的亮点')}</div><ReportBars label="英文写作亮点分布" items={bars([['词组短语',w.phrases.length],['连词',w.conjunctions_info.conjunction_list.reduce((n,g)=>n+(g.conjunctions||[]).length,0)],['宾语从句',w.clause_info.object_clause.info.length],['定语从句',w.clause_info.attributive_clause.info.length],['状语从句',w.clause_info.adverbial_clause.info.length],['特殊句式',w.sentence_patterns.length]])}/></section>
    <section className="cmp-v-card"><div className="cmp-v-card-heading"><h3><PencilLine size={16}/>修改建议</h3>{noteLink('error','查看纠错')}</div><div className="cmp-v-error-callout"><CircleAlert size={16}/><b>{errors.length} 条修改建议</b></div></section>
    <section className="cmp-v-card cmp-v-full-width cmp-v-suggestions" aria-label="重复用词建议"><div className="cmp-v-card-heading"><h3>重复用词建议</h3><span className="cmp-v-suggestion-count">{d.suggestion.length} 项</span></div>
-    <div className="cmp-v-suggestion-list">{d.suggestion.length?d.suggestion.map((item,index)=><div className="cmp-word-suggestion" key={index}><b>{item.word}</b><div className="cmp-candidates" aria-label={item.word+'的推荐替换词'}>{item.candidates.map((word,candidate)=><span key={candidate}>{word}</span>)}</div></div>):<p className="cmp-v-muted">暂无重复用词建议</p>}</div>
+    <div className="cmp-v-suggestion-list">{d.suggestion.length?d.suggestion.map((item,index)=><div className="cmp-word-suggestion" key={index}><b><CompositionEnglishGloss text={item.word}/></b><div className="cmp-candidates" aria-label={item.word+'的推荐替换词'}>{item.candidates.map((word,candidate)=><CompositionEnglishGloss key={candidate} text={word}/>)}</div></div>):<p className="cmp-v-muted">暂无重复用词建议</p>}</div>
    </section>
   </div>;
  }

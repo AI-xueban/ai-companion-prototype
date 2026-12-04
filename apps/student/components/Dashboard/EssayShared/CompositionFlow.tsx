@@ -1,3 +1,4 @@
+import { CompositionChineseMeaning } from './CompositionEnglishGloss';
 import { submissionDemoView, type SubmissionDemoState, boundaryHistory, boundaryPhoto, boundaryReport, CompositionBoundaryPanel, type CompositionDemoScenario } from './compositionBoundaryDemo';
 import { COMPOSITION_PHOTO_LIMIT } from './compositionPolicy';
 import { CompositionFurtherReview } from './CompositionFurtherReview';
@@ -56,15 +57,16 @@ function NoteExcerpt({note,inlineSpelling,report}:{note:Note;inlineSpelling:bool
   const hasSentence=!!sentence&&sentenceStart>=0&&sentenceStart<=change.start&&change.start+change.before.length<=sentenceStart+sentence.length;
   const start=hasSentence?sentenceStart:Math.max(0,change.start-45),end=hasSentence?sentenceStart+sentence.length:Math.min(paragraph.length,change.start+change.before.length+45);
   const left=(!hasSentence&&start?'…':'')+paragraph.slice(start,change.start),right=paragraph.slice(change.start+change.before.length,end)+(!hasSentence&&end<paragraph.length?'…':'');
-  return <div className="cmp-context-correction"><p className="cmp-change-instruction">{change.before?<>删去 <b>{change.before}</b></>:<>补上 <b>{note.after}</b></>}</p><small>{hasSentence?'原句':'原文片段'}</small><blockquote>{left}{change.before?<del>{change.before}</del>:<span className="cmp-insertion-slot">缺词</span>}{right}</blockquote><small>修改后</small><blockquote>{left}{change.after&&<ins>{change.after}</ins>}{right}</blockquote></div>;
+  return <div className="cmp-context-correction"><p className="cmp-change-instruction">{change.before?<>删去 <b>{change.before}</b></>:<>补上 <b>{note.after}</b></>}</p>{report.language==='english'&&<CompositionChineseMeaning text={change.before||note.after||''}/>}<small>{hasSentence?'原句':'原文片段'}</small><blockquote>{left}{change.before?<del>{change.before}</del>:<span className="cmp-insertion-slot">缺词</span>}{right}</blockquote><small>修改后</small><blockquote>{left}{change.after&&<ins>{change.after}</ins>}{right}</blockquote></div>;
  }
  const inline=inlineSpelling&&note.after!==undefined&&note.after!=='UNK';
  return <>
   <blockquote className={inline?'cmp-inline-correction':undefined}>
    {inline?<><span className="cmp-wrong-word">{note.sourceQuote??note.quote}</span><ArrowRight size={14} aria-hidden="true"/><span className="cmp-correct-word">{note.after||'删除此处'}</span></>:(note.sourceQuote??note.quote)||'在此处插入'}
   </blockquote>
+  {report.language==='english'&&<CompositionChineseMeaning text={note.sourceQuote??note.quote}/>}
   {note.sourceQuote&&note.sourceQuote!==note.quote&&<small>所在句：{note.quote}</small>}
-  {!inline&&note.after!==undefined&&<p className="cmp-replacement"><ArrowRight size={14}/>{note.after==='UNK'?'未提供修改结果，请核对原文':note.after||'删除此处'}</p>}
+  {!inline&&note.after!==undefined&&<p className="cmp-replacement"><ArrowRight size={14}/><span>{note.after==='UNK'?'未提供修改结果，请核对原文':note.after||'删除此处'}{report.language==='english'&&note.after&&<CompositionChineseMeaning text={note.after}/>}</span></p>}
  </>;
 }
 function MarkedParagraph({text,note}:{text:string;note:Note|null}) {
