@@ -5128,6 +5128,7 @@ window.homeworkPrototype = (() => {
 
   // Documentation fixtures use the production prototype renderers and an isolated in-memory store.
   const documentationScenes = [
+    ['parent-whole-submit','家长：整份作业提交','查看要求、选择照片、核对提交与查看结果。'],
     ['detail-full-items','详情：逐项完整样式','提交、批改、反馈和订正均有样例。'],
     ['detail-full-multi','详情：整份多方式','图片与视频均需提交。'],
     ['detail-full-single','详情：整份单方式','单份进度，不重复拆行。'],
@@ -5240,6 +5241,12 @@ window.homeworkPrototype = (() => {
     const fillDraft=()=>{draft={...newDraft(),title:'周三分数练习',titleCustomized:true,description:task.description,items:task.items.map(i=>({...i})),classIds:['c1','c2'],recipientModes:{c1:'all',c2:'selected'},targetStudentIds:students.filter(s=>s.classId==='c2').slice(0,2).map(s=>s.id)};settingMode='individual';uniformType='photo';composeStep=0;teacherMode='compose';saveTeacherDraft();};
     const docFile=()=>({id:'documentation-pdf',type:'file',name:'练习要求.pdf',path:'assets/homework-demo-files/campus-intro.pdf',size:55331,source:'文档演示样例',uploadState:'complete',previewState:'ready'});
     const makeVideo=()=>{task.items=[{id:'documentation-video',title:'口述解题过程',instruction:'录制解题讲解视频。',type:'video',required:true,gradingEnabled:false}];store.submissions=store.submissions.filter(r=>r.taskId!==task.id);};
+    if(id==='parent-whole-submit'){
+      task.title='分数计算与应用题练习';task.description='完成数学练习册第8—9页，巩固分数的计算与应用。\n计算题写出完整过程，应用题列式并写答。\n完成后将两页作答拍照，一起上传；照片需清晰、完整。';
+      task.items=[{...task.items[0],title:'上传整份作业照片',instruction:'',type:'photo',required:true,gradingEnabled:true}];
+      task.wholeSubmissionTypes=['photo'];task.attachments=[docFile()];task.needsAnswerConfirmation=false;task.parentVisible=true;
+      store.submissions=store.submissions.filter(r=>r.taskId!==task.id);parent();return true;
+    }
     if(id.startsWith('detail-full-')){
       const single=id==='detail-full-single',whole=id!=='detail-full-items';
       task.title=single?'分数计算与应用题练习':'分数计算与错题讲解';task.description=single?'完成练习册第8—9页，写出计算过程，拍摄清晰完整的作答页提交。':'完成练习册第8—9页，写出计算过程并拍照提交；选择一道错题，录制视频讲清解题过程。';
@@ -5331,7 +5338,7 @@ window.homeworkPrototype = (() => {
     if(typeof history!=='undefined'){const url=new URL(location.href);url.searchParams.set('documentation','1');history.replaceState(null,'',url);}
     const row=documentationScenes.find(row=>row[0]===id);requestAnimationFrame(()=>{const panel=document.querySelector('#teacher-tab-panel')||document.querySelector('.parent-main');if(panel){panel.scrollTop=row[3]==='bottom'?panel.scrollHeight:0;if(row[3]==='selection'||row[3]==='settings'){const area=panel.querySelector(row[3]==='settings'?'.hp-submit-settings':'.hp-photo-selection');if(area)panel.scrollTop=area.getBoundingClientRect().top-panel.getBoundingClientRect().top+panel.scrollTop-20;}}const host=document.getElementById('documentation-capture-controls');if(host){host.querySelector('select').value=id;host.querySelector('[data-note]').textContent=row[2];host.dataset.scene=id;}});return true;
   }
-  if(documentationMode&&typeof document!=='undefined'&&!new URLSearchParams(location.search).get('demo')?.startsWith('detail-full-'))requestAnimationFrame(()=>{
+  if(documentationMode&&typeof document!=='undefined'&&!(/^(detail-full-|parent-whole-submit$)/.test(new URLSearchParams(location.search).get('demo')||'')))requestAnimationFrame(()=>{
     const host=document.createElement('section');host.id='documentation-capture-controls';host.style.cssText='position:fixed;left:12px;top:70px;width:260px;z-index:3000;background:#192838;color:#eaf5ff;border:1px solid #46657e;border-radius:12px;padding:14px;box-sizing:border-box;font:13px/1.6 sans-serif';
     host.innerHTML='<strong>需求截图 · 隔离演示会话</strong><p>画布使用当前原型组件。所有作业/草稿变动仅在内存；未接真实上传、通知或鉴权服务。</p><label>选择截图场景<select aria-label="文档截图场景" style="width:100%;margin:8px 0;padding:9px" onchange="homeworkPrototype.prepareDocumentationScene(this.value)"><option value="">请选择</option>'+documentationScenes.map(([id,label],i)=>'<option value="'+id+'">'+(i+1)+'. '+label+'</option>').join('')+'</select></label><p data-note></p>';document.body.append(host);
   });
