@@ -1,6 +1,7 @@
 // Display annotations for the saved prototype examples; never rewrite provider data.
 // Meanings are references, not a claim that the proposed words are interchangeable.
 const WORD_GLOSSES: Record<string,string> = {
+ 'such as english contests and festivals':'例如英语竞赛和节日活动',
  'after class. i often listen':'课后，我经常听……', "besides. i've learned":'此外，我已经学到了……',
  'i often listen':'我经常听……', 'i usually memorize twenty new words a day and put them to use whenever possible':'我通常每天记二十个新单词，并在有机会时加以运用',
  'i would':'我想；我愿意', 'i would like to offer some suggestions':'我想提出一些建议',
