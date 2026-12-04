@@ -1,0 +1,34 @@
+.student-select-host { display: contents; }
+.composition-host button.student-select.student-select {
+  display: inline-flex; align-items: center; justify-content: space-between; gap: 12px;
+  min-width: 0; min-height: 44px; width: 100%; padding: 10px 14px;
+  border: 1px solid var(--twj-border) !important; border-radius: 16px !important;
+  color: var(--twj-text) !important; background: var(--twj-card) !important;
+  box-shadow: none; font: 500 14px/22px var(--twj-font-family); text-align: left;
+}
+.composition-host button.student-select > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.composition-host button.student-select > svg { flex: none; color: var(--twj-text-secondary); }
+.composition-host button.student-select:is(:hover,[aria-expanded="true"]):not(:disabled) { border-color: var(--twj-primary) !important; background: var(--twj-secondary) !important; }
+.composition-host .student-select-backdrop {
+  position: absolute; inset: 0; z-index: 10000; display: flex; align-items: center; justify-content: center;
+  padding: 20px; background: rgb(15 23 42 / 18%); backdrop-filter: blur(3px);
+}
+.composition-host .student-select-panel {
+  display: flex; flex-direction: column; gap: 12px; width: min(420px,100%); min-height: 0; max-height: 100%;
+  padding: 20px; border: 1px solid rgb(255 255 255 / 95%); border-radius: 24px;
+  background: var(--twj-card); box-shadow: var(--twj-floating-shadow); backdrop-filter: blur(18px); color: var(--twj-text);
+}
+.composition-host .student-select-panel > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex: none; padding: 0; background: transparent; border: 0; }
+.composition-host .student-select-panel h2 { margin: 0; font: 600 16px/24px var(--twj-font-family); }
+.composition-host .student-select-search { display: flex; align-items: center; gap: 8px; flex: none; min-height: 44px; padding: 0 12px; border: 1px solid var(--twj-border); border-radius: 16px; background: var(--twj-secondary); color: var(--twj-text-secondary); }
+.composition-host .student-select-search input { min-width: 0; width: 100%; border: 0; padding: 10px 0; background: transparent; font: 400 14px/22px var(--twj-font-family); color: var(--twj-text); }
+.composition-host .student-select-search:focus-within { outline: 2px solid var(--twj-primary); outline-offset: 3px; }
+.composition-host .student-select-search input:focus-visible { outline: none; box-shadow: none; }
+.composition-host .student-select-list { min-height: 0; max-height: 320px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--twj-border) transparent; padding: 4px; margin: -4px; }
+.composition-host .student-select-group { padding: 12px 12px 4px; color: var(--twj-text-secondary); font: 400 12px/18px var(--twj-font-family); }
+.composition-host .student-select-list > button { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 44px; margin: 0; padding: 10px 12px; border: 0; border-radius: 12px; background: transparent; box-shadow: none; color: var(--twj-text); text-align: left; font: 400 14px/22px var(--twj-font-family); }
+.composition-host .student-select-list > button:is(:hover,:focus-visible):not(:disabled),
+.composition-host .student-select-list > button[aria-selected="true"] { color: var(--twj-primary); background: var(--twj-secondary); }
+.composition-host .student-select-list > button[aria-selected="true"] { font-weight: 500; }
+.composition-host .student-select-list > button > svg { flex: none; }
+.composition-host .student-select-empty { padding: 20px 12px; color: var(--twj-text-secondary); font-size: 14px; }

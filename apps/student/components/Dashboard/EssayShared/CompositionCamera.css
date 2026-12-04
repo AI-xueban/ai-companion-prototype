@@ -1,0 +1,105 @@
+/* Approved Dec 2 camera layout: preview first, flat filmstrip and quiet settings. */
+.composition-host .cmp-capture-workspace{position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,1fr) 88px;grid-template-rows:44px minmax(0,1fr) auto;gap:16px 20px;padding:18px 20px 24px;overflow:hidden;container:essay-capture / size;background:radial-gradient(ellipse at 42% 36%,#2e4056 0%,#253448 65%,#202e41 100%);color:#f4f7fc;font:14px/22px var(--twj-font-family,'Noto Sans SC Variable',sans-serif)}
+.composition-host .cmp-capture-workspace *{box-sizing:border-box}
+.composition-host .cmp-capture-workspace button{font:inherit;cursor:pointer;transition:background .18s,border-color .18s,opacity .18s;display:inline-flex;align-items:center;justify-content:center;gap:6px;color:#eaf1fb;border:1px solid #ffffff25;background:#ffffff0a;border-radius:12px;min-height:44px;padding:8px 12px}
+.composition-host .cmp-capture-workspace button:disabled{opacity:.4;cursor:default}
+.composition-host .cmp-capture-workspace button:focus-visible{outline:2px solid var(--twj-primary);outline-offset:3px}
+.composition-host .cmp-capture-top{grid-area:1/1/2/-1;display:flex;align-items:center;gap:12px;z-index:20;min-width:0}
+.composition-host .cmp-capture-top .student-back{flex:none;width:44px;height:44px;min-height:44px;padding:0;background:var(--twj-secondary);color:var(--twj-primary);border:0;border-radius:50%}
+.composition-host .cmp-capture-top h1{font-size:20px;line-height:28px;font-weight:600;margin:0;flex:1;min-width:0;color:#f4f7fc}
+.composition-host .cmp-capture-quota{color:#b6c4d8;font-size:12px;line-height:18px;white-space:nowrap}
+.composition-host .cmp-capture-workspace .cmp-capture-history{font-size:14px;line-height:22px;border:0;border-left:1px solid #ffffff26;border-radius:0;background:none;padding:0 0 0 16px;margin-left:4px}
+.composition-host .cmp-live-frame{grid-area:2/1;position:relative;display:flex;align-items:center;justify-content:center;min-height:0;min-width:0;border:0;border-radius:12px;background:#182739;overflow:hidden}
+.composition-host .cmp-live-frame>img{height:100%;max-width:100%;object-fit:contain;display:block;margin:0}
+.composition-host .cmp-live-frame>video{width:100%;height:100%;object-fit:contain}
+.composition-host .cmp-live-frame>.cmp-captured-preview{position:absolute;inset:0;margin:auto}
+.composition-host .cmp-live-label{position:absolute;top:12px;left:12px;z-index:3;color:#f3f6fd;background:#1521319c;border-radius:8px;padding:3px 8px;font-size:12px;line-height:18px;pointer-events:none}
+.composition-host .cmp-camera-guides{position:absolute;inset:20px 22%;pointer-events:none;opacity:.62}
+.composition-host .cmp-camera-guides>i{position:absolute;width:16px;height:16px;border-color:#e9f1fc;border-style:solid}
+.composition-host .cmp-camera-guides>i:nth-child(1){top:0;left:0;border-width:2px 0 0 2px;border-radius:3px 0 0}
+.composition-host .cmp-camera-guides>i:nth-child(2){top:0;right:0;border-width:2px 2px 0 0;border-radius:0 3px 0 0}
+.composition-host .cmp-camera-guides>i:nth-child(3){bottom:0;left:0;border-width:0 0 2px 2px;border-radius:0 0 0 3px}
+.composition-host .cmp-camera-guides>i:nth-child(4){bottom:0;right:0;border-width:0 2px 2px 0;border-radius:0 0 3px}
+.composition-host .cmp-next-page-hint{position:absolute;bottom:12px;left:12px;font-size:12px;line-height:18px;color:#b6c4d8}
+.composition-host .cmp-capture-workspace .cmp-return-capture{position:absolute;top:7px;right:8px;z-index:4;border:0;background:#152131b3;font-size:12px}
+.composition-host .cmp-capture-notice{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:24px;background:#19283c}
+.composition-host .cmp-capture-notice h2{font-size:18px;line-height:26px;margin:0;color:#eef2ff}
+.composition-host .cmp-capture-notice p{font-size:13px;line-height:20px;color:#b6c4d8;margin:0}
+.composition-host .cmp-shoot-controls{grid-area:2/2;align-self:center;display:flex;flex-direction:column;align-items:center;gap:12px;position:relative}
+.composition-host .cmp-shoot-controls>span{font-size:14px;line-height:22px;color:#eaf1fb;white-space:nowrap}
+.composition-host .cmp-capture-workspace .cmp-round-shutter{width:72px;height:72px;min-height:72px;border:2px solid #dbe6fc;border-radius:50%;padding:5px;background:none;box-shadow:none}
+.composition-host .cmp-round-shutter>span{width:100%;height:100%;border-radius:50%;background:var(--twj-secondary,#eef0ff)}
+.composition-host .cmp-round-shutter:active:not(:disabled){transform:scale(.96)}
+.composition-host .cmp-capture-workspace .cmp-light{position:absolute;bottom:calc(100% + 16px);width:44px;height:44px;padding:0}
+.composition-host .cmp-capture-dock{grid-area:3/1/4/-1;display:flex;align-items:center;gap:12px;min-height:76px;min-width:0;z-index:50;background:none;border:0;padding:0}
+.composition-host .cmp-dock-count{display:flex;flex-direction:column;gap:2px;flex:none;min-width:62px}
+.composition-host .cmp-dock-count strong{font-size:14px;line-height:22px;font-weight:500;white-space:nowrap}
+.composition-host .cmp-dock-count small{font-size:12px;line-height:18px;color:#b6c4d8}
+.composition-host .cmp-dock-pages{display:flex;gap:8px;min-width:44px;max-width:42%;flex:0 1 auto;overflow-x:auto;overflow-y:hidden;padding:0;scrollbar-width:none}
+.composition-host .cmp-dock-page{position:relative;width:56px;height:76px;flex:none;overflow:hidden;border-radius:6px}
+.composition-host .cmp-capture-workspace .cmp-dock-thumbnail{width:100%;height:100%;min-height:76px;padding:0;border:0;border-radius:6px;background:#152238;overflow:hidden}
+.composition-host .cmp-dock-page.selected .cmp-dock-thumbnail{outline:2px solid #d5d8ff;outline-offset:-2px}
+.composition-host .cmp-dock-thumbnail img{width:100%;height:100%;object-fit:cover;border-radius:4px}
+.composition-host .cmp-dock-thumbnail>span{position:absolute;bottom:3px;left:3px;font-size:10px;line-height:16px;background:#182438c9;border-radius:4px;padding:0 4px}
+.composition-host .cmp-capture-workspace .cmp-dock-delete{position:absolute;right:2px;top:2px;width:20px;height:20px;min-height:20px;padding:0;background:#233449e6;border:1px solid #d1dcf066;border-radius:50%;z-index:2}
+.composition-host .cmp-dock-delete:before{content:'';position:absolute;left:0;bottom:0;width:44px;height:44px;border-radius:50%}
+.composition-host .cmp-dock-order{display:flex;align-items:center;gap:4px;flex:none}
+.composition-host .cmp-capture-workspace .cmp-dock-order button{min-height:44px;width:32px;padding:0;border:0;background:none}
+.composition-host .cmp-capture-settings{margin-left:auto;display:flex;align-items:center;gap:12px;min-width:0;flex:none}
+.composition-host .cmp-capture-workspace .cmp-start-grading{width:144px;min-height:44px;border:0;border-radius:22px;background:var(--twj-primary);color:white;font-weight:500;font-size:15px;line-height:22px;white-space:nowrap}
+.composition-host .cmp-capture-workspace .cmp-capture-settings>.cmp-picker>.cmp-picker-trigger{min-height:44px;min-width:0;justify-content:flex-start;padding:8px 0;border:0;background:none;border-radius:6px;font-size:14px;line-height:22px;white-space:nowrap}
+.composition-host .cmp-capture-settings>.cmp-picker>.cmp-picker-label{display:none}
+.composition-host .cmp-capture-workspace:not(.is-chinese) .cmp-capture-settings>.cmp-picker>.cmp-picker-label{display:inline;font-size:12px;line-height:18px;color:#b6c4d8}
+.composition-host .cmp-picker{position:relative;display:flex;align-items:center;gap:8px;min-width:0}
+.composition-host .cmp-picker-label{font-size:12px;white-space:nowrap;color:#d9e3f3}
+.composition-host .cmp-capture-workspace .cmp-picker-trigger{min-width:92px;justify-content:space-between;font-size:13px;border-radius:12px;white-space:nowrap}
+.composition-host .cmp-picker-panel{position:absolute;bottom:calc(100% + 12px);right:0;z-index:70;width:286px;max-width:calc(100cqw - 40px);max-height:calc(100cqh - 146px);overflow:auto;padding:16px;border:1px solid #a8bfd65c;border-radius:20px;background:#2d3e54;box-shadow:0 10px 30px #0a122a55;color:#f4f7fc}
+.composition-host .cmp-picker-panel>strong{display:block;font-size:15px;line-height:1.5;margin-bottom:10px;font-weight:600}
+.composition-host .cmp-picker-panel>small{display:block;font-size:12px;color:#b6c4d8;margin:10px 0 6px}
+.composition-host .cmp-picker-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.composition-host .cmp-capture-workspace .cmp-picker-panel button{min-width:0;min-height:44px;border:1px solid #ffffff10;border-radius:11px;background:#ffffff0a;font-size:13px;padding:7px 5px;gap:3px;white-space:nowrap}
+.composition-host .cmp-picker-featured button{width:100%;justify-content:space-between;padding-inline:12px!important}
+.composition-host .cmp-capture-workspace .cmp-picker-panel [aria-selected=true]{background:color-mix(in srgb,var(--twj-primary) 46%,#34465e);border-color:color-mix(in srgb,var(--twj-primary) 80%,white);color:white}
+.composition-host .cmp-picker-grid.is-short{grid-template-columns:1fr}
+.composition-host .cmp-picker-grid.is-short button{justify-content:space-between;padding-inline:12px}
+
+.composition-host .cmp-capture-error{position:absolute;bottom:108px;left:20px;right:128px;z-index:40;display:flex;align-items:center;justify-content:center;gap:10px;padding:8px 12px;border:1px solid #b4c3da40;border-radius:10px;background:#25364bf5;color:#eef2ff;font-size:12px;line-height:18px;text-align:center}
+.composition-host .cmp-capture-error button{font-size:12px;white-space:nowrap}
+.composition-host .cmp-capture-intro{grid-area:3/1/4/-1;align-self:center;text-align:center;font-size:12px;line-height:18px;color:#b6c4d8;margin:0}
+.hm-portrait .composition-host .cmp-capture-workspace{grid-template-columns:minmax(0,1fr);grid-template-rows:44px minmax(220px,1fr) 82px auto;gap:16px;padding-bottom:24px}
+@container essay-capture (max-aspect-ratio:1/1){
+ .composition-host .cmp-capture-top{grid-area:1/1;gap:8px}
+ .composition-host .cmp-capture-top h1{font-size:18px;line-height:26px}
+ .composition-host .cmp-capture-quota{font-size:11px}
+ .composition-host .cmp-capture-workspace .cmp-capture-history{font-size:12px;gap:4px;padding-left:8px}
+ .composition-host .cmp-live-frame{grid-area:2/1}
+ .composition-host .cmp-shoot-controls{grid-area:3/1;justify-self:center;gap:4px}
+ .composition-host .cmp-shoot-controls>span{font-size:12px;line-height:18px}
+ .composition-host .cmp-capture-workspace .cmp-light{bottom:auto;right:calc(100% + 24px);top:14px}
+ .composition-host .cmp-capture-dock{grid-area:4/1;display:flex;flex-wrap:wrap;gap:12px;min-height:0}
+ .composition-host .cmp-dock-pages{max-width:calc(100% - 90px)}
+ .composition-host .cmp-dock-count{margin-right:auto}
+ .composition-host .cmp-dock-order{margin-left:auto}
+ .composition-host .cmp-capture-settings{flex-basis:100%;justify-content:flex-end;margin:0}
+ .composition-host .cmp-capture-error{bottom:236px;left:20px;right:20px}
+ .composition-host .cmp-capture-intro{grid-area:4/1;padding-bottom:10px}
+}
+@media(prefers-reduced-motion:reduce){.composition-host .cmp-capture-workspace *{transition:none!important;animation:none!important}}
+
+.composition-host .cmp-dock-pages.is-single{overflow:visible;flex:none;max-width:none}
+.composition-host .cmp-dock-pages::-webkit-scrollbar{display:none}
+.composition-host .cmp-capture-workspace .cmp-dock-thumbnail:focus-visible{outline-offset:-2px}
+
+.composition-host .cmp-quota-control{position:relative;flex:none}
+.composition-host .cmp-capture-workspace button.cmp-capture-quota{display:flex;align-items:center;gap:4px;min-height:44px;padding:0;border:0;background:transparent;box-shadow:none;color:#b6c4d8;font-size:12px;font-weight:400}
+.composition-host .cmp-quota-options{position:absolute;top:calc(100% + 4px);right:0;z-index:80;width:156px;padding:6px;border:1px solid #a8bfd65c;border-radius:12px;background:#2d3e54;box-shadow:0 10px 30px #0a122a55}
+.composition-host .cmp-capture-workspace .cmp-quota-options>button{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:44px;padding:8px 10px;border:0;border-radius:8px;background:transparent;color:#eef2ff;font-size:12px}
+.composition-host .cmp-quota-options>button[aria-selected=true]{background:#ffffff14}
+.composition-host .cmp-quota-options>p{font-size:11px;line-height:18px;color:#ffccd4;padding:6px}
+
+.composition-host .cmp-capture-workspace.is-exhausted{grid-template-columns:minmax(0,1fr);grid-template-rows:44px minmax(0,1fr)}
+.composition-host .cmp-capture-workspace.is-exhausted.has-pages{grid-template-rows:44px minmax(0,1fr) auto}
+.composition-host .cmp-capture-workspace.is-exhausted .cmp-live-frame{grid-area:2/1;background:transparent}
+.composition-host .cmp-capture-workspace.is-exhausted .cmp-capture-notice{background:transparent}
+.composition-host .cmp-capture-workspace.is-exhausted .cmp-capture-notice>svg{width:40px;height:40px;margin-bottom:6px;color:#b6c4d8}
+.composition-host .cmp-capture-workspace.is-exhausted .cmp-capture-dock{grid-area:3/1;justify-content:flex-start}
