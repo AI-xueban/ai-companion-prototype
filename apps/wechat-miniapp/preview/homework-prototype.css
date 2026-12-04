@@ -1139,3 +1139,11 @@ body.dw-ui-new #app .hp-draft-preview-content.parent-main .hp-whole-submission .
 .hp-detail-layout .hp-brief-dates>div{white-space:normal;gap:8px}
 .hp-detail-layout .hp-graded-basis,.hp-detail-layout .hp-summary-progress,.hp-detail-layout .hp-correction-overview>small{font-size:13px;line-height:20px}
 .hp-detail-layout .hp-grade-label{font-size:13px;color:#536e83}
+
+/* Parent whole homework: requirements and teacher materials share one card. */
+.parent-main .hp-parent-unified-info{padding:16px;border-radius:16px;margin-bottom:16px}
+.hp-parent-unified-info .hp-record-overview-title{align-items:flex-start;gap:8px}.hp-parent-unified-info .hp-record-overview-title>strong{font-size:18px;line-height:26px;min-width:0;overflow-wrap:anywhere}
+.hp-parent-deadlines{margin:16px 0}.hp-parent-deadline{display:flex;justify-content:space-between;gap:12px;font-size:13px;line-height:22px}.hp-parent-deadline>*{min-width:0}.hp-parent-deadline>:last-child{text-align:right}
+.hp-parent-unified-info h3{font-size:16px;line-height:24px;margin:0 0 10px}.hp-parent-unified-info .hp-parent-requirements{border-top:1px solid #f0dfd2;padding-top:12px;margin:0}.hp-parent-unified-info .hp-inline-instructions p{font-size:16px;line-height:26px;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
+.hp-parent-inline-attachments{margin-top:16px;padding-top:12px;border-top:1px solid #f0dfd2}.hp-parent-inline-attachments .hp-attachment-list{margin:0}.hp-parent-inline-attachments .hp-attachment-card{min-width:0;max-width:100%}
+.hp-parent-whole-detail .hp-parent-item{border-radius:16px;padding:16px}.hp-parent-whole-detail .hp-item-head>strong{font-size:16px}.hp-parent-whole-detail .hp-item-head{margin-bottom:16px}.hp-parent-whole-detail .hp-item-action{min-height:48px;box-shadow:none!important}.hp-parent-whole-detail .hp-item-hint{font-size:13px;line-height:20px;margin:8px 0}.hp-parent-whole-detail .hp-photo-demo-link{min-height:44px;font-size:13px}.hp-parent-whole-detail>.hp-record-metrics{margin:0 0 16px}.hp-whole-submit-title{font-size:16px;margin:0 0 8px}
