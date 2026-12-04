@@ -256,10 +256,10 @@ export function SubjectMap(props: Props) {
   const themeFullScreen = view === 'theme' && themeVisited;
   const noKnowledge = !chapterTrainingMode && Boolean(book && leaf) && !loading && !error && points.length === 0;
   if (chapterTrainingMode) return <div className="bkl-shell">
-    <main className="bkl-coming-soon" aria-label={`${props.activeSubject}知识精准学暂未开放`}>
+    <main className="bkl-coming-soon" aria-label={`${props.activeSubject}知识点突破暂未开放`}>
       <section className="bkl-coming-soon-card">
         <div className="bkl-coming-soon-art" aria-hidden="true"><span /><i /><div><BookOpen size={43} strokeWidth={1.7} /></div><Sparkles size={23} /></div>
-        <span className="bkl-coming-soon-subject">{props.activeSubject} · 知识精准学</span>
+        <span className="bkl-coming-soon-subject">{props.activeSubject} · 知识点突破</span>
         <h1>暂未开放，正在筹备中</h1>
         <p>这一科还在准备，先去其他科目练练吧。</p>
       </section>
@@ -356,7 +356,7 @@ export function SubjectMap(props: Props) {
       </main>
     </div>
     {themeVisited && !chapterTrainingMode && <section className="bkl-theme bkl-personalized-page" hidden={!themeFullScreen} aria-label="个性化学习子页面">
-      <header className="bkl-personalized-header"><button type="button" aria-label="返回知识精准学" onClick={() => { setView('map'); props.onLearningViewChange?.('map'); props.onExpeditionScreenChange?.('main'); }}><ChevronLeft size={21} /></button><h1>个性化学习</h1><div className="bkl-personalized-tools"><span className="bkl-personalized-grade">{academic.grade} · {academic.term.replace('上学期', '上册').replace('下学期', '下册')}</span><button type="button" aria-label="历史记录" title="历史记录" onClick={() => openThemeHistory(value => value + 1)}><History size={20} /></button></div></header>
+      <header className="bkl-personalized-header"><button type="button" aria-label="返回知识点突破" onClick={() => { setView('map'); props.onLearningViewChange?.('map'); props.onExpeditionScreenChange?.('main'); }}><ChevronLeft size={21} /></button><h1>个性化学习</h1><div className="bkl-personalized-tools"><span className="bkl-personalized-grade">{academic.grade} · {academic.term.replace('上学期', '上册').replace('下学期', '下册')}</span><button type="button" aria-label="历史记录" title="历史记录" onClick={() => openThemeHistory(value => value + 1)}><History size={20} /></button></div></header>
       <div className="bkl-personalized-content"><ThemeLearning {...props} historyOpenSignal={(props.historyOpenSignal ?? 0) + themeHistorySignal} onExpeditionScreenChange={onThemeScreenChange} /></div>
     </section>}
   </div>;
