@@ -49,6 +49,12 @@ export function EnglishSpeaking({ onClose }: { onClose: () => void }) {
   useEffect(() => () => { originalCapture.current.cancel(); originalPlayer.current?.pause(); originalUrls.current.forEach(url => URL.revokeObjectURL(url)); }, []);
   const [remainingPractices, setRemainingPractices] = useState(() => { try { return remainingSpeakingPractices(); } catch { return SPEAKING_DAILY_LIMIT; } });
   const [quotaError, setQuotaError] = useState('');
+  const [quotaToast, setQuotaToast] = useState(0);
+  useEffect(() => {
+    if (!quotaToast) return;
+    const timer = window.setTimeout(() => setQuotaToast(0), 2500);
+    return () => window.clearTimeout(timer);
+  }, [quotaToast]);
   useEffect(() => {
     const refresh = () => { try { setRemainingPractices(remainingSpeakingPractices()); } catch { setQuotaError('无法读取练习次数，请检查浏览器存储设置'); } };
     const stored = (event: StorageEvent) => { if (event.key === SPEAKING_DAILY_QUOTA_KEY || event.key === null) refresh(); };
@@ -174,10 +180,14 @@ export function EnglishSpeaking({ onClose }: { onClose: () => void }) {
     const startedAt = recordedAt ?? translationRecordedAt;
     if (startedAt === null) return;
     const timer = window.setTimeout(() => {
-      if (recordedAt !== null) finishHold('speech');
+      if (recordedAt !== null) {
+        if (speechActive.current && !holdGesture.current?.cancel) setSpeechNotice('已达80词上限，即将发送');
+        finishHold('speech');
+      }
       else if (translateStage === 'recording') void recognizeChinese();
       else if (translateStage === 'reading') finishHold('reading');
-    }, Math.max(0, RECORDING_LIMIT_SECONDS * 1000 - (Date.now() - startedAt)));
+    // Prototype only: eight seconds simulates the production streaming-ASR 80-word limit.
+    }, Math.max(0, (recordedAt !== null ? 8000 : RECORDING_LIMIT_SECONDS * 1000) - (Date.now() - startedAt)));
     return () => window.clearTimeout(timer);
   }, [screen, recordedAt, translationRecordedAt, translateStage]);
   useEffect(() => {
@@ -327,6 +337,17 @@ export function EnglishSpeaking({ onClose }: { onClose: () => void }) {
     }
   }
   function selectTopic(index: number, scene = 0) {
+    try {
+      const remaining = remainingSpeakingPractices();
+      setRemainingPractices(remaining);
+      if (remaining === 0) {
+        setQuotaError('');
+        setQuotaToast(value => value + 1);
+        return;
+      }
+    } catch { setQuotaError('无法读取练习次数，请检查浏览器存储设置'); return; }
+    setQuotaError('');
+    setQuotaToast(0);
     setShowHint(false);
     setSceneIntroOpen(true);
     followChat.current = true;
@@ -363,13 +384,13 @@ export function EnglishSpeaking({ onClose }: { onClose: () => void }) {
     try {
       const result = consumeSpeakingPractice(session.id);
       setRemainingPractices(result.remaining);
-      if (!result.allowed) { setQuotaError('今日练习次数已用完，请明天再来或重置演示次数'); return; }
+      if (!result.allowed) { cancelSceneIntro(); setQuotaToast(value => value + 1); return; }
       setQuotaError('');
       setSceneIntroOpen(false);
     } catch { setQuotaError('无法保存练习次数，本次未开始，请检查浏览器存储设置'); }
   }
   function resetDailyPractices() {
-    try { setRemainingPractices(resetSpeakingPractices()); setQuotaError(''); }
+    try { setRemainingPractices(resetSpeakingPractices()); setQuotaError(''); setQuotaToast(0); }
     catch { setQuotaError('次数重置失败，请检查浏览器存储设置'); }
   }
   function cancelSceneIntro() {
@@ -621,7 +642,7 @@ export function EnglishSpeaking({ onClose }: { onClose: () => void }) {
     const streaming = current && replyPhase === 'typing' && !ended;
     const displayedText = streaming ? replyWords.slice(0, visibleWords).join(' ') : text;
     return <div className="es-ai"><img className="es-avatar" src={companionAvatar} alt="小晤" /><div className="es-ai-content"><div className="es-bubble">
-      <div className="es-spoken-line" aria-label={masked ? '听力模式，文本已隐藏' : undefined}><strong lang="en" aria-hidden={masked || undefined} aria-busy={streaming} className={masked ? 'es-listening-mosaic' : undefined}>{displayedText.split(' ').map((token, index) => <React.Fragment key={index}>{index > 0 && ' '}<span className={streaming ? 'es-generated-word' : undefined}>{token}</span></React.Fragment>)}</strong></div>
+      <div className="es-spoken-line" aria-label={masked ? '听力模式，文本已隐藏' : undefined}><strong lang="en" aria-hidden={masked || undefined} aria-busy={streaming} className={masked ? 'es-listening-mosaic' : undefined}><span className="es-listening-sentence">{displayedText.split(' ').map((token, index) => <React.Fragment key={index}>{index > 0 && ' '}<span className={streaming ? 'es-generated-word' : undefined}>{token}</span></React.Fragment>)}</span></strong></div>
       {masked ? <div className="es-message-actions es-message-footer">{listen(text, current ? questionRate : 1, 'audio-' + key, false, '播放AI语音')}</div> : !streaming && actions(key, '小晤消息', zh, text, current ? questionRate : 1)}
     </div></div></div>;
   }  function renderTurns(items: Turn[], prefix: string) {
@@ -644,6 +665,7 @@ export function EnglishSpeaking({ onClose }: { onClose: () => void }) {
 
       {screen === 'chat' && <button type="button" className="es-link es-header-settings" disabled={recording} aria-label="设置" title="设置" onClick={event => { modalTrigger.current = event.currentTarget; stopPlayback(); setSettingsOpen(true); }}><Settings size={21} /></button>}
     </header>
+    {quotaToast > 0 && <p className="es-quota-toast" role="status" aria-live="polite">今日次数已用完，明天再来练习吧。</p>}
     {screen === 'topics' && <div className="es-topic-browser">
       <div className="es-scene-toolbar">
         <div className="es-scene-level-picker">

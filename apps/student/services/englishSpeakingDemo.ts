@@ -16,6 +16,17 @@ export type SpeakingReport = {
   summary: { grammarScore: string; voiceScore: string | null; wordNum: string; star: string };
 };
 export const demoWait = (ms = 700) => new Promise<void>(resolve => window.setTimeout(resolve, ms));
+// Local report translation fixtures only; production uses the translation Agent.
+export function demoSpeakingReportTranslation(text: string): string {
+  const scene = speakingScenes.flat().find(item => item.en === text);
+  if (scene) return scene.title;
+  const suffix = ', and I would like to share more about it.';
+  const original = text.endsWith(suffix) ? text.slice(0, -suffix.length) : text;
+  const normalize = (value: string) => value.trim().replace(/[.!?。！？]$/, '');
+  const prompt = speakingScenes.flat().flatMap(item => item.prompts).find(item => normalize(item[2]) === normalize(original));
+  if (!prompt) return '';
+  return text.endsWith(suffix) ? prompt[3].replace(/[。！？.!?]$/, '') + '，而且我想分享更多相关内容。' : prompt[3];
+}
 export function speakingSceneSnapshot(topic: number, scene: number) {
   const item = speakingScenes[topic][scene];
   return {

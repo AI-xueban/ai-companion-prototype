@@ -1,11 +1,11 @@
 import React from 'react';
 import type { Turn } from './speakingHistory';
-import type { SpeakingEvaluation } from '../../services/englishSpeakingDemo';
+import { demoSpeakingReportTranslation, type SpeakingEvaluation } from '../../services/englishSpeakingDemo';
 
 const hasScore = (value: string | undefined) => value != null && value.trim() !== '' && Number.isFinite(Number(value));
 
-export function SentenceEvaluationDetails({ turn, evaluation, renderAudio }: {
-  turn: Turn; evaluation?: SpeakingEvaluation; renderAudio: (text: string) => React.ReactNode;
+export function SentenceEvaluationDetails({ turn, evaluation, renderAudio, showTranslations = false }: {
+  turn: Turn; evaluation?: SpeakingEvaluation; renderAudio: (text: string) => React.ReactNode; showTranslations?: boolean;
 }) {
   const grammar = evaluation?.suggest.grammar;
   const voice = turn.textOnly ? null : evaluation?.suggest.voice;
@@ -24,6 +24,6 @@ export function SentenceEvaluationDetails({ turn, evaluation, renderAudio }: {
         {voiceWords.map(word => <div className="es-pronunciation-word" key={word.word}>{renderAudio(word.word)}<strong lang="en">{word.word}</strong><p>{word.text}</p></div>)}
       </section>}
     </div>}
-    {rewrites.length > 0 && <section className="es-feedback-section"><h3>表达润色</h3>{rewrites.map((sentence, index) => <div className="es-rewrite" key={index}><div className="es-spoken-line es-rewrite-comparison">{renderAudio(sentence.diffs!.filter(diff => diff.operation !== 'DELETE').map(diff => diff.text).join(''))}<p className="es-diff" lang="en">{sentence.diffs!.map((diff, i) => <React.Fragment key={i}>{diff.operation === 'DELETE' ? <del>{diff.text}</del> : diff.operation === 'INSERT' ? <ins>{diff.text}</ins> : <span>{diff.text}</span>}</React.Fragment>)}</p></div></div>)}</section>}
+    {rewrites.length > 0 && <section className="es-feedback-section"><h3>表达润色</h3>{rewrites.map((sentence, index) => { const revised = sentence.diffs!.filter(diff => diff.operation !== 'DELETE').map(diff => diff.text).join(''); const translation = showTranslations ? demoSpeakingReportTranslation(revised) : ''; return <div className="es-rewrite" key={index}><div className="es-spoken-line es-rewrite-comparison">{renderAudio(sentence.diffs!.filter(diff => diff.operation !== 'DELETE').map(diff => diff.text).join(''))}<p className="es-diff" lang="en">{sentence.diffs!.map((diff, i) => <React.Fragment key={i}>{diff.operation === 'DELETE' ? <del>{diff.text}</del> : diff.operation === 'INSERT' ? <ins>{diff.text}</ins> : <span>{diff.text}</span>}</React.Fragment>)}</p></div>{translation && <p className="es-report-translation es-rewrite-translation" lang="zh-CN">{translation}</p>}</div>; })}</section>}
   </div>;
 }
