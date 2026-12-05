@@ -16,14 +16,16 @@ export type SpeakingReport = {
   summary: { grammarScore: string; voiceScore: string | null; wordNum: string; star: string };
 };
 export const demoWait = (ms = 700) => new Promise<void>(resolve => window.setTimeout(resolve, ms));
-// Progress is a local demonstration, not an interpretation of vendor report stars.
-export function getDemoSceneTasks(title: string, turns: number) {
-  return [
-    { id: 'main', title: `聊聊${title}`, main: true, completed: turns >= 1 },
-    { id: 'answer', title: `回答${title.replace(/^我的/, '')}相关问题`, main: false, completed: turns >= 1 },
-    { id: 'experience', title: '分享自己的经历', main: false, completed: turns >= 4 },
-    { id: 'reason', title: '为回答补充一个理由', main: false, completed: turns >= 8 },
-  ];
+// Local report translation fixtures only; production uses the translation Agent.
+export function demoSpeakingReportTranslation(text: string): string {
+  const scene = speakingScenes.flat().find(item => item.en === text);
+  if (scene) return scene.title;
+  const suffix = ', and I would like to share more about it.';
+  const original = text.endsWith(suffix) ? text.slice(0, -suffix.length) : text;
+  const normalize = (value: string) => value.trim().replace(/[.!?。！？]$/, '');
+  const prompt = speakingScenes.flat().flatMap(item => item.prompts).find(item => normalize(item[2]) === normalize(original));
+  if (!prompt) return '';
+  return text.endsWith(suffix) ? prompt[3].replace(/[。！？.!?]$/, '') + '，而且我想分享更多相关内容。' : prompt[3];
 }
 export function speakingSceneSnapshot(topic: number, scene: number) {
   const item = speakingScenes[topic][scene];
@@ -31,6 +33,24 @@ export function speakingSceneSnapshot(topic: number, scene: number) {
     content: item.en, emoji: '💬', botRole: 'Conversation partner', botGender: 'Female', userRole: 'Student',
     mainTask: `Talk about ${item.en.toLowerCase()}`,
     subTasks: ['Answer the questions about this topic', 'Share your own experience', 'Give a reason for your answer'],
+  };
+}
+// Read-only Chinese examples for the local scene introduction; formal translation belongs to the translation Agent.
+// Keep translations separate from the vendor scene passed back to subsequent APIs.
+export function demoSpeakingSceneTranslations(scene?: ReturnType<typeof speakingSceneSnapshot>) {
+  const source = speakingScenes.flat().find(item => item.en === scene?.content);
+  const roles: Record<string, string> = { 'Conversation partner': '对话伙伴', Student: '学生' };
+  const tasks: Record<string, string> = {
+    'Answer the questions about this topic': '回答与这个话题有关的问题',
+    'Share your own experience': '分享你自己的经历',
+    'Give a reason for your answer': '为你的回答补充一个理由',
+  };
+  return {
+    content: source?.title ?? '',
+    botRole: roles[scene?.botRole ?? ''] ?? '',
+    userRole: roles[scene?.userRole ?? ''] ?? '',
+    mainTask: source && scene?.mainTask === `Talk about ${source.en.toLowerCase()}` ? `围绕“${source.title}”展开交流` : '',
+    subTasks: (scene?.subTasks ?? []).map(task => tasks[task] ?? ''),
   };
 }
 export function createDemoReport(session: Session): SpeakingReport {
@@ -64,14 +84,15 @@ export function createDemoReport(session: Session): SpeakingReport {
   };
 }
 
-// Three local fixtures demonstrate count=3; these are not live vendor responses.
+// Local response fixtures have variable counts; these are not live vendor responses.
 export function demoSpeakingHints(answer: string, translation: string) {
   const alternatives: Record<string, [string, string][]> = {
+    'I would like to learn more about this.': [['Could you tell me a little more about this?', '你能再多介绍一点吗？']],
     'My parents and I prepare it together.': [['I help my parents prepare the meal.', '我帮父母一起准备饭菜。'], ['We all work together to get dinner ready.', '我们一起把晚餐准备好。']],
     'I play basketball with my classmates after school.': [['My classmates and I play basketball after school.', '放学后，我和同学们一起打篮球。'], ['After school, I usually play basketball with my classmates.', '放学后，我通常和同学们一起打篮球。']],
   };
-  const continuation = answer.startsWith('I ') || answer.startsWith("I'm") ? answer : answer.charAt(0).toLowerCase() + answer.slice(1);
-  return [{ text: answer, translation }, ...(alternatives[answer] || [['Well, ' + continuation, '嗯，' + translation], ['Actually, ' + continuation, '其实，' + translation]]).map(([text, translation]) => ({ text, translation }))];
+  if (!answer.trim()) return [];
+  return [{ text: answer, translation }, ...(alternatives[answer] || []).map(([text, translation]) => ({ text, translation }))];
 }
 
 // Local translation examples only; arbitrary input uses the current scene fixture.
@@ -84,4 +105,11 @@ export function demoTranslateChinese(text: string, fallback: string): string {
     ...speakingScenes.flat().flatMap(scene => scene.prompts.map(prompt => [prompt[3], prompt[2]] as [string, string])),
   ];
   return pairs.find(([zh]) => normalize(zh) === normalize(text))?.[1] || fallback;
+}
+
+// Browser demonstration only. Formal TTS uses configured Male/Female voice IDs from scene.botGender.
+export function selectSpeakingDemoVoice(voices: SpeechSynthesisVoice[], gender?: string): SpeechSynthesisVoice | undefined {
+  const names = gender === 'Male' ? /\b(David|Mark|Guy|Christopher|Eric|Roger|Ryan|George|Daniel|Alex|Fred)\b/i
+    : gender === 'Female' ? /\b(Zira|Jenny|Aria|Sonia|Susan|Samantha|Victoria|Karen|Moira|Tessa|Serena)\b/i : null;
+  return names ? voices.find(voice => /^en(?:-|_)/i.test(voice.lang) && names.test(voice.name)) : undefined;
 }

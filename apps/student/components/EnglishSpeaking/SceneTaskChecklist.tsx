@@ -1,15 +1,16 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
-import { Check, ChevronDown, ClipboardList, Star, X } from 'lucide-react';
-import { getDemoSceneTasks } from '../../services/englishSpeakingDemo';
+import { ClipboardList, X } from 'lucide-react';
 
-export function SceneTaskChecklist({ title, turns, scene }: { title: string; turns: number; scene?: { mainTask: string; subTasks: string[] } }) {
+
+export function SceneTaskChecklist({ scene }: { scene?: { mainTask: string; subTasks: string[] } }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const panelId = useId();
-  const demoTasks = getDemoSceneTasks(title, turns);
-  const tasks = scene ? [scene.mainTask, ...scene.subTasks].map((text, index) => ({ id: String(index), title: text, main: index === 0, completed: demoTasks[index]?.completed ?? false })) : demoTasks;
-  const completed = tasks.filter(task => task.completed).length;
+  const tasks = [
+    ...(scene?.mainTask?.trim() ? [{ id: 'main', title: scene.mainTask, main: true }] : []),
+    ...(scene?.subTasks ?? []).filter(text => text.trim()).map((text, index) => ({ id: String(index), title: text, main: false })),
+  ];
   useEffect(() => {
     if (!open) return;
     const outside = (event: PointerEvent) => {
@@ -30,16 +31,15 @@ export function SceneTaskChecklist({ title, turns, scene }: { title: string; tur
     };
   }, [open]);
   return <div className="es-task-menu" ref={root}>
-    <button type="button" className="es-task-trigger" ref={trigger} aria-expanded={open} aria-controls={panelId} aria-label={`场景任务：${tasks[0].title}，已完成${completed}/4`} onClick={() => setOpen(value => !value)}>
-      <span className="es-task-icon" aria-hidden="true"><ClipboardList size={21} /><Star size={10} fill="currentColor" /></span>
-      <span className="es-task-trigger-title">{tasks[0].title}</span><span className="es-task-count">{completed}/4</span><ChevronDown className={open ? 'is-open' : ''} size={15} />
+    <button type="button" className="es-task-trigger" ref={trigger} aria-expanded={open} aria-controls={panelId} aria-label="查看场景任务" title="场景任务" disabled={!tasks.length} onClick={() => setOpen(value => !value)}>
+      <ClipboardList size={20} aria-hidden="true" />
     </button>
     {open && <section id={panelId} className="es-task-popover" aria-label="场景任务清单">
-      <div className="es-task-popover-heading"><h2>场景任务<span className="es-task-heading-count">（已完成{completed}/{tasks.length}）</span></h2><button type="button" aria-label="关闭任务清单" onClick={() => { setOpen(false); trigger.current?.focus(); }}><X size={18} /></button></div>
-      <ul className="es-task-checklist">{tasks.map(task => <li key={task.id} className={(task.main ? 'is-main ' : '') + (task.completed ? 'is-completed' : '')} aria-label={`${task.main ? '主任务：' : ''}${task.title}，${task.completed ? '已完成' : '未完成'}`}>
-        <span className="es-task-check" aria-hidden="true">{task.completed && <Check size={14} strokeWidth={3} />}</span>
-        {task.main && <span className="es-main-task-label">主任务</span>}<span className="es-task-row-title">{task.title}</span>
-      </li>)}</ul>
+      <div className="es-task-popover-heading"><h2>场景任务</h2><button type="button" aria-label="关闭任务清单" onClick={() => { setOpen(false); trigger.current?.focus(); }}><X size={18} /></button></div>
+      <div className="es-task-checklist">
+        {tasks.filter(task => task.main).map(task => <div className="es-popover-main-task" key={task.id}><span className="es-task-group-label">主任务</span><strong className="es-task-row-title" lang="en">{task.title}</strong></div>)}
+        {tasks.some(task => !task.main) && <div className="es-popover-sub-task-group"><h3 className="es-task-group-label">子任务</h3><ol>{tasks.filter(task => !task.main).map((task, index) => <li key={task.id}><span className="es-task-number" aria-hidden="true">{index + 1}</span><span className="es-task-row-title" lang="en">{task.title}</span></li>)}</ol></div>}
+      </div>
     </section>}
   </div>;
 }
