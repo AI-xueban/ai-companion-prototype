@@ -295,15 +295,11 @@ export function EnglishSpeaking({ onClose }: { onClose: () => void }) {
     const version = playbackVersion.current;
     const utterance = new SpeechSynthesisUtterance(value);
     const gender = session.sceneSnapshot?.botGender;
-    const voice = selectSpeakingDemoVoice(window.speechSynthesis.getVoices(), gender);
-    if (!voice) {
-      setPlayingKey(null);
-      setReplyAudioDone(true);
-      setAudioError('当前设备暂无与AI角色性别匹配的英文音色');
-      return;
-    }
-    utterance.voice = voice;
-    utterance.lang = voice.lang;
+    // Prototype playback may use any available English voice; formal gender mapping is documented separately.
+    const voices = window.speechSynthesis.getVoices();
+    const voice = selectSpeakingDemoVoice(voices, gender) ?? voices.find(item => /^en(?:-|_)/i.test(item.lang));
+    if (voice) utterance.voice = voice;
+    utterance.lang = voice?.lang || 'en-US';
     utterance.rate = speed;
     utterance.onstart = () => {
       if (playbackVersion.current !== version) return;
