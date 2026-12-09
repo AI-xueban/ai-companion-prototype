@@ -929,7 +929,20 @@ body.dw-ui-new #app .hp-student-browse .hp-card.hp-student-submission{padding:18
 .hp-summary-progress small{font-size:11px;color:#526e84}
 
 /* Question overview entry and rate emphasis. */
-.hp-question-card .hp-question-entry .hp-browse-rate b{font-size:24px;color:#c87359}.hp-question-card .hp-question-entry .hp-browse-rate small{font-size:11px;color:#8195a5}.hp-question-card .hp-question-meta{flex-wrap:wrap;white-space:normal;overflow:visible}.hp-question-wrong-entry{margin-top:8px;font-size:12px}.hp-graded-summary header .hp-text-button{font-size:12px;white-space:nowrap}
+.hp-question-card .hp-question-entry .hp-browse-rate b{font-size:24px;color:#3478f6}.hp-question-card .hp-question-entry .hp-browse-rate small{font-size:13px;color:#60798d}.hp-question-card .hp-question-meta{flex-wrap:wrap;white-space:normal;overflow:visible}.hp-question-wrong-entry{margin-top:8px;font-size:13px}.hp-graded-summary header .hp-text-button{font-size:12px;white-space:nowrap}
+/* Teacher grading cards share the teacher theme and readable typography. */
+.hp-question-card,.hp-question-overview{--grading-primary:#3478f6;--grading-text:#163f5b;--grading-secondary:#60798d;font-family:inherit;color:var(--grading-text)}
+.hp-question-card button,.hp-question-overview button{font-family:inherit}
+.hp-question-card .hp-question-entry strong,.hp-question-overview>.hp-line strong{font-size:16px;line-height:24px;color:var(--grading-text)}
+.hp-question-card .hp-question-entry>.hp-line{gap:12px}
+.hp-question-card .hp-question-entry .hp-browse-rate b,.hp-question-overview .hp-browse-rate b{color:var(--grading-primary);line-height:32px}
+.hp-question-card .hp-question-meta{gap:8px;margin-top:12px;text-align:left}
+.hp-question-card .hp-question-meta small,.hp-question-card-photo>small,.hp-question-overview .hp-browse-rate small{font-size:13px;line-height:20px;color:var(--grading-secondary)}
+.hp-question-card .hp-question-statuses{flex:0 1 auto;flex-wrap:wrap;gap:6px}
+.hp-question-card .hp-question-statuses span{padding:3px 6px;font-size:12px;line-height:18px;background:#eef4fc;color:var(--grading-text)}
+.hp-question-card .hp-text-button,.hp-question-card .hp-question-image-hint,.hp-question-overview .hp-question-image-hint{font-size:13px;line-height:20px;color:var(--grading-primary)}
+.hp-question-card .hp-text-button{min-height:44px}
+.hp-question-card .hp-question-image-hint,.hp-question-overview .hp-question-image-hint{position:static;display:block;padding:10px 12px;text-align:right;background:#fff}
 
 .hp-correction-counts{display:flex;justify-content:space-around;margin-top:16px}.hp-correction-counts button{display:flex;flex-direction:column;gap:8px;background:none;border:0;color:#008fdb}.hp-correction-counts b{font-size:26px}.hp-correction-counts span{font-size:12px;color:#8095a8}.hp-correction-feedback{padding:12px;border-radius:12px;background:#fff7e7;margin-top:12px}.hp-correction-sheet .hp-original{width:100%;height:auto;border-radius:12px}.hp-correction-sheet h3{margin:18px 0 10px;font-size:15px}.hp-correction-sheet .hp-tabs{display:flex}.hp-correction-sheet .hp-line{margin:10px 0}
 
