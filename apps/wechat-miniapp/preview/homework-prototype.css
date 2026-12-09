@@ -1147,3 +1147,32 @@ body.dw-ui-new #app .hp-draft-preview-content.parent-main .hp-whole-submission .
 .hp-parent-unified-info h3{font-size:16px;line-height:24px;margin:0 0 10px}.hp-parent-unified-info .hp-parent-requirements{border-top:1px solid #f0dfd2;padding-top:12px;margin:0}.hp-parent-unified-info .hp-inline-instructions p{font-size:16px;line-height:26px;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
 .hp-parent-inline-attachments{margin-top:16px;padding-top:12px;border-top:1px solid #f0dfd2}.hp-parent-inline-attachments .hp-attachment-list{margin:0}.hp-parent-inline-attachments .hp-attachment-card{min-width:0;max-width:100%}
 .hp-parent-whole-detail .hp-parent-item{border-radius:16px;padding:16px}.hp-parent-whole-detail .hp-item-head>strong{font-size:16px}.hp-parent-whole-detail .hp-item-head{margin-bottom:16px}.hp-parent-whole-detail .hp-item-action{min-height:48px;box-shadow:none!important}.hp-parent-whole-detail .hp-item-hint{font-size:13px;line-height:20px;margin:8px 0}.hp-parent-whole-detail .hp-photo-demo-link{min-height:44px;font-size:13px}.hp-parent-whole-detail>.hp-record-metrics{margin:0 0 16px}.hp-whole-submit-title{font-size:16px;margin:0 0 8px}
+
+/* Correction overlays are bounded by the phone canvas, not the desktop viewport. */
+.hp-correction-mask>.hp-correction-sheet{max-height:88%;overscroll-behavior:contain}
+.hp-correction-sheet.hp-correction-list{display:flex;flex-direction:column;overflow:hidden;padding:0}
+.hp-correction-list>header{flex:none;margin:0;padding:12px 20px 4px;background:#fff}
+.hp-correction-list>header button{min-width:44px;min-height:44px;font-size:14px;cursor:pointer}
+.hp-correction-list>.hp-tabs{flex:none;margin:0;padding:8px 20px 12px;background:#fff;border-bottom:1px solid #e5edf5}
+.hp-correction-list-body{min-height:0;overflow:auto;overscroll-behavior:contain;padding:12px 20px max(24px,env(safe-area-inset-bottom))}
+/* 弹层以手机画布为高度边界，长内容滚动时保留退出入口。 */
+.hp-source-mask>.hp-source-sheet{box-sizing:border-box;max-height:92%;overflow-y:auto;overscroll-behavior:contain}
+.hp-source-mask>.hp-worksheet-sheet{max-height:88%}
+.hp-date-mask>.hp-date-sheet{max-height:94%;overscroll-behavior:contain}
+.hp-source-mask>.hp-material-preview-sheet{max-height:90%;overscroll-behavior:contain}
+.hp-source-mask>.hp-review-dialog{max-height:92%;box-sizing:border-box}
+.hp-recipient-picker-mask>.hp-recipient-picker-sheet{max-height:min(88%,710px)}
+.hp-recipient-picker-sheet>header,.hp-review-heading,.hp-review-footer,.hp-teacher-feedback-sheet>header{flex-shrink:0}
+.hp-teacher-feedback-sheet>.hp-teacher-feedback-list{min-height:0}
+.hp-worksheet-sheet>header,.hp-date-sheet>header,.hp-material-preview-sheet>header,.hp-correction-sheet:not(.hp-correction-list)>header{position:sticky;top:0;z-index:2;background:#fff}
+.hp-worksheet-sheet>header,.hp-date-sheet>header,.hp-material-preview-sheet>header,.hp-correction-sheet:not(.hp-correction-list)>header{box-shadow:0 -20px 0 20px #fff}
+.hp-grading-scope{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:10px;margin-bottom:16px}
+.hp-grading-scope label{min-width:0;font-size:13px;color:#637a8d}
+.hp-grading-scope label>span{display:block;margin-bottom:6px}
+.hp-grading-scope select{box-sizing:border-box;width:100%;min-height:44px;border:1px solid #dce7f4;border-radius:12px;padding:8px;color:#183b56;background:#f4f8ff;font:inherit;font-size:14px;text-overflow:ellipsis}
+.hp-grading-scope select:disabled{opacity:1;color:#637a8d;background:#f5f7fa}
+.hp-question-result-filters{margin:16px 0 8px}
+.hp-question-result-filters button{min-height:44px;font-size:14px}
+.hp-question-result-filters button.active{color:#3478f6;border-color:#3478f6;background:#edf4ff}
+.hp-grading-scope select:focus-visible{outline:2px solid #3478f6;outline-offset:2px}
+.hp-grading-entries>div{gap:12px}.hp-grading-entries strong{min-width:0;overflow-wrap:anywhere}.hp-grading-entries button{flex:none;min-height:44px}
