@@ -917,6 +917,9 @@ body.dw-ui-new #app .hp-student-browse .hp-card.hp-student-submission{padding:18
 .hp-browse-search{display:block;margin:12px 0;color:#6e879b;font-size:12px}.hp-browse-search input{display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:12px;border:1px solid #d4e5f0;border-radius:12px;background:#fff;color:#173f62;font:inherit;font-size:14px}.hp-browse-rate{text-align:right;flex-shrink:0}.hp-browse-rate b{font-size:24px;color:#c87359}.hp-browse-rate small,.hp-question-overview small{display:block}.hp-browse-actions{display:flex;gap:10px;margin:12px 0}.hp-browse-actions>button{flex:1;margin:0}.hp-whole-questions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.hp-browse-review-mask{align-items:stretch}.hp-browse-review{display:flex;flex-direction:column;width:100%;max-height:100%;border-radius:16px}.hp-browse-review .hp-review-scroll{flex:1;overflow:auto}.hp-browse-review header{padding-bottom:12px}.hp-browse-review .hp-field{margin-top:16px}
 
 .hp-paper-preview>.hp-question-photo-crop{padding:0;margin:0;display:block}.hp-question-overview>.hp-line>div:first-child{min-width:0}.hp-question-overview>.hp-line strong{display:block}.hp-browse-review{box-sizing:border-box}.hp-browse-review .hp-review-scroll{min-height:0}.hp-browse-review .hp-review-footer{flex-shrink:0}
+.hp-grade-dialog.hp-browse-review{padding:0;border-radius:0;overflow:hidden}
+.hp-browse-review>.wx-header{flex-shrink:0;padding:0;background:#fff}
+.hp-browse-review>.wx-header .wx-title{margin:0;font-size:18px}
 
 .hp-roster-card.hp-roster-static{cursor:default}.hp-roster-card.hp-roster-static:hover{transform:none}
 
@@ -1189,3 +1192,13 @@ body.dw-ui-new #app .hp-draft-preview-content.parent-main .hp-whole-submission .
 .hp-question-result-filters button.active{color:#3478f6;border-color:#3478f6;background:#edf4ff}
 .hp-grading-scope select:focus-visible{outline:2px solid #3478f6;outline-offset:2px}
 .hp-grading-entries>div{gap:12px}.hp-grading-entries strong{min-width:0;overflow-wrap:anywhere}.hp-grading-entries button{flex:none;min-height:44px}
+.hp-correction-student-picker{display:block;color:#60798d;font-size:13px;margin:12px 0}
+.hp-correction-student-picker select{box-sizing:border-box;display:block;width:100%;min-height:44px;margin-top:6px;padding:8px 12px;border:1px solid #dce7f4;border-radius:12px;background:#f4f8ff;color:#163f5b;font:inherit}
+.hp-teacher-correction-history{margin:20px 0;border-top:1px solid #e5edf5}
+.hp-teacher-correction-history details{padding:8px 0;border-bottom:1px solid #e5edf5}
+.hp-teacher-correction-history summary{display:flex;align-items:center;min-height:44px;cursor:pointer;color:#287cca;font-size:14px}
+.hp-teacher-correction-history p{overflow-wrap:anywhere;white-space:pre-wrap}
+.hp-teacher-correction-history audio{width:100%}
+.hp-correction-review>header button{min-width:44px;min-height:44px;font-size:14px;color:#287cca;cursor:pointer}
+.hp-teacher-correction-history summary::after{content:'⌄';margin-left:auto;padding-left:8px}
+.hp-teacher-correction-history details[open]>summary::after{content:'⌃'}
