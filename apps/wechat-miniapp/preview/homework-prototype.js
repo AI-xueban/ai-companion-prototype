@@ -1047,20 +1047,29 @@ window.homeworkPrototype = (() => {
       showResult(partial);
     });
     // 原生 dialog 位于浏览器顶层，需要显式对齐评审手机画布。
-    const downloadScreen = document.querySelector('.screen');
+    const downloadScreen = trigger?.closest('.screen') || document.querySelector('.screen');
     const alignDownloadDialog = () => {
-      if (!downloadScreen) return;
-      const rect = downloadScreen.getBoundingClientRect();
-      Object.assign(dialog.style, {left:`${rect.left}px`,right:'auto',bottom:`${window.innerHeight-rect.bottom}px`,width:`${rect.width}px`,maxHeight:`${Math.max(0,rect.height-24)}px`,margin:'0'});
+      const viewport = window.visualViewport;
+      const viewLeft = viewport?.offsetLeft || 0, viewTop = viewport?.offsetTop || 0;
+      const viewRight = viewLeft + (viewport?.width || window.innerWidth);
+      const viewBottom = viewTop + (viewport?.height || window.innerHeight);
+      const rect = downloadScreen?.getBoundingClientRect() || {left:viewLeft,right:viewRight,top:viewTop,bottom:viewBottom};
+      const left = Math.max(viewLeft,rect.left), right = Math.min(viewRight,rect.right);
+      const top = Math.max(viewTop,rect.top), bottom = Math.min(viewBottom,rect.bottom);
+      Object.assign(dialog.style, {left:`${left}px`,right:'auto',top:'auto',bottom:`${window.innerHeight-bottom}px`,width:`${Math.max(0,right-left)}px`,maxHeight:`${Math.max(0,bottom-top-24)}px`,margin:'0'});
     };
     const downloadResizeObserver = downloadScreen && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(alignDownloadDialog) : null;
     downloadResizeObserver?.observe(downloadScreen);
     window.addEventListener('resize',alignDownloadDialog);
     window.addEventListener('scroll',alignDownloadDialog,true);
+    window.visualViewport?.addEventListener('resize',alignDownloadDialog);
+    window.visualViewport?.addEventListener('scroll',alignDownloadDialog);
     dialog.addEventListener('close',()=>{
       downloadResizeObserver?.disconnect();
       window.removeEventListener('resize',alignDownloadDialog);
       window.removeEventListener('scroll',alignDownloadDialog,true);
+      window.visualViewport?.removeEventListener('resize',alignDownloadDialog);
+      window.visualViewport?.removeEventListener('scroll',alignDownloadDialog);
       dialog.remove();
       if (trigger?.isConnected) trigger.focus();
     },{once:true});
