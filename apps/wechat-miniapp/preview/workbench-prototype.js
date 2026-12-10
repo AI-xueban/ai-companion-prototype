@@ -18,21 +18,49 @@ window.workbenchPrototype = (() => {
   let subjectPeriod = '7d';
   let correctionRoute = null, correctionTrail = [], correctionLegacy = false, correctionBrowseMode='source';
   const correctionHome = () => state.tab === 'overview' && !state.studentId && !issueBrowse && !focusPage;
-  function correctionModel() {
+  function correctionReport() {
     const full = learning.queryLearning('30d','all',state.view === 'subject' ? learningSubject : 'all','all',true);
     const ids = classIds(), allowed = new Set(full.roster.filter(s=>ids.includes(s.classId)).map(s=>s.id));
     const source = window.correctionLearning.correctionSource({...full,roster:full.roster.filter(s=>allowed.has(s.id)),activities:full.activities.filter(a=>allowed.has(a.studentId)),answers:full.answers.filter(a=>allowed.has(a.studentId))},state.view==='subject'?learningSubject:'all');
-    return window.correctionLearning.correctionPage(source,{role:state.view,subject:state.view==='subject'?learningSubject:'all',days:parseInt(state.view==='subject'?subjectPeriod:state.period),browseMode:correctionBrowseMode},correctionRoute||{page:'home'});
+    return source;
+  }
+  function correctionModel() {
+    const source=correctionReport(),ranking=correctionRoute?.page==='ranking';
+    const model=window.correctionLearning.correctionPage(source,{role:state.view,subject:state.view==='subject'?learningSubject:'all',days:parseInt(state.view==='subject'?subjectPeriod:state.period),browseMode:correctionBrowseMode},ranking?{...correctionRoute,page:'home'}:correctionRoute||{page:'home'});
+    return ranking?{...model,title:'Top错题榜',home:false,cards:[],periods:correctionRoute.start?[]:[1,7,14,30]}:model;
   }
   const correctionAction = route => `workbenchPrototype.correctionGo(${esc(JSON.stringify(route))})`;
+
+  function teacherTopQuestions(model=correctionModel()) {
+    if(state.view!=='subject')return [];
+    const [start,end]=model.date.split(' 至 '),groups=window.correctionLearning.correctionGroups(correctionReport(),model.days,start,end),questions=new Map();
+    for(const g of groups){if(!questions.has(g.questionId))questions.set(g.questionId,{id:g.questionId,stem:g.stem,source:g.sourceName,number:g.sourceNumber,people:new Set(),submitted:new Set()});const q=questions.get(g.questionId);q.people.add(g.studentId);if(g.chains.some(chain=>chain.corrections.length))q.submitted.add(g.studentId);}
+    const rows=[...questions.values()].map(q=>({...q,people:q.people.size,submitted:q.submitted.size})).sort((a,b)=>b.people-a.people||a.id.localeCompare(b.id));
+    return rows.map((q,index)=>({...q,rank:rows.findIndex(x=>x.people===q.people)+1,route:{page:'question',days:model.days,classId:state.classId,subject:learningSubject,start,end,questionId:q.id}}));
+  }
+  function teacherRankCard(model,all=false) {
+    const ranked=teacherTopQuestions(model),rows=all?ranked:ranked.slice(0,5),header=all?'全部错题 · '+ranked.length+'道':'Top错题榜';
+    return '<section class="cl-card tl-rank-card"><div class="cl-head"><h3>'+header+'</h3>'+(!all&&ranked.length?'<button aria-label="查看全部Top错题榜'+ranked.length+'道" onclick="'+correctionAction({page:'ranking',days:model.days})+'">全部 '+ranked.length+'道 ›</button>':'')+'</div><p class="tl-ranking-rule">按答错人数排序 · 同人数并列</p>'+(!rows.length?'<p class="cl-muted">当前范围暂无已确认错题</p>':rows.map(q=>'<button class="tl-rank-row" aria-label="第'+q.rank+'名，'+esc(q.source)+(q.number?'第'+q.number+'题':'，'+esc(q.stem))+'，'+q.people+'人答错" onclick="'+correctionAction(q.route)+'"><span class="tl-rank-number">'+q.rank+'</span><span class="tl-rank-content"><span class="tl-rank-stem">'+esc(q.stem)+'</span><small>'+esc(q.source)+(q.number?' · 第'+q.number+'题':'')+'</small></span><span class="tl-rank-count"><strong>'+q.people+'</strong><small>人答错</small><span aria-hidden="true">›</span></span></button>').join(''))+'</section>';
+  }
+  function teacherSummary(card){const n=card.summary;return '<section class="cl-card tl-summary-card"><div class="cl-head"><h3>'+(correctionRoute?.page==='week'?'该周错题与订正':state.view==='subject'?'班科错题概况':'全班错题概况')+'</h3><button onclick="'+correctionAction({...card.route,page:'explain'})+'">统计说明 ⓘ</button></div><button class="tl-summary-main" aria-label="查看学生订正情况" onclick="'+correctionAction(card.route)+'"><span class="tl-summary-cohort"><span><strong>'+n.questions+'<small>道</small></strong>错题</span><span><strong>'+n.people+'<small>人</small></strong>涉及学生</span></span><span class="tl-summary-progress"><span>有订正 <b>'+n.submitted+'</b>人</span><span>全部改对 <b>'+n.fixed+'</b>人</span><span aria-hidden="true">›</span></span></button></section>';}
+  function teacherCards(model){
+    let cards=[...model.cards];
+    if(model.home&&state.view==='subject'){cards=cards.map(c=>c.browseModes?{...c,title:'按来源或知识点查题'}:c);cards.splice(1,0,{topRanking:true});}
+    if(state.view==='homeroom'&&(model.home||correctionRoute?.page==='week')){const index=cards.findIndex(c=>c.title==='需要关注的学生'||c.title==='需要跟进');if(index>=0){const [follow]=cards.splice(index,1),n=cards.find(c=>c.summary)?.summary;cards.splice(1,0,{...follow,title:'优先跟进的学生',action:n?'全部 '+(n.people-n.fixed)+'人':follow.action,note:'多科有待跟进记录的学生优先'});}}
+    return cards;
+  }
+
   function renderCorrection() {
     const m=correctionModel(), base=correctionRoute||{page:'home'};
+    if(typeof requestAnimationFrame==='function')requestAnimationFrame(()=>{const panel=document.getElementById('dw-state');if(!panel)return;let note=document.getElementById('tl-demo-note');if(!note){note=document.createElement('span');note.id='tl-demo-note';panel.appendChild(note);}note.textContent='教师学情演示数据 · '+m.snapshot.replace(' · 演示数据','');});
     const row=x=>`<${x.route?'button':'div'} class="cl-row" ${x.route?`onclick="${correctionAction(x.route)}"`:''}><span><strong>${esc(x.title)}</strong>${x.detail?`<small>${esc(x.detail)}</small>`:''}</span><span class="cl-value ${esc(x.state||'')}">${esc(x.value||'')}${x.route?' ›':''}</span></${x.route?'button':'div'}>`;
-    const cards=m.cards.map(c=>`<section class="cl-card ${c.layout==='entries'?'cl-entries':c.layout==='questions'?'cl-question-list':''}">${c.title || c.action ? `<div class="cl-head"><h3>${esc(c.title)}</h3>${c.action?`<button onclick="${correctionAction(c.summary?{...base,page:'explain'}:c.route)}">${esc(c.action)}${c.summary?' ⓘ':' ›'}</button>`:''}</div>` : ''}${c.browseModes?`<div class="cl-browse-modes" role="group" aria-label="错题分组方式">${c.browseModes.map(mode=>`<button aria-pressed="${mode.active}" onclick="workbenchPrototype.correctionMode('${mode.id}')">${mode.label}</button>`).join('')}</div>`:''}${c.summary?`<button class="cl-summary" aria-label="查看学生订正情况" onclick="${correctionAction(c.route)}"><span><b>${c.summary.questions}<small>道</small></b>错题</span><span><b>${c.summary.people}<small>人</small></b>涉及学生</span><span><b>${c.summary.submitted}<small>人</small></b>有订正</span><span><b>${c.summary.fixed}<small>人</small></b>全部改对</span><i>›</i></button>`:''}${c.text?`<p class="cl-text">${esc(c.text)}</p>`:''}${c.states?`<div class="cl-states">${c.states.map(s=>`<button class="${s.id} ${s.active?'active':''}" aria-pressed="${s.active}" onclick="${correctionAction(s.route)}"><b>${s.value}<small> 人</small></b><span>${s.label}</span></button>`).join('')}</div>`:''}${c.rows.map(row).join('')}${!c.rows.length&&!c.text&&!c.summary&&!c.states&&!c.note?'<p class="cl-muted">当前范围暂无记录</p>':''}${c.note?`<p class="cl-muted">${esc(c.note)}</p>`:''}</section>`);
+    const updated=(m.home||correctionRoute?.page==='week')&&['subject','homeroom'].includes(state.view);
+    if(correctionRoute?.page==='ranking')return '<div class="cl-learning tl-ranking"><p class="tl-ranking-scope">'+esc(m.scope)+'</p><div class="cl-period"><span>'+esc(m.compactDate)+'</span><div>'+m.periods.map(d=>'<button class="'+(d===m.days?'active':'')+'" onclick="workbenchPrototype.correctionPeriod('+d+')">'+(d===1?'今天':'近'+d+'天')+'</button>').join('')+'</div></div>'+teacherRankCard(m,true)+'</div>';
+    const cards=teacherCards(m).map(c=>c.topRanking?teacherRankCard(m):updated&&c.summary?teacherSummary(c):`<section class="cl-card ${c.layout==='entries'?'cl-entries':c.layout==='questions'?'cl-question-list':''}">${c.title || c.action ? `<div class="cl-head"><h3>${esc(c.title)}</h3>${c.action?`<button onclick="${correctionAction(c.summary?{...base,page:'explain'}:c.route)}">${esc(c.action)}${c.summary?' ⓘ':' ›'}</button>`:''}</div>` : ''}${c.browseModes?`<div class="cl-browse-modes" role="group" aria-label="错题分组方式">${c.browseModes.map(mode=>`<button aria-pressed="${mode.active}" onclick="workbenchPrototype.correctionMode('${mode.id}')">${mode.label}</button>`).join('')}</div>`:''}${c.summary?`<button class="cl-summary" aria-label="查看学生订正情况" onclick="${correctionAction(c.route)}"><span><b>${c.summary.questions}<small>道</small></b>错题</span><span><b>${c.summary.people}<small>人</small></b>涉及学生</span><span><b>${c.summary.submitted}<small>人</small></b>有订正</span><span><b>${c.summary.fixed}<small>人</small></b>全部改对</span><i>›</i></button>`:''}${c.text?`<p class="cl-text">${esc(c.text)}</p>`:''}${c.states?`<div class="cl-states">${c.states.map(s=>`<button class="${s.id} ${s.active?'active':''}" aria-pressed="${s.active}" onclick="${correctionAction(s.route)}"><b>${s.value}<small> 人</small></b><span>${s.label}</span></button>`).join('')}</div>`:''}${c.rows.map(row).join('')}${!c.rows.length&&!c.text&&!c.summary&&!c.states&&!c.note?'<p class="cl-muted">当前范围暂无记录</p>':''}${c.note?`<p class="cl-muted">${esc(c.note)}</p>`:''}</section>`);
     // Filters/search sit immediately before the result list, after the state panel.
     const controls=(m.filters.length?`<div class="cl-filters">${m.filters.map(f=>`<button class="${f.active?'active':''}" aria-pressed="${f.active}" onclick="${correctionAction(f.route)}">${esc(f.label)}</button>`).join('')}</div>`:'')+(m.search?`<input class="cl-search" aria-label="按姓名查找学生" placeholder="搜索学生姓名" value="${esc(m.query)}" onchange="workbenchPrototype.correctionSearch(this.value)">`:'');
     if(controls)cards.splice(Math.max(1,cards.length-1),0,controls);
-    return `<div class="cl-learning">${!m.home?`<p class="cl-muted">${esc(m.scope)}</p>`:''}${m.week?`<div class="cl-week"><button aria-label="上一周" onclick="${correctionAction(m.week.previous)}">‹</button><strong>${esc(m.week.label)}</strong><button aria-label="下一周" ${m.week.next?`onclick="${correctionAction(m.week.next)}"`:'disabled'}>›</button></div>`:''}<div class="cl-period"><span title="${esc(m.date)}">${esc(m.compactDate)}</span><div>${m.periods.map(d=>`<button class="${d===m.days?'active':''}" onclick="workbenchPrototype.correctionPeriod(${d})">${d===1?'今天':'近'+d+'天'}</button>`).join('')}</div></div><p class="cl-snapshot">${esc(m.snapshot)}</p>${cards.join('')}<div class="cl-footer">${m.footer.map(row).join('')}</div></div>`;
+    return `<div class="cl-learning ${updated?'tl-home':''}">${!m.home?`<p class="cl-muted">${esc(m.scope)}</p>`:''}${m.week?`<div class="cl-week"><button aria-label="上一周" onclick="${correctionAction(m.week.previous)}">‹</button><strong>${esc(m.week.label)}</strong><button aria-label="下一周" ${m.week.next?`onclick="${correctionAction(m.week.next)}"`:'disabled'}>›</button></div>`:''}<div class="cl-period"><span title="${esc(m.date)}">${esc(m.compactDate)}</span><div>${m.periods.map(d=>`<button class="${d===m.days?'active':''}" onclick="workbenchPrototype.correctionPeriod(${d})">${d===1?'今天':'近'+d+'天'}</button>`).join('')}</div></div><p class="cl-snapshot">${esc(updated?m.snapshot.replace(' · 演示数据',''):m.snapshot)}</p>${cards.join('')}<div class="cl-footer">${m.footer.map(row).join('')}</div></div>`;
   }
   let personalRange = null, personalFilter = 'all', personalTopic = 'all', personalExpanded = [];
   let personalDatesOpen = false, personalDraftStart = '', personalDraftEnd = '', personalDateError = '';
@@ -543,8 +571,10 @@ window.workbenchPrototype = (() => {
   }
   return { renderLearning, renderHomework, getScope: () => ({ ...state, classIds: classIds() }), getGrantedViews: () => [...granted],
     getCorrectionModel: correctionModel,
+    getTopMistakes: teacherTopQuestions,
     correctionGo(route) {
       if(!route||typeof route.page!=='string')return;
+      if(route.page==='ranking'&&state.view!=='subject')return;
       if(route.page.startsWith('legacy-')&&state.view!=='subject')return;
       const y=document.getElementById('teacher-tab-panel')?.scrollTop||0;
       if(route.page.startsWith('legacy-')){correctionLegacy=true;if(route.page==='legacy-stage')this.materialGo({kind:'stage',days:route.days||7});else if(route.page==='legacy-roster'){state.tab='students';refresh();}else this.student(route.studentId,(route.days||correctionModel().days)+'d');return;}
