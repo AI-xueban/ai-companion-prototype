@@ -393,3 +393,6 @@
 
 /* Corrections remain a first-level report metric beside attempts and AI sessions. */
 .gl-main .gl-summary-corrections{border-top:1px solid #eee6dc;padding-bottom:4px}.gl-main .gl-summary-corrections .gl-mistake-row{padding:10px 8px;min-height:44px}.gl-main .gl-summary-corrections .gl-mistake-row:first-child{border-bottom:0}.gl-main .gl-summary-corrections .gl-correction-progress{margin:0;padding:0 8px 10px;font-size:13px;line-height:1.65;color:#687b6b}.gl-main .gl-summary-corrections .gl-mistake-empty{color:#747b74;font-size:13px}
+
+/* All existing content types share compact, independent record entrances. */
+.gl-main .gl-content-overview{padding:14px 16px 0;margin-bottom:14px}.gl-main .gl-content-overview h2{font-size:16px;line-height:1.7;margin:0 0 4px}.gl-main .gl-content-row{display:flex;align-items:center;gap:12px;width:100%;min-height:66px;text-align:left;padding:12px 0}.gl-main .gl-content-row+.gl-content-row{border-top:1px solid #eee6dc}.gl-main .gl-content-row strong{font-size:15px;line-height:1.65;font-weight:600}.gl-main .gl-content-count{display:flex;align-items:center;gap:10px;flex-shrink:0;font-size:14px;color:#38473d}.gl-main .gl-content-empty{color:#747b74}.gl-main .gl-content-empty .gl-content-count{color:#747b74}
