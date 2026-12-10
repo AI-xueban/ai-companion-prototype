@@ -52,6 +52,7 @@ export const PracticeShortageDialog: React.FC<PracticeShortageDialogProps> = ({
     || variant === 'subject_daily_limit';
   const resolvedCancelLabel = cancelLabel
     ?? (isHardBlock ? '知道了' : '先不练了');
+  const conditionLabel = scenarioLabel ? `${difficulty} · ${scenarioLabel}` : difficulty;
   const title = variant === 'daily_limit'
     ? '今日练习次数已经达到上限啦'
     : variant === 'subject_daily_limit'
@@ -68,8 +69,8 @@ export const PracticeShortageDialog: React.FC<PracticeShortageDialogProps> = ({
       : variant === 'empty_bank'
         ? `${scopeLabel === '当前小节' ? '当前章节' : scopeLabel}还没有可练的题，请先换其他内容再试。`
         : variant === 'no_new'
-          ? `${scopeLabel}「${difficulty} · ${scenarioLabel}」的题你都做过了。可以换一档难度继续做新题。`
-          : `${scopeLabel}「${difficulty} · ${scenarioLabel}」还剩 ${availableCount} 道新题，不够 ${requestedCount} 道。可以先做，或换难度试试。`;
+          ? `${scopeLabel}「${conditionLabel}」的题你都做过了。可以换一档难度继续做新题。`
+          : `${scopeLabel}「${conditionLabel}」还剩 ${availableCount} 道新题，不够 ${requestedCount} 道。可以先做，或换难度试试。`;
 
   return (
     <AnimatePresence>

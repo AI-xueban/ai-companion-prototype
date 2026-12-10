@@ -322,7 +322,6 @@ export const SyncSelfTestPage: React.FC<SyncSelfTestPageProps> = ({
     if (assembleTimerRef.current) window.clearTimeout(assembleTimerRef.current);
   }, []);
   const [setupDifficulty, setSetupDifficulty] = useState<PracticeDifficulty>('中等');
-  const [setupScenario, setSetupScenario] = useState<PracticeScenarioCode>(DEFAULT_PRACTICE_SCENARIO);
   const [shortageOverlay, setShortageOverlay] = useState<{
     kind: PracticeShortageKind;
     variant: 'below_count' | 'no_new' | 'empty_bank' | 'daily_limit' | 'subject_daily_limit';
@@ -502,7 +501,7 @@ export const SyncSelfTestPage: React.FC<SyncSelfTestPageProps> = ({
         scenarioLabel: setup.scenarioLabel,
         questionTypeCounts: setup.questionTypeCounts,
         includeAnswerAnalysis: setup.includeAnswerAnalysis,
-        title: mode === 'print' && setup.paperTitle ? setup.paperTitle : `${practiceKind === 'unit' ? '单元测试' : '精准练习'} · ${setup.questionCount}题 · ${setup.difficulty} · ${setup.scenarioLabel}`,
+        title: mode === 'print' && setup.paperTitle ? setup.paperTitle : `${practiceKind === 'unit' ? '单元测试' : '精准练习'} · ${setup.questionCount}题 · ${setup.difficulty}`,
       };
       if (mode === 'print') {
         const printPayload = { ...payload, printExceptionDemo };
@@ -552,7 +551,6 @@ export const SyncSelfTestPage: React.FC<SyncSelfTestPageProps> = ({
     }
     if (!setupDraft) {
       setSetupDifficulty('中等');
-      setSetupScenario(DEFAULT_PRACTICE_SCENARIO);
       setSetupDraft({
         questionCount: mode === 'print' ? Math.max(20, recommendedCount) : recommendedCount,
         difficulty: '中等',
@@ -711,7 +709,6 @@ export const SyncSelfTestPage: React.FC<SyncSelfTestPageProps> = ({
             assembling={isAssembling}
             dailyQuotaReached={setupMode === 'print' && printExceptionDemo === 'daily_limit'}
             initialDifficulty={setupDraft?.difficulty ?? setupDifficulty}
-            initialScenario={setupDraft?.scenario ?? setupScenario}
             onDraftChange={setSetupDraft}
             onBackToScope={() => {
               if (assembleTimerRef.current) window.clearTimeout(assembleTimerRef.current);
@@ -731,7 +728,7 @@ export const SyncSelfTestPage: React.FC<SyncSelfTestPageProps> = ({
               variant={shortageOverlay.variant}
               scopeLabel="所选范围"
               difficulty={shortageOverlay.difficulty}
-              scenarioLabel={shortageOverlay.scenarioLabel}
+              scenarioLabel=""
               availableCount={shortageOverlay.availableCount}
               requestedCount={shortageOverlay.requestedCount}
               canLower={Boolean(availableShift(shortageOverlay.difficulty, -1))}

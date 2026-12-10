@@ -93,7 +93,7 @@ interface PracticeSetupDialogProps {
   cancelLabel?: string;
   /** 弹窗主标题，按入口区分（精准练习 / 单元测试） */
   title?: string;
-  /** 引导学生完成题量、难度、场景选择 */
+  /** 引导学生完成题量、难度选择 */
   guideText?: string;
   /** 打印试卷可选择纸质题型，并使用更大的题量范围。 */
   mode?: 'online' | 'print';
@@ -102,7 +102,6 @@ interface PracticeSetupDialogProps {
   /** 打印助手当日组卷次数已满时，在设置页直接拦截。 */
   dailyQuotaReached?: boolean;
   initialDifficulty?: PracticeDifficulty;
-  initialScenario?: PracticeScenarioCode;
   /** Persists edits while the user returns to modify the selected scope. */
   onDraftChange?: (draft: Pick<PracticeSetupResult, 'questionCount' | 'difficulty' | 'scenario' | 'questionTypeCounts'>) => void;
   /** Returns to the selection page without submitting a paper request. */
@@ -125,14 +124,13 @@ export const PracticeSetupDialog: React.FC<PracticeSetupDialogProps> = ({
   questionMax = PRACTICE_QUESTION_MAX,
   startLabel,
   cancelLabel = '暂不开始',
-  title = '请先选择题量、难度和场景',
+  title = '请选择题量和难度',
   guideText,
   mode = 'online',
   questionPresets = PRACTICE_QUESTION_PRESETS,
   assembling = false,
   dailyQuotaReached = false,
   initialDifficulty = '中等',
-  initialScenario = DEFAULT_PRACTICE_SCENARIO,
   onDraftChange,
   onBackToScope,
   onClose,
@@ -144,7 +142,8 @@ export const PracticeSetupDialog: React.FC<PracticeSetupDialogProps> = ({
     Math.min(questionMax, Math.max(PRACTICE_QUESTION_MIN, value));
   const [questionCount, setQuestionCount] = useState(() => clampCount(initialQuestionCount ?? recommendedCount));
   const [difficulty, setDifficulty] = useState<PracticeDifficulty>('中等');
-  const [scenario, setScenario] = useState<PracticeScenarioCode>(DEFAULT_PRACTICE_SCENARIO);
+  // Keep the existing request contract without restoring a removed scene filter from a draft.
+  const scenario = DEFAULT_PRACTICE_SCENARIO;
   const [questionTypeCounts, setQuestionTypeCounts] = useState<QuestionTypeCount[]>(() => getDefaultPrintQuestionTypes(subject, selectedScopeLabels));
   const [printProvince, setPrintProvince] = useState(DEFAULT_PRINT_REGION.province);
   const [printCity, setPrintCity] = useState(DEFAULT_PRINT_REGION.city);
@@ -182,7 +181,6 @@ export const PracticeSetupDialog: React.FC<PracticeSetupDialogProps> = ({
     lastResetKeyRef.current = resetKey;
     setDifficulty(initialDifficulty);
     setDifficultyChosen(false);
-    setScenario(initialScenario);
     setQuestionCount(clampCount(initialQuestionCount ?? recommendedCount));
     setQuestionTypeCounts(getDefaultPrintQuestionTypes(subject, selectedScopeLabels));
     setPrintProvince(DEFAULT_PRINT_REGION.province);
@@ -191,7 +189,7 @@ export const PracticeSetupDialog: React.FC<PracticeSetupDialogProps> = ({
     setIsPaperTitleEdited(false);
     setPaperKind('单元测试卷');
     setIncludeAnswerAnalysis(false);
-  }, [open, resetKey, initialQuestionCount, recommendedCount, initialDifficulty, initialScenario, questionMax, subject, selectedScopeLabels, paperTitleContext]);
+  }, [open, resetKey, initialQuestionCount, recommendedCount, initialDifficulty, questionMax, subject, selectedScopeLabels, paperTitleContext]);
 
   // Resolve against each new range once. A missing middle band never silently selects another difficulty.
   const stockResetRef = useRef('');
@@ -249,7 +247,7 @@ export const PracticeSetupDialog: React.FC<PracticeSetupDialogProps> = ({
       difficulty: item.label,
       difficultyLevel: item.level,
       scenario: scene.code,
-      scenarioLabel: scene.label,
+      scenarioLabel: isPrintMode ? scene.label : '',
       questionTypeCounts: isPrintMode ? questionTypeCounts.filter((item) => item.count > 0) : undefined,
       paperTitle: isPrintMode ? paperTitle.trim() : undefined,
       paperKind: isPrintMode ? paperKind : undefined,
@@ -461,32 +459,6 @@ export const PracticeSetupDialog: React.FC<PracticeSetupDialogProps> = ({
                     </div>
                   </section>
                 </>
-              ) : null}
-
-              {!isPrintMode ? (
-              <section>
-                <p className="mb-1.5 text-[12px] font-semibold text-slate-700">场景</p>
-                <div className="grid grid-cols-3 gap-1.5">
-                  {PRACTICE_SCENARIOS.map((item) => {
-                    const active = scenario === item.code;
-                    return (
-                      <button
-                        key={item.code}
-                        type="button"
-                        disabled={assembling}
-                        onClick={() => setScenario(item.code)}
-                        className={`rounded-xl border px-1 py-1.5 text-[12px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-40 ${
-                          active
-                            ? 'border-violet-300 bg-violet-50 text-violet-700'
-                            : 'border-slate-200 bg-white text-slate-500 hover:border-slate-300'
-                        }`}
-                      >
-                        {item.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </section>
               ) : null}
 
             </div>

@@ -495,7 +495,6 @@ export const SubjectMap: React.FC<SubjectMapProps> = ({
       if (assemblePaperTimerRef.current) window.clearTimeout(assemblePaperTimerRef.current);
     }, []);
     const [unitSetupDifficulty, setUnitSetupDifficulty] = useState<PracticeDifficulty>('中等');
-    const [unitSetupScenario, setUnitSetupScenario] = useState<PracticeScenarioCode>(DEFAULT_PRACTICE_SCENARIO);
     const [englishShortageKind, setEnglishShortageKind] = useState<PracticeShortageKind | null>(null);
     const [shortageOverlay, setShortageOverlay] = useState<{
       source: 'unit' | 'section';
@@ -1001,7 +1000,7 @@ export const SubjectMap: React.FC<SubjectMapProps> = ({
         }
         const task: Partial<Task> & { title: string } = {
           id: `${activeSubject}-unit-test-${unitTestInfo.scopeTitle}`,
-          title: `${unitTestInfo.scopeTitle} · 单元测试 · ${setup.questionCount}题 · ${setup.difficulty} · ${setup.scenarioLabel}`,
+          title: `${unitTestInfo.scopeTitle} · 单元测试 · ${setup.questionCount}题 · ${setup.difficulty}`,
           subject: activeSubject,
           durationMinutes: Math.max(Math.ceil(setup.questionCount * 1.5), 10),
           levelType: 'practice',
@@ -1051,7 +1050,6 @@ export const SubjectMap: React.FC<SubjectMapProps> = ({
         return;
       }
       setUnitSetupDifficulty('中等');
-      setUnitSetupScenario(DEFAULT_PRACTICE_SCENARIO);
       setUnitTestMode(mode);
       setIsAssemblingPaper(false);
       setIsUnitTestSetupOpen(true);
@@ -2294,7 +2292,6 @@ export const SubjectMap: React.FC<SubjectMapProps> = ({
             guideText={undefined}
             assembling={isAssemblingPaper}
             initialDifficulty={unitSetupDifficulty}
-            initialScenario={unitSetupScenario}
             onBackToScope={() => {
               if (assemblePaperTimerRef.current) window.clearTimeout(assemblePaperTimerRef.current);
               setIsAssemblingPaper(false);
@@ -2328,7 +2325,7 @@ export const SubjectMap: React.FC<SubjectMapProps> = ({
             variant={shortageOverlay.variant}
             scopeLabel={shortageOverlay.source === 'section' ? '当前小节' : (activeSubject === '英语' ? '本单元' : '本章')}
             difficulty={shortageOverlay.difficulty}
-            scenarioLabel={shortageOverlay.scenarioLabel}
+            scenarioLabel={shortageOverlay.source === 'unit' ? '' : shortageOverlay.scenarioLabel}
             availableCount={shortageOverlay.availableCount}
             requestedCount={shortageOverlay.requestedCount}
             canLower={Boolean(availableShortageShift(shortageOverlay.difficulty, -1))}
