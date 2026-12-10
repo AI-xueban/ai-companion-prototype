@@ -16,6 +16,7 @@ window.learningPrototype = (() => {
     return `<div class="lp-evidence-mask" onclick="learningPrototype.activity('')"><section class="lp-evidence-sheet" role="dialog" aria-label="学习活动详情" onclick="event.stopPropagation()"><button class="lp-evidence-close" onclick="learningPrototype.activity('')">关闭 ×</button><h3>${esc(selected.activity.title)}</h3><p>${esc(selected.date)} ${esc(selected.activity.start)} · ${esc(selected.activity.status)}</p>${selected.questions.length?selected.questions.map(row=>`<div class="lp-evidence-question"><strong>${esc(row.stem)}</strong><p>${esc(row.kind)}作答：${esc(row.answer)} · ${esc(row.result)}</p><p>参考答案：${esc(row.reference)}</p></div>`).join(''):'<p>本次活动暂无逐题作答记录。</p>'}</section></div>`;
   };
   function renderParent(index) {
+    if (index===0 && window.guardianLearning) return window.guardianLearning.render(index);
     const child = roster.getDemoStudent(roster.DEMO_GUARDIAN_CHILD_IDS[index]);
     if (!child) return '<div class="lp-page">当前暂无可查看的孩子。</div>';
     const all = data.queryLearning('30d',child.classId,'all',child.id,true);
@@ -75,6 +76,79 @@ window.learningPrototype = (() => {
     mistake(id,expanded){state.mistakeId=expanded?'closed':id;refresh();},
     toggleComparison(){state.compare=!state.compare;refresh();},
     activity(id){state.activityId=id;refresh();},
-    resetDetail(){Object.assign(state,{tab:'overview',detail:'home',subject:'all',activityId:'',mistakeId:'',compare:false});},
+    resetDetail(){window.guardianLearning?.reset();Object.assign(state,{tab:'overview',detail:'home',subject:'all',activityId:'',mistakeId:'',compare:false});},
   };
+})();
+
+/* 家长学情：合入既有家长模块，共用宿主身份、顶部返回与底部导航。 */
+window.guardianLearning = (() => {
+
+'use strict';
+const records=[
+{id:'P1',date:'2026-11-27',time:'19:00',subject:'数学',type:'视频',title:'分数应用题',summary:'观看至60%',progress:60},
+{id:'P2',date:'2026-11-29',time:'19:10',subject:'语文',type:'阅读',title:'春',summary:'阅读了课文《春》'},
+{id:'P3',date:'2026-12-02',time:'18:30',subject:'语文',type:'习作',title:'运动会',summary:'提交了习作初稿'},
+{id:'P4',date:'2026-12-03',time:'19:20',subject:'数学',type:'视频',title:'分数应用题',summary:'本节视频已看完',progress:100},
+{id:'R1',date:'2026-12-04',time:'18:10',subject:'数学',type:'原答',title:'分数应用题 · 第3题',summary:'原答错误',chain:'math'},
+{id:'R2',date:'2026-12-05',time:'19:00',subject:'语文',type:'阅读',title:'春',summary:'阅读了课文《春》'},
+{id:'R3',date:'2026-12-06',time:'18:30',subject:'英语',type:'原答',title:'一般现在时 · 第2题',summary:'原答错误',chain:'english'},
+{id:'R4',date:'2026-12-07',time:'19:10',subject:'数学',type:'视频',title:'分数应用题',summary:'观看至60%',progress:60},
+{id:'R5',date:'2026-12-08',time:'18:50',subject:'语文',type:'习作修改',title:'运动会',summary:'林老师看到了习作的具体变化',comment:'交接棒的动作比上一稿具体了，能看到你先伸手、再接棒。'},
+{id:'R6',date:'2026-12-09',time:'19:20',subject:'英语',type:'订正',title:'一般现在时 · 第2题',summary:'第2题还需订正',chain:'english',comment:'第2题再检查一下：主语是she，动词应该怎样变化？'},
+{id:'R7',date:'2026-12-10',time:'18:05',subject:'数学',type:'订正',title:'分数应用题 · 第3题',summary:'求原价这道题，这次订正答对了',chain:'math'},
+{id:'R8',date:'2026-12-10',time:'20:00',subject:'英语',type:'视频',title:'一般现在时',summary:'本节视频已看完',progress:100}
+];
+const $=id=>id==='view'?document.querySelector('.parent-main'):document.getElementById(id), fmt=d=>d.slice(5).replace('-','/'), esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dateAdd=(d,n)=>{const t=new Date(d+'T12:00:00Z');t.setUTCDate(t.getUTCDate()+n);return t.toISOString().slice(0,10)};
+const base=(scenario='current')=>({scenario,page:'home',tab:scenario==='ordinary'?'week':'overview',date:scenario==='ordinary'?'2026-12-03':scenario==='quiet'?'2026-12-11':'2026-12-10',weekEnd:scenario==='ordinary'?'2026-12-03':'2026-12-10',period:7,subject:'全部',scroll:0});
+let state=base();let stack=[];let activeIndex=0;
+const observation=()=>state.scenario==='pending'?'2026-12-10T18:10':state.scenario==='ordinary'?'2026-12-03T23:59':state.scenario==='quiet'?'2026-12-11T20:30':'2026-12-10T20:30';
+const available=()=>state.scenario==='empty'?[]:records.filter(r=>r.date+'T'+r.time<=observation());
+const periodRows=(start,end)=>available().filter(r=>r.date>=start&&r.date<=end);
+const summary=r=>r.id==='R7'&&state.scenario==='pending'?'这道题已提交订正，待老师核对':r.summary;
+const link=(text,action,attrs='')=>`<button class="link" data-gl-action="${action}" ${attrs}>${text}<span aria-hidden="true">›</span></button>`;
+const openLink=(r,text)=>link(text,'record',`data-id="${r.id}"`);
+const notice=t=>`<div class="notice">${t}</div>`;
+const navigation=()=>({detail:state.page!=='home',title:({ledger:'学习记录',overall:'整体学情',mistakes:'错题与订正',detail:'学习详情'}[state.page])||'学习报告'});
+function redraw(){window.parentPrototype?.render();requestAnimationFrame(()=>{if($('view'))$('view').scrollTop=state.scroll||0;});}
+function go(patch){stack.push({...state,scroll:$('view')?.scrollTop||0});state={...state,...patch,scroll:0};redraw();}
+function back(){if(stack.length){state=stack.pop();redraw();}}
+function change(patch){state={...state,...patch,scroll:0};redraw();}
+function reset(scenario='current'){state=base(scenario);stack=[];}
+function empty(text='这一天暂无学习记录',desc='可以换一个日期继续查看。'){return `<section class="card empty"><h2>${text}</h2><p>${desc}</p></section>`;}
+function row(r){return `<button class="ledger-item" data-gl-action="record" data-id="${r.id}"><span class="meta">${esc(r.subject)} · ${esc(r.type)}　${r.time}</span><strong>${esc(r.title)} <span aria-hidden="true">›</span></strong><span class="meta">${esc(summary(r))}</span></button>`;}
+function featured(r,weekly=false){
+ const pending=r.id==='R7'&&state.scenario==='pending';
+ if(r.id==='R7')return `<section class="card"><div class="kicker">数学 · ${weekly?'本次订正':fmt(r.date)+' '+r.time}</div><h3>${esc(summary(r))}</h3>${pending?notice('已提交，判定结果尚待确认。'):`<div class="pair"><div><span class="meta">12/4 原答</span><strong>60×¾＝45元</strong></div><div><span class="meta">12/10 订正</span><strong>60÷¾＝80元</strong></div></div><div class="meta good">王老师已核对 · 曾获讲解帮助</div>`}${openLink(r,'看原答与订正')}</section>`;
+ if(r.comment)return `<section class="card"><div class="kicker">${r.subject} · ${fmt(r.date)} ${r.type}</div><h3>${esc(summary(r))}</h3><div class="quote">“${esc(r.comment)}”</div><div class="meta">${r.id==='R5'?'林老师 · 本次修改反馈':'陈老师 · 最新核对'}</div>${openLink(r,r.id==='R5'?'查看习作与反馈':'看原答与订正')}</section>`;
+ return `<section class="card"><div class="kicker">${r.subject} · ${fmt(r.date)} ${r.time}</div><h3>${esc(r.title)}</h3><div class="details">${esc(summary(r))}</div>${openLink(r,'查看学习记录')}</section>`;
+}
+function selectedRows(rows){const rank=r=>r.id==='R7'&&state.scenario!=='pending'?0:r.id==='R5'?0:r.comment||r.type==='订正'?1:2;return [...rows].sort((a,b)=>rank(a)-rank(b)||(b.date+b.time).localeCompare(a.date+a.time)).slice(0,3);}
+function overallCard(){const end=observation().slice(0,10),rows=periodRows(dateAdd(end,-state.period+1),end);return `<section class="card"><div class="row"><h2>孩子的整体学情</h2><span class="meta">近${state.period}天</span></div><div class="statgrid"><div><strong>${new Set(rows.map(r=>r.date)).size}</strong><span>天有记录</span></div><div><strong>${rows.length}</strong><span>项学习活动</span></div><div><strong>${new Set(rows.map(r=>r.subject)).size}</strong><span>科学习记录</span></div></div>${link('查看各科学习与作答','overall','class="wide"')}</section>`;}
+function overview(){const dayRows=available().filter(r=>r.date===state.date);let shown=dayRows;const today=observation().slice(0,10);if(!shown.length&&state.date===today){const last=available().at(-1)?.date;shown=available().filter(r=>r.date===last);}
+const sorted=selectedRows(shown);const originals=dayRows.filter(r=>r.type==='原答'),corrections=dayRows.filter(r=>r.type==='订正');return `<div class="range"><span>${state.date===today?'今天':'回看'} ${fmt(state.date)}</span><label><span class="visually-hidden">回看日期</span><input aria-label="回看日期" type="date" min="2026-11-27" max="${today}" value="${state.date}" id="gl-day"></label></div>${!dayRows.length&&shown.length?notice(`今天还没有新记录，以下是${fmt(shown[0].date)}最近的学习。`):''}<h2 class="sectiontitle">最近的学习</h2>${sorted.length?sorted.map(r=>featured(r)).join(''):empty()}${link(`查看${state.date===today?'今天':fmt(state.date)}${dayRows.length}项学习记录`,'daily','class="wide"')}<section class="card"><h2>错题与订正</h2><p class="meta">${originals.length?`当天${originals.length}道原答有误`:'当天没有新增错题'} · 当天提交${corrections.length}次订正</p>${link('查看错题与订正','mistakes','class="wide"')}</section>${overallCard()}`;}
+function week(){const start=dateAdd(state.weekEnd,-6),rows=periodRows(start,state.weekEnd);return `<div class="range"><button data-gl-action="prevweek" ${state.weekEnd<='2026-12-03'?'disabled':''} aria-label="上一周">‹ 上一周</button><span>${fmt(start)}—${fmt(state.weekEnd)}</span><button data-gl-action="nextweek" ${state.weekEnd>='2026-12-10'||state.scenario==='ordinary'?'disabled':''} aria-label="下一周">下一周 ›</button></div><h2 class="titleline">本周学习记录</h2><div class="row"><span class="meta">近7天 · ${rows.length}项学习活动</span>${link('查看全部','weekly')}</div>${rows.length?selectedRows(rows).map(r=>featured(r,true)).join(''):empty('本周暂无学习记录','当前周期没有可查看的记录。')}${link('查看各科学习与作答','overall')}`;}
+function ledger(){const rows=periodRows(state.start,state.end).filter(r=>state.subject==='全部'||r.subject===state.subject).sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time));let last='';return `<div class="dateheading">${fmt(state.start)}—${fmt(state.end)} · ${rows.length}项记录</div>${chips()}${rows.length?rows.map(r=>{const h=r.date!==last?`<h2 class="dayhead">${fmt(r.date)}</h2>`:'';last=r.date;return h+`<section class="card" style="padding:0 16px">${row(r)}</section>`}).join(''):empty('当前范围没有记录','试试其他学科或返回更换日期。')}`;}
+function chips(){return `<div class="chips" aria-label="学科筛选">${['全部','数学','语文','英语'].map(s=>`<button data-gl-action="subject" data-subject="${s}" aria-pressed="${state.subject===s}" class="${state.subject===s?'selected':''}">${s}</button>`).join('')}</div>`;}
+function overall(){const end=observation().slice(0,10),start=dateAdd(end,-state.period+1),rows=periodRows(start,end);return `<div class="chips" aria-label="统计周期">${[7,30].map(n=>`<button data-gl-action="period" data-period="${n}" class="${state.period===n?'selected':''}">近${n}天</button>`).join('')}</div><div class="dateheading">${fmt(start)}—${fmt(end)}</div>${state.period===30?notice('可查记录从11/27开始，以下仅统计已覆盖记录。'):''}<section class="card"><h2>各科学习与作答</h2><div class="statgrid"><div><strong>${new Set(rows.map(r=>r.date)).size}</strong><span>天有记录</span></div><div><strong>${rows.length}</strong><span>项活动</span></div><div><strong>${new Set(rows.map(r=>r.subject)).size}</strong><span>科</span></div></div></section>${['数学','语文','英语'].map(sub=>{const rr=rows.filter(r=>r.subject===sub),a=rr.filter(r=>r.type==='原答'),c=rr.filter(r=>r.type==='订正'),correct=c.filter(r=>r.id==='R7'&&state.scenario!=='pending').length,pending=c.filter(r=>r.id==='R7'&&state.scenario==='pending').length;return rr.length?`<section class="card"><h2>${sub} · ${rr.length}项活动</h2>${a.length?`<p class="meta">原答：答对0题次 / 共${a.length}题次</p>`:''}${c.length?`<p class="meta">订正确认答对 ${correct}/${c.length-pending} 次${pending?' · 另1次待确认':''}</p>`:''}${link('查看'+sub+'全部记录','subjectlist',`data-subject="${sub}"`)}</section>`:''}).join('')}`;}
+function mistakes(){const rows=periodRows(state.date,state.date),a=rows.filter(r=>r.type==='原答'),c=rows.filter(r=>r.type==='订正');return `<div class="dateheading">${fmt(state.date)} · 按当天发生记录</div><section class="card"><h2>当天原答有误 · ${a.length}道</h2>${a.length?a.map(row).join(''):'<p class="meta">没有新增错题</p>'}</section><section class="card"><h2>当天提交订正 · ${c.length}次</h2>${c.length?c.map(row).join(''):'<p class="meta">没有订正提交记录</p>'}</section>`;}
+function chain(r){const isMath=r.chain==='math',original=records.find(x=>x.id===(isMath?'R1':'R3')),correction=records.find(x=>x.id===(isMath?'R7':'R6'));const has=correction.date<=state.asOf&&available().some(x=>x.id===correction.id),pending=has&&isMath&&state.scenario==='pending';return `<div class="kicker">${r.subject} · ${isMath?'数学作业第3题':'英语练习第2题'}</div><h2 class="titleline">原答与订正</h2><div class="dateheading">李涵 · 记录截至 ${fmt(state.asOf)}${state.scenario==='pending'?' 18:10':''}</div><section class="card"><h2>原题</h2><div class="details">${isMath?'一件衣服现价60元，是原价的3/4。原价是多少元？':'用go的适当形式填空：She ___ to school every day.'}</div></section><section class="card"><span class="meta">${fmt(original.date)} ${original.time} · 原作答</span><div class="answer">${isMath?'60×¾＝45元':'She go to school every day.'}</div><span class="bad">原答错误</span></section>${has?`<section class="card"><span class="meta">${fmt(correction.date)} ${correction.time} · 提交订正</span><div class="answer">${isMath?'60÷¾＝80元':'She going to school every day.'}</div><strong class="${pending?'pending':isMath?'good':'bad'}">${pending?'待老师核对':isMath?'本次订正答对':'本次仍错，还需订正'}</strong>${pending?'':`<p class="meta">${isMath?'王老师 · 12/10 18:20核对通过':'陈老师 · 12/9核对'}</p>`}${isMath?'<p class="meta">本次曾接受小晤讲解帮助</p>':`<div class="quote">“${esc(correction.comment)}”</div>`}</section>`:notice('截至所选日期，暂无关联订正记录。')}${!pending?`<section class="card"><h2>参考答案</h2><div class="details">${isMath?'60÷¾＝80（元）。答：原价是80元。':'She goes to school every day.'}</div></section>`:''}`;}
+function detail(){const r=records.find(r=>r.id===state.id);if(!r)return empty('记录暂不可用','请返回重新选择。');if(r.chain)return chain(r);if(r.id==='R5'||r.id==='P3'){const updated=r.id==='R5';return `<div class="kicker">语文 · 习作</div><h2 class="titleline">运动会</h2><div class="dateheading">李涵 · ${fmt(r.date)} ${r.time}</div><section class="card"><h2>12/2 初稿节选</h2><div class="details">比赛开始了。我接过接力棒，飞快地向前跑，同学们都在加油。</div></section>${updated?`<section class="card"><h2>12/8 修改稿节选</h2><div class="details">我侧着身子伸出右手，眼睛盯着队友手里的接力棒。棒子碰到掌心，我立刻握紧，转身向前跑去。</div></section><section class="card"><h2>林老师 · 本次修改反馈</h2><div class="quote">“${esc(r.comment)}”</div></section>`:''}`;}
+return `<div class="kicker">${r.subject} · ${r.type}</div><h2 class="titleline">${esc(r.title)}</h2><div class="dateheading">${fmt(r.date)} ${r.time}</div><section class="card"><h2>${esc(summary(r))}</h2>${r.type==='视频'?`<progress max="100" value="${r.progress}" aria-label="视频观看进度"></progress><p class="meta">本次记录进度 ${r.progress}%</p>`:'<p class="details">这是一条课文阅读活动记录。</p>'}<div class="meta">此活动没有关联逐题作答。</div></section>`;}
+
+function render(index){activeIndex=index;if(index!==0)return '';
+ const body=({home:()=>state.tab==='overview'?overview():week(),ledger,overall,mistakes,detail}[state.page])();
+ return `<div class="lp-page gl-main"><p class="meta gl-sample">演示学习记录 · 截至 ${observation().slice(0,10)}</p>${state.page==='home'?`<nav class="gl-tabs" aria-label="学习报告页签"><button data-gl-action="tab" data-tab="overview" aria-selected="${state.tab==='overview'}">总览</button><button data-gl-action="tab" data-tab="week" aria-selected="${state.tab==='week'}">周报</button></nav>`:''}<div class="content">${body}</div></div>`;
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-gl-action]');if(!b||b.disabled||!b.closest('.gl-main'))return;const a=b.dataset.glAction;
+ if(a==='back')return back();if(a==='tab')return change({tab:b.dataset.tab});if(a==='subject')return change({subject:b.dataset.subject});if(a==='period')return change({period:Number(b.dataset.period)});
+ if(a==='prevweek'||a==='nextweek')return change({weekEnd:dateAdd(state.weekEnd,a==='prevweek'?-7:7)});
+ if(a==='record'){let asOf=state.page==='home'?(state.tab==='week'?state.weekEnd:state.date):state.page==='ledger'?state.end:state.page==='mistakes'?state.date:observation().slice(0,10);return go({page:'detail',id:b.dataset.id,asOf});}
+ if(a==='daily')return go({page:'ledger',start:state.date,end:state.date,subject:'全部'});
+ if(a==='weekly')return go({page:'ledger',start:dateAdd(state.weekEnd,-6),end:state.weekEnd,subject:'全部'});
+ if(a==='overall')return go({page:'overall'});if(a==='mistakes')return go({page:'mistakes'});
+ if(a==='subjectlist'){const end=observation().slice(0,10);return go({page:'ledger',start:dateAdd(end,-state.period+1),end,subject:b.dataset.subject});}
+});
+document.addEventListener('change',e=>{if(e.target.id==='gl-day'&&e.target.closest('.gl-main'))change({date:e.target.value});});
+return {render,back,reset,home(){state=stack[0]||{...state,page:'home',scroll:0};stack=[];redraw();},getNavigation:index=>index===0?navigation():{detail:false},getContext:()=>({...state}),scenario(name){if(!['current','ordinary','pending','quiet','empty'].includes(name))return;reset(name);redraw();}};
 })();
