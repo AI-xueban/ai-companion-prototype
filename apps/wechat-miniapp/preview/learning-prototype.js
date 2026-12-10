@@ -147,7 +147,7 @@ function metricEvents(kind,start,end){
 function practiceSummary(start,end){
  const attempts=metricEvents('attempts',start,end),ai=metricEvents('ai',start,end);
  const metrics=[['作答题数',new Set(attempts.map(e=>e.question)).size,'题','attempts'],['尝试次数',attempts.length,'次','attempts'],['AI1对1解题次数',ai.length,'次','ai'],['涉及题目数量',new Set(ai.map(e=>e.question)).size,'题','ai']];
- return '<section class="card gl-practice-summary"><div class="gl-metric-grid">'+metrics.map(([label,count,unit,kind])=>{const content='<span class="gl-metric-label">'+label+'</span><span class="gl-metric-value"><strong>'+count+'</strong><span>'+unit+'</span>'+(count?'<span class="gl-card-arrow" aria-hidden="true">›</span>':'')+'</span>';return count?'<button type="button" data-gl-action="practiceRecords" data-kind="'+kind+'" data-start="'+start+'" data-end="'+end+'" aria-label="查看'+label+count+unit+'">'+content+'</button>':'<div>'+content+'</div>';}).join('')+'</div></section>';
+ return '<section class="card gl-practice-summary"><div class="gl-metric-grid">'+metrics.map(([label,count,unit,kind])=>{const content='<span class="gl-metric-label">'+label+'</span><span class="gl-metric-value"><strong>'+count+'</strong><span>'+unit+'</span>'+(count?'<span class="gl-card-arrow" aria-hidden="true">›</span>':'')+'</span>';return count?'<button type="button" data-gl-action="practiceRecords" data-kind="'+kind+'" data-start="'+start+'" data-end="'+end+'" aria-label="查看'+label+count+unit+'">'+content+'</button>':'<div>'+content+'</div>';}).join('')+'</div>'+mistakesCard(periodRows(start,end).filter(r=>r.type==='原答'),periodRows(start,end).filter(r=>r.type==='订正'),start,end,true)+'</section>';
 }
 function practiceRecords(){
  const ai=state.metricKind==='ai',events=metricEvents(state.metricKind,state.start,state.end),questions=[...new Set(events.map(e=>e.question))];
@@ -185,10 +185,11 @@ function correctionStats(rows){
  const correct=confirmed.filter(r=>r.correctionResult==='correct').length,remaining=confirmed.filter(r=>r.correctionResult==='incorrect').length;
  return {questions:items.length,pending:items.length-correct-remaining,correct,remaining};
 }
-function mistakesCard(originals,corrections,start=state.date,end=state.date){
+function mistakesCard(originals,corrections,start=state.date,end=state.date,compact=false){
  const stats=correctionStats(corrections),originalCount=new Set(originals.map(r=>r.id)).size;
  const row=(label,count,kind)=>count?`<button type="button" class="gl-mistake-row" data-gl-action="mistakeType" data-kind="${kind}" data-start="${start}" data-end="${end}" aria-label="查看${label}${count}道题"><span>${label}</span><span><strong>${count}</strong>道<span class="gl-card-arrow" aria-hidden="true">›</span></span></button>`:`<div class="gl-mistake-row gl-mistake-empty"><span>${label}</span><span>0道</span></div>`;
  const progress=[stats.correct?'已确认改对'+stats.correct+'道':'',stats.remaining?'还需订正'+stats.remaining+'道':'',stats.pending?'待核对'+stats.pending+'道':''].filter(Boolean).join(' · ');
+ if(compact)return `<div class="gl-summary-corrections">${row('订正题目',stats.questions,'corrections')}${progress?`<p class="gl-correction-progress">${progress}</p>`:''}${row('新增错题',originalCount,'originals')}</div>`;
  return `<section class="card gl-mistakes-card"><div class="gl-card-heading"><h2>错题与订正</h2><span class="meta">${start===end?fmt(start):'本期'}</span></div>${row('新增错题',originalCount,'originals')}${row('订正题目',stats.questions,'corrections')}${progress?`<p class="gl-correction-progress">${progress}</p>`:''}</section>`;
 }
 function subjectIcon(subject){return `<span class="gl-subject-symbol" data-subject="${subject}" aria-hidden="true">${subject.slice(0,1)}</span>`;}
@@ -228,7 +229,7 @@ function overview(){
 }
 function week(){
  const start=dateAdd(state.weekEnd,-6),rows=periodRows(start,state.weekEnd),latest=observation().slice(0,10),isCurrent=state.weekEnd===latest,activities=rows.filter(r=>!r.chain);
- return `${practiceSummary(start,state.weekEnd)}${overallCard(state.weekEnd,true)}${mistakesCard(rows.filter(r=>r.type==='原答'),rows.filter(r=>r.type==='订正'),start,state.weekEnd)}<div class="gl-section-heading"><h2 class="sectiontitle">${isCurrent?'本周精选':'本期精选'}</h2>${rows.length?link('全部记录 '+rows.length+'项','weekly'):''}</div>${activities.length?selectedRows(activities).map(r=>featured(r,true)).join(''):!rows.length?empty('本期暂无学习记录','可以切换周期继续查看。'):'<p class="meta">本期作答与订正可从上方数量或全部记录查看。</p>'}`;
+ return `${practiceSummary(start,state.weekEnd)}${overallCard(state.weekEnd,true)}<div class="gl-section-heading"><h2 class="sectiontitle">${isCurrent?'本周精选':'本期精选'}</h2>${rows.length?link('全部记录 '+rows.length+'项','weekly'):''}</div>${activities.length?selectedRows(activities).map(r=>featured(r,true)).join(''):!rows.length?empty('本期暂无学习记录','可以切换周期继续查看。'):'<p class="meta">本期作答与订正可从上方数量或全部记录查看。</p>'}`;
 }
 function ledger(){
  const rows=periodRows(state.start,state.end).filter(r=>state.subject==='全部'||r.subject===state.subject).sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time));
