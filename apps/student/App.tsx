@@ -54,6 +54,7 @@ import { getGradeSubjects } from './data/subjectCatalog';
 import { loadAcademicContext, saveAcademicContext, getDefaultAcademicContext } from './services/academicContextStore';
 import { saveTextbookVersion } from './services/textbookVersionStore';
 import { SelfPracticePage } from './components/Dashboard/SelfPracticePage';
+import { TextbookPracticePage } from './components/SubjectMap/TextbookPracticePage';
 import { AfterclassPracticePage } from './components/Dashboard/AfterclassPracticePage';
 import { SyncStudyPickerPage } from './components/Dashboard/SyncStudyPickerPage';
 import { SyncStudySubjectPage } from './components/Dashboard/SyncStudySubjectPage';
@@ -113,6 +114,7 @@ function taskFromStartInfo(
     levelType: taskInfo.levelType,
     quizType: taskInfo.quizType,
     questionCount: taskInfo.questionCount,
+    practiceRequest: taskInfo.practiceRequest,
     practiceDifficulty: taskInfo.practiceDifficulty,
     practiceDifficultyLabel: taskInfo.practiceDifficultyLabel,
     practiceScenario: taskInfo.practiceScenario,
@@ -172,6 +174,7 @@ const App: React.FC = () => {
   // --- Dashboard State ---
   const [dayPlan, setDayPlan] = useState<DayPlan | null>(null);
   const [activeTab, setActiveTab] = useState('today');
+  const [practiceLinkOpen, setPracticeLinkOpen] = useState(() => ['unit', 'precision'].includes(new URLSearchParams(window.location.search).get('practice') || ''));
   const [currentTask, setCurrentTask] = useState<Task | null>(null);
   const [forceQuizOnly, setForceQuizOnly] = useState(false); // 控制是否跳过视频，直接做题
   const [activeSubject, setActiveSubject] = useState<SubjectType>('数学');
@@ -716,6 +719,15 @@ const App: React.FC = () => {
       setForceQuizOnly(false);
       setJourneyPhase('dashboard');
 
+      // The direct entry owns its selection context; do not also reopen the ordinary practice page.
+      if (practiceLinkOpen) {
+          setIsSelfPracticeOpen(false);
+          setResumeView(null);
+          setPracticeReturnChoice(null);
+          setActiveTab('subject');
+          return;
+      }
+
       if (shouldReturnToPersonalizedPath) {
           expeditionSession.returnScreen = 'path';
           setPersonalizedLearningSignal((value) => value + 1);
@@ -990,7 +1002,7 @@ const App: React.FC = () => {
             )}
 
             {journeyPhase === 'dashboard' && (
-                <motion.div inert={!!compositionLanguage} aria-hidden={compositionLanguage ? true : undefined} key="dashboard" variants={pushVariants} initial="initial" animate="animate" exit="exit" transition={{ type: 'spring', damping: 25, stiffness: 200 }} className="absolute inset-0 flex flex-col">
+                <motion.div inert={!!compositionLanguage || practiceLinkOpen} aria-hidden={compositionLanguage || practiceLinkOpen ? true : undefined} key="dashboard" variants={pushVariants} initial="initial" animate="animate" exit="exit" transition={{ type: 'spring', damping: 25, stiffness: 200 }} className="absolute inset-0 flex flex-col">
                     {activeTab !== 'today' && activeTab !== 'me' && activeTab !== 'partner' && !isPersonalizedSubpage && !(activeTab === 'subject' && mapMode === 'sync' && personalizedScreen === 'textbook-video') && (
                         <TopStatusBar 
                             key={`status-${dataVersion}`} 
@@ -1180,7 +1192,7 @@ const App: React.FC = () => {
                     )}
                     <AnimatePresence initial={false}>
                         {!compositionLanguage && !isPersonalizedSubpage && !demoLockScreen && !rewardAccount && !isDailyConquerActive && !isMistakeVaultDetailOpen && !isSyncSectionPageOpen && !(activeTab === 'subject' && mapMode === 'sync' && personalizedScreen !== 'main') && !isCharityPageOpen && !isTextbooksPageOpen && !isCameraFlowOpen && !isTutorLayerOpen && !isNotificationLayerOpen && !isDiscoveryFullPageOpen && !isSettingsOpen && !isStoreOpen && !isReportOpen && !isMoodModalOpen && !isEssayLabOpen && !showQuestionBankModal && !isSelfPracticeOpen && !isLessonPracticeOpen && !isSyncStudyPickerOpen && !isSyncStudySubjectOpen && !isLumiChromeHidden && (
-                            <BottomNav activeTab={activeTab} onTabChange={setActiveTab} />
+                            !practiceLinkOpen && <BottomNav activeTab={activeTab} onTabChange={setActiveTab} />
                         )}
                     </AnimatePresence>
                 </motion.div>
@@ -1275,6 +1287,12 @@ const App: React.FC = () => {
             defaultSubject={activeSubject}
             demoTrigger={null} 
         />
+
+        {practiceLinkOpen && <TextbookPracticePage
+            open={practiceLinkOpen && journeyPhase === 'dashboard'}
+            onBack={() => { setPracticeLinkOpen(false); setActiveTab('subject'); }}
+            onStart={handleSubjectMapStartLevel}
+        />}
 
         <SelfPracticePage
             open={isSelfPracticeOpen}

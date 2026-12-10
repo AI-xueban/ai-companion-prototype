@@ -150,7 +150,7 @@ export function difficultyLevelOf(label: PracticeDifficulty): 1 | 2 | 3 | 4 | 5 
 }
 
 export function shiftDifficulty(current: PracticeDifficulty, direction: -1 | 1): PracticeDifficulty | null {
-  const order: PracticeDifficulty[] = ['较易', '容易', '中等', '较难', '困难'];
+  const order: PracticeDifficulty[] = PRACTICE_DIFFICULTIES.map(item => item.label);
   const index = order.indexOf(current);
   return order[index + direction] ?? null;
 }

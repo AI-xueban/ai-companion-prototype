@@ -15,6 +15,7 @@ import {
   type SelfTestTreeNode,
 } from '../../data/juniorSyncAssessment';
 import { PracticeSetupDialog, type PracticeSetupResult } from './PracticeSetupDialog';
+import { useQuestionStock } from '../../hooks/useQuestionStock';
 import { PracticeShortageDialog } from './PracticeShortageDialog';
 import { PaperPrintFlow, type PaperPrintJob } from './PaperPrintFlow';
 import {
@@ -36,6 +37,9 @@ interface SyncSelfTestPageProps {
   term: string;
   version?: string;
   tree: SelfTestTreeNode[];
+  initialScopeId?: string;
+  initialSetup?: boolean;
+  practiceKind?: 'unit' | 'precision';
   currentChapterHint?: string;
   currentSectionHint?: string;
   subjects?: string[];
@@ -288,6 +292,9 @@ export const SyncSelfTestPage: React.FC<SyncSelfTestPageProps> = ({
   term,
   version,
   tree,
+  initialScopeId,
+  initialSetup = false,
+  practiceKind = 'precision',
   currentChapterHint,
   currentSectionHint,
   subjects,
@@ -334,9 +341,13 @@ export const SyncSelfTestPage: React.FC<SyncSelfTestPageProps> = ({
     () => locateSelfTestTarget(tree, currentChapterHint, currentSectionHint),
     [tree, currentChapterHint, currentSectionHint],
   );
+  const entryInitialized = useRef('');
 
   useEffect(() => {
     if (!open) return;
+    const entryKey = `${subject}|${version}|${initialScopeId}`;
+    if (initialScopeId && entryInitialized.current === entryKey) return;
+    if (initialScopeId) entryInitialized.current = entryKey;
     const nextExpanded: Record<string, boolean> = {};
     tree.forEach((chapter) => {
       nextExpanded[chapter.id] = chapter.id === located.chapterId;
@@ -348,8 +359,8 @@ export const SyncSelfTestPage: React.FC<SyncSelfTestPageProps> = ({
       Object.assign(nextExpanded, defaultExpanded(tree));
     }
     setExpanded(nextExpanded);
-    setSelectedLeaves(new Set());
-    setIsSetupOpen(false);
+    setSelectedLeaves(new Set(initialScopeId ? leafById.get(initialScopeId) ?? [initialScopeId] : []));
+    setIsSetupOpen(Boolean(initialScopeId && initialSetup));
     setIsAssembling(false);
     setSetupMode('online');
     setSetupDraft(null);
@@ -366,7 +377,7 @@ export const SyncSelfTestPage: React.FC<SyncSelfTestPageProps> = ({
       container.scrollTo({ top: Math.max(0, top - 8), behavior: 'auto' });
     }, 360);
     return () => window.clearTimeout(timer);
-  }, [open, tree, located]);
+  }, [open, tree, located, initialScopeId, initialSetup, subject, version, leafById]);
 
   const selectedCount = selectedLeaves.size;
   const selectedScopeLabels = useMemo(
@@ -382,6 +393,11 @@ export const SyncSelfTestPage: React.FC<SyncSelfTestPageProps> = ({
     () => shortageKindFromSelectedLeaves(tree, selectedLeaves),
     [tree, selectedLeaves],
   );
+  const stock = useQuestionStock(tree, selectedLeaves, shortageKind);
+  const availableShift = (difficulty: PracticeDifficulty, direction: -1 | 1) => {
+    const next = shiftDifficulty(difficulty, direction);
+    return next && (setupMode === 'print' || (stock.status === 'ready' && (stock.counts?.[difficultyLevelOf(next) - 1] ?? 0) > 0)) ? next : null;
+  };
   const printExceptionDemo = useMemo(
     () => printExceptionDemoFromSelectedLeaves(tree, selectedLeaves)
       ?? selectedScopeLabels.map((label) => matchPrintExceptionDemo(label)).find(Boolean)
@@ -404,6 +420,9 @@ export const SyncSelfTestPage: React.FC<SyncSelfTestPageProps> = ({
     ignoreStock = false,
     mode: 'online' | 'print' = 'online',
   ) => {
+    if (mode === 'online' && !ignoreStock && (stock.status !== 'ready'
+      || !stock.counts?.[setup.difficultyLevel - 1]
+      || setup.questionCount < 1 || setup.questionCount > Math.min(20, stock.counts[setup.difficultyLevel - 1]))) return;
     // 打印异常交给 PaperPrintFlow 的单一状态机处理，不能继续依赖设置页的生成试卷计时器。
     if (mode === 'print' && printExceptionDemo) {
       setIsAssembling(false);
@@ -483,7 +502,7 @@ export const SyncSelfTestPage: React.FC<SyncSelfTestPageProps> = ({
         scenarioLabel: setup.scenarioLabel,
         questionTypeCounts: setup.questionTypeCounts,
         includeAnswerAnalysis: setup.includeAnswerAnalysis,
-        title: mode === 'print' && setup.paperTitle ? setup.paperTitle : `${pageTitle.includes('练习') ? '精准练习' : '自主测'} · ${setup.questionCount}题 · ${setup.difficulty} · ${setup.scenarioLabel}`,
+        title: mode === 'print' && setup.paperTitle ? setup.paperTitle : `${practiceKind === 'unit' ? '单元测试' : '精准练习'} · ${setup.questionCount}题 · ${setup.difficulty} · ${setup.scenarioLabel}`,
       };
       if (mode === 'print') {
         const printPayload = { ...payload, printExceptionDemo };
@@ -680,13 +699,14 @@ export const SyncSelfTestPage: React.FC<SyncSelfTestPageProps> = ({
             selectedScopeLabels={selectedScopeLabels}
             paperTitleContext={{ version, grade, term }}
             recommendedCount={setupMode === 'print' ? Math.max(20, recommendedCount) : recommendedCount}
+            stock={setupMode === 'online' ? stock : undefined}
             initialQuestionCount={setupDraft?.questionCount}
             questionMax={setupMode === 'print' ? 20 : undefined}
             questionPresets={setupMode === 'print' ? [10, 15, 20] : undefined}
             mode={setupMode}
             startLabel={setupMode === 'print' ? '生成试卷' : startLabel}
-            cancelLabel={setupMode === 'print' ? '暂不生成试卷' : '暂不练习'}
-            title={setupMode === 'print' ? '试卷设置' : '开始精准练习，先选好题量、难度和场景'}
+            cancelLabel={setupMode === 'print' ? '暂不生成试卷' : practiceKind === 'unit' ? '暂不测试' : '暂不练习'}
+            title={setupMode === 'print' ? '试卷设置' : practiceKind === 'unit' ? '单元测试' : '精准练习'}
             guideText={undefined}
             assembling={isAssembling}
             dailyQuotaReached={setupMode === 'print' && printExceptionDemo === 'daily_limit'}
@@ -714,8 +734,8 @@ export const SyncSelfTestPage: React.FC<SyncSelfTestPageProps> = ({
               scenarioLabel={shortageOverlay.scenarioLabel}
               availableCount={shortageOverlay.availableCount}
               requestedCount={shortageOverlay.requestedCount}
-              canLower={Boolean(shiftDifficulty(shortageOverlay.difficulty, -1))}
-              canRaise={Boolean(shiftDifficulty(shortageOverlay.difficulty, 1))}
+              canLower={Boolean(availableShift(shortageOverlay.difficulty, -1))}
+              canRaise={Boolean(availableShift(shortageOverlay.difficulty, 1))}
               showRetryDone={shortageOverlay.variant === 'no_new'}
               cancelLabel={
                 isHardBlockShortageKind(shortageOverlay.kind)
@@ -726,7 +746,7 @@ export const SyncSelfTestPage: React.FC<SyncSelfTestPageProps> = ({
               }
               onLower={() => {
                 if (isHardBlockShortageKind(shortageOverlay.kind)) return;
-                const next = shiftDifficulty(shortageOverlay.difficulty, -1);
+                const next = availableShift(shortageOverlay.difficulty, -1);
                 if (!next) return;
                 const availableCount = getDemoStock(shortageOverlay.kind, next);
                 setSetupDifficulty(next);
@@ -740,7 +760,7 @@ export const SyncSelfTestPage: React.FC<SyncSelfTestPageProps> = ({
               }}
               onRaise={() => {
                 if (isHardBlockShortageKind(shortageOverlay.kind)) return;
-                const next = shiftDifficulty(shortageOverlay.difficulty, 1);
+                const next = availableShift(shortageOverlay.difficulty, 1);
                 if (!next) return;
                 const availableCount = getDemoStock(shortageOverlay.kind, next);
                 setSetupDifficulty(next);

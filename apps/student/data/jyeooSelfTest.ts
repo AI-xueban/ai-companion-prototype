@@ -26,6 +26,10 @@ export interface JyeooBook {
 
 const BOOKS = (jyeooJuniorBooks as { books: JyeooBook[] }).books;
 
+export function findJyeooBookByChapter(chapterId: string): JyeooBook | null {
+  return BOOKS.find(book => book.chapters.some(chapter => chapter.id === chapterId)) ?? null;
+}
+
 const EDITION_ALIASES: Record<string, string[]> = {
   人教版: ['人教版', '统编版', '人教版（2024）', '统编版（2024）', '人教版（一年级起点）', '人教版（三年级起点/PEP）'],
   统编版: ['统编版', '人教版', '统编版（2024）'],

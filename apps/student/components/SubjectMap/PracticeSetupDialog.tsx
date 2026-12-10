@@ -13,6 +13,8 @@ import {
 } from '../../data/juniorSyncAssessment';
 import { DEFAULT_PRINT_REGION, getPrintCities, getPrintQuestionTypeAvailability, PRINT_PROVINCES } from '../../data/jyeooPrintQuestionTypeMock';
 import { PRINT_DAILY_PAPER_REMAINING } from '../../data/practiceShortageDemo';
+import { questionLimits } from '../../services/questionStock';
+import type { QuestionStockState } from '../../hooks/useQuestionStock';
 
 export interface PracticeSetupResult {
   questionCount: number;
@@ -81,6 +83,7 @@ interface PracticeSetupDialogProps {
   /** 教材、年级与学期用于生成可读的默认试卷名称。 */
   paperTitleContext?: PaperTitleContext;
   recommendedCount: number;
+  stock?: QuestionStockState;
   /** Restore a returned group-paper draft instead of resetting the count. */
   initialQuestionCount?: number;
   /** 单元测试等短练习可传入更严格的上限。 */
@@ -117,6 +120,7 @@ export const PracticeSetupDialog: React.FC<PracticeSetupDialogProps> = ({
   selectedScopeLabels = EMPTY_SCOPE_LABELS,
   paperTitleContext,
   recommendedCount,
+  stock,
   initialQuestionCount,
   questionMax = PRACTICE_QUESTION_MAX,
   startLabel,
@@ -134,6 +138,8 @@ export const PracticeSetupDialog: React.FC<PracticeSetupDialogProps> = ({
   onClose,
   onConfirm,
 }) => {
+  const isStockMode = mode === 'online' && Boolean(stock);
+  const [difficultyChosen, setDifficultyChosen] = useState(false);
   const clampCount = (value: number) =>
     Math.min(questionMax, Math.max(PRACTICE_QUESTION_MIN, value));
   const [questionCount, setQuestionCount] = useState(() => clampCount(initialQuestionCount ?? recommendedCount));
@@ -147,6 +153,13 @@ export const PracticeSetupDialog: React.FC<PracticeSetupDialogProps> = ({
   const [paperKind, setPaperKind] = useState('单元测试卷');
   const [includeAnswerAnalysis, setIncludeAnswerAnalysis] = useState(false);
   const isPrintMode = mode === 'print';
+  const difficultyItem = PRACTICE_DIFFICULTIES.find(item => item.label === difficulty)!;
+  const available = isStockMode && stock?.status === 'ready' ? stock.counts?.[difficultyItem.level - 1] ?? null : null;
+  const limits = isStockMode ? questionLimits(available, questionMax) : { min: PRACTICE_QUESTION_MIN, max: questionMax };
+  const validDifficulty = !isStockMode || (difficultyChosen && stock?.status === 'ready' && (available ?? 0) > 0);
+  const boundedCount = (n: number) => limits.max ? Math.min(limits.max, Math.max(limits.min, Math.trunc(n))) : 0;
+  const effectiveRecommended = boundedCount(recommendedCount);
+  const canStart = !assembling && !dailyQuotaReached && validDifficulty && questionCount >= limits.min && questionCount <= limits.max && questionCount > 0;
   const dailyQuotaRemaining = dailyQuotaReached ? 0 : PRINT_DAILY_PAPER_REMAINING;
   const printQuestionLimit = Math.min(questionMax, 20);
   const selectedScopeKey = selectedScopeLabels.slice().sort().join('|');
@@ -168,6 +181,7 @@ export const PracticeSetupDialog: React.FC<PracticeSetupDialogProps> = ({
     if (lastResetKeyRef.current === resetKey) return;
     lastResetKeyRef.current = resetKey;
     setDifficulty(initialDifficulty);
+    setDifficultyChosen(false);
     setScenario(initialScenario);
     setQuestionCount(clampCount(initialQuestionCount ?? recommendedCount));
     setQuestionTypeCounts(getDefaultPrintQuestionTypes(subject, selectedScopeLabels));
@@ -179,29 +193,59 @@ export const PracticeSetupDialog: React.FC<PracticeSetupDialogProps> = ({
     setIncludeAnswerAnalysis(false);
   }, [open, resetKey, initialQuestionCount, recommendedCount, initialDifficulty, initialScenario, questionMax, subject, selectedScopeLabels, paperTitleContext]);
 
+  // Resolve against each new range once. A missing middle band never silently selects another difficulty.
+  const stockResetRef = useRef('');
+  const stockKey = `${resetKey}|${stock?.status}|${stock?.counts?.join(',')}`;
+  useEffect(() => {
+    if (!open) { stockResetRef.current = ''; return; }
+    if (!isStockMode || stock?.status !== 'ready' || stockResetRef.current === stockKey) return;
+    stockResetRef.current = stockKey;
+    const item = PRACTICE_DIFFICULTIES.find(d => d.label === initialDifficulty)!;
+    const count = stock.counts?.[item.level - 1] ?? 0;
+    const nextLimits = questionLimits(count, questionMax);
+    setDifficulty(initialDifficulty);
+    setDifficultyChosen(count > 0);
+    setQuestionCount(nextLimits.max ? Math.min(nextLimits.max, Math.max(nextLimits.min, initialQuestionCount ?? recommendedCount)) : 0);
+  }, [open, isStockMode, stockKey, stock, initialDifficulty, initialQuestionCount, recommendedCount, questionMax]);
+
+  const chooseDifficulty = (label: PracticeDifficulty) => {
+    if (!isStockMode) { setDifficulty(label); return; }
+    const item = PRACTICE_DIFFICULTIES.find(d => d.label === label)!;
+    const nextLimits = questionLimits(stock?.counts?.[item.level - 1] ?? null, questionMax);
+    if (!nextLimits.max || stock?.status !== 'ready') return;
+    setDifficulty(label);
+    setDifficultyChosen(true);
+    setQuestionCount(n => Math.min(nextLimits.max, Math.max(nextLimits.min, n || recommendedCount)));
+  };
+
   const printQuestionCount = questionTypeCounts.reduce((total, item) => total + item.count, 0);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || (isStockMode && !validDifficulty)) return;
     const draft = { questionCount: isPrintMode ? printQuestionCount : questionCount, difficulty, scenario, questionTypeCounts: isPrintMode ? questionTypeCounts : undefined };
     const signature = JSON.stringify(draft);
     if (lastDraftSignatureRef.current === signature) return;
     lastDraftSignatureRef.current = signature;
     onDraftChangeRef.current?.(draft);
-  }, [open, questionCount, difficulty, scenario, isPrintMode, printQuestionCount, questionTypeCounts]);
+  }, [open, questionCount, difficulty, scenario, isPrintMode, printQuestionCount, questionTypeCounts, isStockMode, validDifficulty]);
 
   const questionPresetsAsc = useMemo(() => {
-    const set = new Set<number>([...questionPresets, recommendedCount]);
+    const set = new Set<number>([...questionPresets, isStockMode ? effectiveRecommended : recommendedCount]);
+    if (isStockMode && limits.max) {
+      set.add(limits.max);
+      if (limits.max < 5) for (let n = 1; n <= limits.max; n++) set.add(n);
+    }
     return [...set]
-      .filter((n) => n >= PRACTICE_QUESTION_MIN && n <= questionMax)
+      .filter((n) => n >= 1 && n <= questionMax && (isStockMode || n >= PRACTICE_QUESTION_MIN))
       .sort((a, b) => a - b);
-  }, [recommendedCount, questionMax, questionPresets]);
+  }, [recommendedCount, questionMax, questionPresets, isStockMode, limits.max, effectiveRecommended]);
 
   const confirm = () => {
+    if (!isPrintMode && !canStart) return;
     const item = PRACTICE_DIFFICULTIES.find((d) => d.label === difficulty) ?? PRACTICE_DIFFICULTIES[2];
     const scene = PRACTICE_SCENARIOS.find((d) => d.code === scenario) ?? PRACTICE_SCENARIOS[0];
     onConfirm({
-      questionCount: isPrintMode ? Math.min(printQuestionCount, printQuestionLimit) : clampCount(questionCount),
+      questionCount: isPrintMode ? Math.min(printQuestionCount, printQuestionLimit) : boundedCount(questionCount),
       difficulty: item.label,
       difficultyLevel: item.level,
       scenario: scene.code,
@@ -266,8 +310,8 @@ export const PracticeSetupDialog: React.FC<PracticeSetupDialogProps> = ({
                     {guideText && !isPrintMode ? (
                       <p className="mt-1 text-[12px] leading-5 text-slate-500">{guideText}</p>
                     ) : null}
-                    <p className={`text-[12px] text-slate-400 ${guideText ? 'mt-0.5' : 'mt-1'}`}>
-                      已选 {chapterCount} 章 · {selectedCount} {leafNoun}
+                    <p title={selectedScopeLabels.join('、')} className={`truncate text-[12px] text-slate-400 ${guideText ? 'mt-0.5' : 'mt-1'}`}>
+                      {selectedScopeLabels.length === 1 ? selectedScopeLabels[0] : `已选 ${chapterCount} 章 · ${selectedCount} ${leafNoun}`}
                     </p>
                   </>
                 </div>
@@ -300,18 +344,21 @@ export const PracticeSetupDialog: React.FC<PracticeSetupDialogProps> = ({
             ) : null}
 
             <div className={isPrintMode ? 'mx-auto flex min-h-0 w-full max-w-[900px] flex-1 flex-col gap-3 overflow-hidden px-6 py-4' : 'flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-4 pb-1'}>
+              {isStockMode && stock?.status === 'loading' ? <p role="status" className="py-2 text-[12px] text-slate-500">正在加载题量…</p> : null}
+              {isStockMode && stock?.status === 'error' ? <div role="alert" className="flex items-center justify-between gap-2 rounded-xl bg-amber-50 p-2 text-[12px] text-amber-800"><span>当前范围题量暂不可用</span><button type="button" onClick={stock.retry} className="shrink-0 font-semibold underline">重新加载</button></div> : null}
+              {isStockMode && stock?.status === 'ready' && stock.counts?.every(n => n === 0) ? <p role="status" className="rounded-xl bg-slate-50 p-2 text-[12px] text-slate-500">当前范围暂无题目，请修改范围。</p> : null}
               {!isPrintMode ? (
               <section>
                 <div className="mb-1.5 flex items-center justify-between">
-                  <p className="text-[12px] font-semibold text-slate-700">题量</p>
-                  <p className="text-[11px] text-slate-400">最多 {questionMax} 题</p>
+                  <p className="text-[12px] font-semibold text-slate-700" aria-live="polite">题量{validDifficulty && questionCount > 0 ? ` · ${questionCount}题` : ''}</p>
+                  <p className="text-[11px] text-slate-400">{validDifficulty ? `最多 ${limits.max} 题` : '请选择有题的难度'}</p>
                 </div>
                 <div className="flex items-center gap-1.5">
                   <button
                     type="button"
                     aria-label="减少题量"
-                    disabled={assembling || questionCount <= PRACTICE_QUESTION_MIN}
-                    onClick={() => setQuestionCount((n) => clampCount(n - 1))}
+                    disabled={assembling || !validDifficulty || questionCount <= limits.min}
+                    onClick={() => setQuestionCount((n) => boundedCount(n - 1))}
                     className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-slate-200 text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-30"
                   >
                     <Minus size={14} />
@@ -319,12 +366,13 @@ export const PracticeSetupDialog: React.FC<PracticeSetupDialogProps> = ({
                   <div className="grid min-w-0 flex-1 grid-cols-5 gap-1">
                     {questionPresetsAsc.map((preset) => {
                       const active = questionCount === preset;
-                      const recommended = preset === recommendedCount;
+                      const recommended = validDifficulty && preset === (isStockMode ? effectiveRecommended : recommendedCount);
                       return (
                         <button
                           key={preset}
                           type="button"
-                          disabled={assembling}
+                          aria-pressed={active && validDifficulty}
+                          disabled={assembling || !validDifficulty || preset < limits.min || preset > limits.max}
                           onClick={() => setQuestionCount(preset)}
                           className={`relative h-8 min-w-0 rounded-xl border text-[11px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-40 ${
                             active
@@ -341,8 +389,8 @@ export const PracticeSetupDialog: React.FC<PracticeSetupDialogProps> = ({
                   <button
                     type="button"
                     aria-label="增加题量"
-                    disabled={assembling || questionCount >= questionMax}
-                    onClick={() => setQuestionCount((n) => clampCount(n + 1))}
+                    disabled={assembling || !validDifficulty || questionCount >= limits.max}
+                    onClick={() => setQuestionCount((n) => boundedCount(n + 1))}
                     className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-slate-200 text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-30"
                   >
                     <Plus size={14} />
@@ -353,16 +401,19 @@ export const PracticeSetupDialog: React.FC<PracticeSetupDialogProps> = ({
 
               {!isPrintMode ? <section>
                 <div className="flex items-center gap-2">
-                  <p className="shrink-0 text-[12px] font-semibold text-slate-700">难度</p>
+                  <p className="shrink-0 text-[12px] font-semibold text-slate-700">难度{isStockMode ? <span className="block text-[10px] font-normal text-slate-400">参考</span> : null}</p>
                   <div className="grid flex-1 grid-cols-5 gap-1.5">
                   {PRACTICE_DIFFICULTIES.map((item) => {
-                    const active = difficulty === item.label;
+                    const active = validDifficulty && difficulty === item.label;
+                    const count = stock?.status === 'ready' ? stock.counts?.[item.level - 1] : undefined;
                     return (
                       <button
                         key={item.label}
                         type="button"
-                        disabled={assembling}
-                        onClick={() => setDifficulty(item.label)}
+                        aria-pressed={active}
+                        aria-label={`${item.label}${isStockMode ? count === undefined ? '，题量未加载' : count === 0 ? '，暂无题目' : `，参考${count}题` : ''}`}
+                        disabled={assembling || (isStockMode && (stock?.status !== 'ready' || !count))}
+                        onClick={() => chooseDifficulty(item.label)}
                         className={`rounded-xl border px-1 py-1.5 text-[12px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-40 ${
                           active
                             ? 'border-violet-300 bg-violet-50 text-violet-700'
@@ -370,6 +421,7 @@ export const PracticeSetupDialog: React.FC<PracticeSetupDialogProps> = ({
                         }`}
                       >
                         {item.label}
+                        {isStockMode ? <span className="mt-0.5 block whitespace-nowrap text-[10px] font-normal" title={count === undefined ? '' : `${count}题`}>{count === undefined ? '—' : count === 0 ? '暂无题目' : count >= 10000 ? `约${(count / 10000).toFixed(1).replace(/\.0$/, '')}万题` : `${count}题`}</span> : null}
                       </button>
                     );
                   })}
@@ -451,8 +503,8 @@ export const PracticeSetupDialog: React.FC<PracticeSetupDialogProps> = ({
               <button
                 type="button"
                 onClick={confirm}
-                disabled={assembling}
-                className="h-9 flex-[1.4] rounded-2xl bg-violet-600 text-[13px] font-semibold text-white transition hover:bg-violet-700 disabled:cursor-wait disabled:opacity-80"
+                disabled={!canStart}
+                className="h-9 flex-[1.4] rounded-2xl bg-violet-600 text-[13px] font-semibold text-white transition hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 {assembling ? '正在出题…' : startLabel}
               </button>
