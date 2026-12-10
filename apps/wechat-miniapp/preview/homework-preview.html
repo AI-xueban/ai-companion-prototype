@@ -2540,7 +2540,7 @@ function practiceSummary(start,end){
 }
 function practiceRecords(){
  const ai=state.metricKind==='ai',events=metricEvents(state.metricKind,state.start,state.end),questions=[...new Set(events.map(e=>e.question))];
- return '<div class="dateheading">'+(state.start===state.end?fmt(state.start):fmt(state.start)+'—'+fmt(state.end))+' · '+(ai?events.length+'次解题，涉及'+questions.length+'题':questions.length+'题，尝试'+events.length+'次')+'</div><p class="gl-metric-scope">'+(ai?'同题再次开启解题计为新一次；会话内追问不重复计次。':'包含有效原答、订正和再次作答；网络重试不重复计次。')+'</p>'+questions.map(id=>{const q=practiceQuestions[id],ee=events.filter(e=>e.question===id);return '<section class="card gl-event-group"><h2>'+esc(q.subject+' · '+q.title)+'</h2><p class="meta">'+ee.length+(ai?'次AI1对1解题':'次作答尝试')+'</p>'+ee.map(e=>'<div class="gl-event-row"><span>'+fmt(e.date)+' '+e.time+'</span><span>'+(ai?'AI1对1解题':e.kind)+'</span></div>').join('')+(!ai&&['math','english'].includes(id)?link('查看原答与订正','record','data-id="'+ee[0].record+'"'):'')+'</section>';}).join('')+(!events.length?empty('当前范围暂无记录','可返回更换日期或周期。'):'');
+ return '<div class="dateheading">'+(state.start===state.end?fmt(state.start):fmt(state.start)+'—'+fmt(state.end))+' · '+(ai?events.length+'次解题，涉及'+questions.length+'题':questions.length+'题，尝试'+events.length+'次')+'</div><p class="gl-metric-scope">'+(ai?'同题再次发起有效解题计为新一次；会话内追问不重复计次。':'包含有效原答、订正和再次作答；网络重试不重复计次。')+'</p>'+questions.map(id=>{const q=practiceQuestions[id],ee=events.filter(e=>e.question===id);return '<section class="card gl-event-group"><h2>'+esc(q.subject+' · '+q.title)+'</h2><p class="meta">'+ee.length+(ai?'次AI1对1解题':'次作答尝试')+'</p>'+ee.map(e=>'<div class="gl-event-row"><span>'+fmt(e.date)+' '+e.time+'</span><span>'+(ai?'AI1对1解题':e.kind)+'</span></div>').join('')+(!ai&&['math','english'].includes(id)?link('查看原答与订正','record','data-id="'+ee[0].record+'"'):'')+'</section>';}).join('')+(!events.length?empty('当前范围暂无记录','可返回更换日期或周期。'):'');
 }
 
 function dayPicker(){
@@ -2613,7 +2613,7 @@ function overview(){
  const dayRows=periodRows(state.date,state.date),today=observation().slice(0,10);let shown=dayRows;
  if(!shown.length&&state.date===today){const last=available().at(-1)?.date;shown=available().filter(r=>r.date===last);}
  const latest=available().filter(r=>r.date<=state.date).at(-1)?.date,displayDate=shown[0]?.date||state.date;
- return (state.date!==today?'<div class="gl-history-action"><button data-gl-action="today">回到今天</button></div>':'')+(!dayRows.length&&shown.length?notice(`今天还没有新记录，下方回看${fmt(displayDate)}的学习。`):'')+practiceSummary(state.date,state.date)+dailyLearning(shown,displayDate)+(!shown.length&&latest?link('查看最近有记录的一天','lastday',`data-date="${latest}"`):'')+overallCard();
+ return (state.date!==today?'<div class="gl-history-action"><button data-gl-action="today">回到今天</button></div>':'')+practiceSummary(state.date,state.date)+(!dayRows.length&&shown.length?notice(`今天还没有新记录，下方回看${fmt(displayDate)}的学习。`):'')+dailyLearning(shown,displayDate)+(!shown.length&&latest?link('查看最近有记录的一天','lastday',`data-date="${latest}"`):'')+overallCard();
 }
 function week(){
  const start=dateAdd(state.weekEnd,-6),rows=periodRows(start,state.weekEnd),latest=observation().slice(0,10),isCurrent=state.weekEnd===latest,activities=rows.filter(r=>!r.chain);
