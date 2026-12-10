@@ -156,6 +156,8 @@ export const PracticeSetupDialog: React.FC<PracticeSetupDialogProps> = ({
   const available = isStockMode && stock?.status === 'ready' ? stock.counts?.[difficultyItem.level - 1] ?? null : null;
   const limits = isStockMode ? questionLimits(available, questionMax) : { min: PRACTICE_QUESTION_MIN, max: questionMax };
   const validDifficulty = !isStockMode || (difficultyChosen && stock?.status === 'ready' && (available ?? 0) > 0);
+  const visibleDifficulties = PRACTICE_DIFFICULTIES.filter(item =>
+    !isStockMode || stock?.status !== 'ready' || (stock.counts?.[item.level - 1] ?? 0) > 0);
   const boundedCount = (n: number) => limits.max ? Math.min(limits.max, Math.max(limits.min, Math.trunc(n))) : 0;
   const effectiveRecommended = boundedCount(recommendedCount);
   const canStart = !assembling && !dailyQuotaReached && validDifficulty && questionCount >= limits.min && questionCount <= limits.max && questionCount > 0;
@@ -361,7 +363,7 @@ export const PracticeSetupDialog: React.FC<PracticeSetupDialogProps> = ({
                   >
                     <Minus size={14} />
                   </button>
-                  <div className="grid min-w-0 flex-1 grid-cols-5 gap-1">
+                  <div className="grid min-w-0 flex-1 gap-1" style={{ gridTemplateColumns: `repeat(${questionPresetsAsc.length}, minmax(0, 1fr))` }}>
                     {questionPresetsAsc.map((preset) => {
                       const active = questionCount === preset;
                       const recommended = validDifficulty && preset === (isStockMode ? effectiveRecommended : recommendedCount);
@@ -372,7 +374,7 @@ export const PracticeSetupDialog: React.FC<PracticeSetupDialogProps> = ({
                           aria-pressed={active && validDifficulty}
                           disabled={assembling || !validDifficulty || preset < limits.min || preset > limits.max}
                           onClick={() => setQuestionCount(preset)}
-                          className={`relative h-8 min-w-0 rounded-xl border text-[11px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-40 ${
+                          className={`relative h-8 min-w-0 whitespace-nowrap rounded-xl border text-[11px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-40 ${
                             active
                               ? 'border-violet-300 bg-violet-50 text-violet-700'
                               : 'border-slate-200 bg-white text-slate-600 hover:border-violet-200 hover:bg-violet-50/50'
@@ -397,11 +399,11 @@ export const PracticeSetupDialog: React.FC<PracticeSetupDialogProps> = ({
               </section>
               ) : null}
 
-              {!isPrintMode ? <section>
+              {!isPrintMode && visibleDifficulties.length > 0 ? <section>
                 <div className="flex items-center gap-2">
                   <p className="shrink-0 text-[12px] font-semibold text-slate-700">难度{isStockMode ? <span className="block text-[10px] font-normal text-slate-400">参考</span> : null}</p>
-                  <div className="grid flex-1 grid-cols-5 gap-1.5">
-                  {PRACTICE_DIFFICULTIES.map((item) => {
+                  <div className="grid flex-1 gap-1.5" style={{ gridTemplateColumns: `repeat(${visibleDifficulties.length}, minmax(0, 1fr))` }}>
+                  {visibleDifficulties.map((item) => {
                     const active = validDifficulty && difficulty === item.label;
                     const count = stock?.status === 'ready' ? stock.counts?.[item.level - 1] : undefined;
                     return (
