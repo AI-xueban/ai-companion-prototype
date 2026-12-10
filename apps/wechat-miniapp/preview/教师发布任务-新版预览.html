@@ -1746,6 +1746,9 @@ body.dw-ui-new #app .hp-draft-preview-content.parent-main .hp-whole-submission .
 /* Compact daily story and subject distribution use existing activity records. */
 .gl-main .gl-daily-card,.gl-main .gl-week-distribution{padding:0 16px;margin-bottom:14px}.gl-main .gl-panel-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:8px}.gl-main .gl-panel-heading h2{font-size:16px;margin:0;line-height:1.7}.gl-main .gl-panel-heading .link{font-size:13px;min-height:44px;flex-shrink:0}.gl-main .gl-scope-line{font-size:13px;line-height:1.7;color:#747b74;margin:0 0 6px}.gl-main .gl-daily-row,.gl-main .gl-distribution-row{display:flex;align-items:center;width:100%;gap:10px;min-height:72px;padding:12px 0;text-align:left}.gl-main .gl-daily-row+.gl-daily-row,.gl-main .gl-distribution-row+.gl-distribution-row{border-top:1px solid #f1ebe4}.gl-main .gl-subject-symbol{width:30px;height:34px;flex:0 0 30px;display:grid;place-items:center;border-radius:8px;background:#f8eee5;color:#a55e3b;font-size:14px;font-weight:600}.gl-main .gl-subject-symbol[data-subject="英语"]{background:#eef3f6;color:#5d7e92}.gl-main .gl-subject-symbol[data-subject="语文"]{background:#edf3eb;color:#687d5d}.gl-main .gl-daily-row-content{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}.gl-main .gl-daily-row-title{font-size:15px;font-weight:600;line-height:1.6;color:#293530}.gl-main .gl-daily-row-description{font-size:13px;line-height:1.65;color:#707970;overflow-wrap:anywhere}.gl-main .gl-row-end{display:flex;align-items:center;gap:6px;flex-shrink:0}.gl-main .gl-row-end>span:first-child{font-size:12px;color:#8b908a}.gl-main .gl-daily-footer{border-top:1px solid #f0e8e0;min-height:40px;display:flex;align-items:center;font-size:13px;color:#7a8178}.gl-main .gl-daily-footer>button{min-height:44px;color:#a2583f;padding:0}.gl-main .gl-period-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:12px 0 16px}.gl-main .gl-period-metrics>span{display:flex;flex-direction:column;gap:5px}.gl-main .gl-period-metrics strong{font-size:23px;line-height:1.3;font-weight:650;color:#293530}.gl-main .gl-period-metrics>span>span{font-size:12px;line-height:1.6;color:#747b74}.gl-main .gl-subject-distribution{border-top:1px solid #eee6dc}.gl-main .gl-distribution-row{min-height:65px}.gl-main .gl-distribution-title{display:flex;align-items:center;gap:10px;justify-content:space-between;font-size:14px;font-weight:600;line-height:1.7}.gl-main .gl-distribution-title>span{font-size:13px;font-weight:400;color:#747b74}.gl-main .gl-week-distribution>.meta{padding-bottom:12px}
 
+/* Question and event counts share one compact report panel. */
+.gl-main .gl-practice-summary{padding:0 16px;margin-bottom:14px}.gl-main .gl-metric-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.gl-main .gl-metric-grid>button,.gl-main .gl-metric-grid>div{display:flex;flex-direction:column;gap:7px;justify-content:center;min-height:90px;padding:14px 8px;text-align:left;min-width:0}.gl-main .gl-metric-grid>:nth-child(2n){padding-left:18px;border-left:1px solid #eee6dc}.gl-main .gl-metric-grid>:nth-child(n+3){border-top:1px solid #eee6dc}.gl-main .gl-metric-label{font-size:13px;color:#6e786f;line-height:1.6;overflow-wrap:anywhere}.gl-main .gl-metric-value{display:flex;align-items:baseline;gap:5px;color:#293530;font-size:13px}.gl-main .gl-metric-value strong{font-size:26px;line-height:1.2;font-weight:650}.gl-main .gl-metric-value .gl-card-arrow{margin-left:auto}.gl-main .gl-metric-scope{font-size:13px;line-height:1.7;color:#707970;margin:0 4px 14px}.gl-main .gl-event-group h2{font-size:16px;line-height:1.7}.gl-main .gl-event-row{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid #f0e8e0;font-size:13px;line-height:1.7}.gl-main .gl-event-row>span:last-child{text-align:right;color:#707970}
+
 </style>
   <style>
     :root{--green:#07c160;--blue:#576b95;--ink:#171717;--sub:#767676;--line:#e7e7e7;--page:#f7f7f7}
@@ -2280,6 +2283,7 @@ const records=[
 {id:'R5',date:'2026-12-08',time:'18:50',subject:'语文',type:'习作修改',title:'运动会',summary:'林老师看到了习作的具体变化',comment:'交接棒的动作比上一稿具体了，能看到你先伸手、再接棒。'},
 {id:'R6',date:'2026-12-09',time:'19:20',subject:'英语',type:'订正',title:'一般现在时 · 第2题',summary:'第2题还需订正',chain:'english',correctionResult:'incorrect',comment:'第2题再检查一下：主语是she，动词应该怎样变化？'},
 {id:'R7',date:'2026-12-10',time:'18:05',subject:'数学',type:'订正',title:'分数应用题 · 第3题',summary:'求原价这道题，这次订正答对了',chain:'math',correctionResult:'correct',answer:'60÷¾＝80元'},
+{id:'R9',date:'2026-12-10',time:'20:25',subject:'数学',type:'练习',title:'分数应用题练习',summary:'作答3题，尝试5次'},
 {id:'R8',date:'2026-12-10',time:'20:00',subject:'英语',type:'视频',title:'一般现在时',summary:'本节视频已看完',progress:100}
 ];
 const $=id=>id==='view'?document.querySelector('.parent-main'):document.getElementById(id), fmt=d=>d.slice(5).replace('-','/'), esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2293,7 +2297,7 @@ const summary=r=>r.id==='R7'&&state.scenario==='pending'?'这道题已提交订�
 const link=(text,action,attrs='')=>`<button class="link" data-gl-action="${action}" ${attrs}>${text}<span aria-hidden="true">›</span></button>`;
 const openLink=(r,text)=>link(text,'record',`data-id="${r.id}"`);
 const notice=t=>`<div class="notice">${t}</div>`;
-const navigation=()=>({detail:state.page!=='home',title:({ledger:'学习记录',overall:'整体学情',mistakes:state.mistakeKind==='corrections'?'订正记录':'新增错题',detail:detailTitle()}[state.page])||'学习报告'});
+const navigation=()=>({detail:state.page!=='home',title:({ledger:'学习记录',overall:'整体学情',practiceRecords:state.metricKind==='ai'?'AI1对1解题记录':'作答记录',mistakes:state.mistakeKind==='corrections'?'订正记录':'新增错题',detail:detailTitle()}[state.page])||'学习报告'});
 function redraw(){window.parentPrototype?.render();}
 function go(patch){stack.push({...state,scroll:$('view')?.scrollTop||0});state={...state,...patch,scroll:0};redraw();}
 function back(){if(stack.length){state=stack.pop();redraw();}}
@@ -2302,6 +2306,41 @@ function reset(scenario='current'){state=base(scenario);stack=[];}
 const reportEnd=()=>state.rangeEnd||observation().slice(0,10);
 const validDay=date=>/^\d{4}-\d{2}-\d{2}$/.test(date)&&date>='2026-11-27'&&date<=observation().slice(0,10)&&!Number.isNaN(Date.parse(date+'T12:00:00Z'));
 function setDay(date){if(validDay(date))change({date});else if($('gl-day'))$('gl-day').value=state.date;}
+
+// Explicit prototype events: attempts and AI sessions are distinct from activity summaries.
+const practiceQuestions={math:{subject:'数学',title:'分数应用题 · 第3题'},english:{subject:'英语',title:'一般现在时 · 第2题'},d1:{subject:'数学',title:'分数练习 · 第1题'},d2:{subject:'数学',title:'分数练习 · 第2题'},d3:{subject:'数学',title:'分数练习 · 第3题'}};
+const attemptEvents=[
+{id:'A1',date:'2026-12-04',time:'18:10',question:'math',record:'R1',kind:'首次作答'},
+{id:'A2',date:'2026-12-06',time:'18:30',question:'english',record:'R3',kind:'首次作答'},
+{id:'A3',date:'2026-12-09',time:'19:20',question:'english',record:'R6',kind:'订正作答'},
+{id:'A4',date:'2026-12-10',time:'18:05',question:'math',record:'R7',kind:'订正作答'},
+{id:'A5',date:'2026-12-10',time:'20:10',question:'d1',record:'R9',kind:'首次作答'},
+{id:'A6',date:'2026-12-10',time:'20:13',question:'d1',record:'R9',kind:'再次作答'},
+{id:'A7',date:'2026-12-10',time:'20:16',question:'d2',record:'R9',kind:'首次作答'},
+{id:'A8',date:'2026-12-10',time:'20:20',question:'d2',record:'R9',kind:'再次作答'},
+{id:'A9',date:'2026-12-10',time:'20:25',question:'d3',record:'R9',kind:'首次作答'}];
+const aiSolutionEvents=[
+{id:'S1',date:'2026-12-06',time:'18:45',question:'english'},
+{id:'S2',date:'2026-12-09',time:'19:05',question:'english'},
+{id:'S3',date:'2026-12-10',time:'17:40',question:'math'},
+{id:'S4',date:'2026-12-10',time:'17:55',question:'math'},
+{id:'S5',date:'2026-12-10',time:'20:06',question:'d1'}];
+function metricEvents(kind,start,end){
+ if(state.scenario==='empty')return [];
+ const source=kind==='ai'?aiSolutionEvents:attemptEvents,unique=new Map();
+ for(const e of source)if(e.date>=start&&e.date<=end&&e.date+'T'+e.time<=observation())unique.set(e.id,e);
+ return [...unique.values()].sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time));
+}
+function practiceSummary(start,end){
+ const attempts=metricEvents('attempts',start,end),ai=metricEvents('ai',start,end);
+ const metrics=[['作答题数',new Set(attempts.map(e=>e.question)).size,'题','attempts'],['尝试次数',attempts.length,'次','attempts'],['AI1对1解题次数',ai.length,'次','ai'],['涉及题目数量',new Set(ai.map(e=>e.question)).size,'题','ai']];
+ return '<section class="card gl-practice-summary"><div class="gl-metric-grid">'+metrics.map(([label,count,unit,kind])=>{const content='<span class="gl-metric-label">'+label+'</span><span class="gl-metric-value"><strong>'+count+'</strong><span>'+unit+'</span>'+(count?'<span class="gl-card-arrow" aria-hidden="true">›</span>':'')+'</span>';return count?'<button type="button" data-gl-action="practiceRecords" data-kind="'+kind+'" data-start="'+start+'" data-end="'+end+'" aria-label="查看'+label+count+unit+'">'+content+'</button>':'<div>'+content+'</div>';}).join('')+'</div></section>';
+}
+function practiceRecords(){
+ const ai=state.metricKind==='ai',events=metricEvents(state.metricKind,state.start,state.end),questions=[...new Set(events.map(e=>e.question))];
+ return '<div class="dateheading">'+(state.start===state.end?fmt(state.start):fmt(state.start)+'—'+fmt(state.end))+' · '+(ai?events.length+'次解题，涉及'+questions.length+'题':questions.length+'题，尝试'+events.length+'次')+'</div><p class="gl-metric-scope">'+(ai?'同题再次开启解题计为新一次；会话内追问不重复计次。':'包含有效原答、订正和再次作答；网络重试不重复计次。')+'</p>'+questions.map(id=>{const q=practiceQuestions[id],ee=events.filter(e=>e.question===id);return '<section class="card gl-event-group"><h2>'+esc(q.subject+' · '+q.title)+'</h2><p class="meta">'+ee.length+(ai?'次AI1对1解题':'次作答尝试')+'</p>'+ee.map(e=>'<div class="gl-event-row"><span>'+fmt(e.date)+' '+e.time+'</span><span>'+(ai?'AI1对1解题':e.kind)+'</span></div>').join('')+(!ai&&['math','english'].includes(id)?link('查看原答与订正','record','data-id="'+ee[0].record+'"'):'')+'</section>';}).join('')+(!events.length?empty('当前范围暂无记录','可返回更换日期或周期。'):'');
+}
+
 function dayPicker(){
  const today=observation().slice(0,10),label=state.date===today?'今天':Number(state.date.slice(5,7))+'月'+Number(state.date.slice(8))+'日';
  return `<label class="gl-filter-control"><span>${label}</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m5 6 3 3 3-3"/></svg><input aria-label="回看日期" type="date" min="2026-11-27" max="${today}" value="${state.date}" id="gl-day"></label>`;
@@ -2356,6 +2395,7 @@ function dailyLearning(rows,date){
 }
 function subjectSummary(rows){
  const count=type=>rows.filter(r=>r.type===type).length,parts=[];
+ if(count('练习'))parts.push('练习'+count('练习')+'项');
  if(count('原答'))parts.push('作答'+count('原答')+'项');
  if(count('订正'))parts.push('订正'+correctionStats(rows).questions+'道');
  if(count('视频'))parts.push('视频'+count('视频')+'项');
@@ -2371,11 +2411,11 @@ function overview(){
  const dayRows=periodRows(state.date,state.date),today=observation().slice(0,10);let shown=dayRows;
  if(!shown.length&&state.date===today){const last=available().at(-1)?.date;shown=available().filter(r=>r.date===last);}
  const latest=available().filter(r=>r.date<=state.date).at(-1)?.date,displayDate=shown[0]?.date||state.date;
- return (state.date!==today?'<div class="gl-history-action"><button data-gl-action="today">回到今天</button></div>':'')+(!dayRows.length&&shown.length?notice(`今天还没有新记录，下方回看${fmt(displayDate)}的学习。`):'')+dailyLearning(shown,displayDate)+(!shown.length&&latest?link('查看最近有记录的一天','lastday',`data-date="${latest}"`):'')+overallCard();
+ return (state.date!==today?'<div class="gl-history-action"><button data-gl-action="today">回到今天</button></div>':'')+(!dayRows.length&&shown.length?notice(`今天还没有新记录，下方回看${fmt(displayDate)}的学习。`):'')+practiceSummary(state.date,state.date)+dailyLearning(shown,displayDate)+(!shown.length&&latest?link('查看最近有记录的一天','lastday',`data-date="${latest}"`):'')+overallCard();
 }
 function week(){
  const start=dateAdd(state.weekEnd,-6),rows=periodRows(start,state.weekEnd),latest=observation().slice(0,10),isCurrent=state.weekEnd===latest,activities=rows.filter(r=>!r.chain);
- return `${overallCard(state.weekEnd,true)}${mistakesCard(rows.filter(r=>r.type==='原答'),rows.filter(r=>r.type==='订正'),start,state.weekEnd)}<div class="gl-section-heading"><h2 class="sectiontitle">${isCurrent?'本周精选':'本期精选'}</h2>${rows.length?link('全部记录 '+rows.length+'项','weekly'):''}</div>${activities.length?selectedRows(activities).map(r=>featured(r,true)).join(''):!rows.length?empty('本期暂无学习记录','可以切换周期继续查看。'):'<p class="meta">本期作答与订正可从上方数量或全部记录查看。</p>'}`;
+ return `${practiceSummary(start,state.weekEnd)}${overallCard(state.weekEnd,true)}${mistakesCard(rows.filter(r=>r.type==='原答'),rows.filter(r=>r.type==='订正'),start,state.weekEnd)}<div class="gl-section-heading"><h2 class="sectiontitle">${isCurrent?'本周精选':'本期精选'}</h2>${rows.length?link('全部记录 '+rows.length+'项','weekly'):''}</div>${activities.length?selectedRows(activities).map(r=>featured(r,true)).join(''):!rows.length?empty('本期暂无学习记录','可以切换周期继续查看。'):'<p class="meta">本期作答与订正可从上方数量或全部记录查看。</p>'}`;
 }
 function ledger(){
  const rows=periodRows(state.start,state.end).filter(r=>state.subject==='全部'||r.subject===state.subject).sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time));
@@ -2402,6 +2442,7 @@ function detail(){
  if(!r)return empty('记录暂不可用','请返回重新选择。');
  if(r.chain)return chain(r);
  const heading=`<div class="gl-detail-heading"><h2>${esc(r.title)}</h2><p class="meta">李涵 · ${r.subject} · ${fmt(r.date)} ${r.time}</p></div>`;
+ if(r.id==='R9')return heading+'<section class="card"><h2>作答3题，尝试5次</h2><p class="meta">本次练习的有效提交记录</p>'+attemptEvents.filter(e=>e.record===r.id&&e.date+'T'+e.time<=observation()).map(e=>'<div class="gl-event-row"><span>'+esc(practiceQuestions[e.question].title)+'</span><span>'+e.time+' · '+e.kind+'</span></div>').join('')+'</section>';
  if(r.id==='R5'||r.id==='P3'){
   const updated=r.id==='R5';return heading+`<section class="card"><div class="gl-attempt-heading"><h2>初稿节选</h2><span class="meta">12/2</span></div><div class="details">比赛开始了。我接过接力棒，飞快地向前跑，同学们都在加油。</div></section>${updated?`<section class="card"><div class="gl-attempt-heading"><h2>修改稿节选</h2><span class="meta">12/8</span></div><div class="details">我侧着身子伸出右手，眼睛盯着队友手里的接力棒。棒子碰到掌心，我立刻握紧，转身向前跑去。</div><div class="gl-teacher-feedback"><h3>林老师 · 本次修改反馈</h3><blockquote class="quote">“${esc(r.comment)}”</blockquote></div></section>`:''}`;
  }
@@ -2415,9 +2456,9 @@ function render(index){activeIndex=index;if(index!==0)return '';
   if(state!==renderedState||!document.querySelector('.gl-main'))return;
   if($('view'))$('view').scrollTop=state.scroll||0;
   const panel=document.getElementById('dw-state');
-  if(panel){let note=document.getElementById('gl-demo-note');if(!note){note=document.createElement('span');note.id='gl-demo-note';note.className='gl-demo-note';panel.appendChild(note);}note.textContent='演示数据 · 截至 '+observation().slice(0,10);}
+  if(panel){let note=document.getElementById('gl-demo-note');if(!note){note=document.createElement('span');note.id='gl-demo-note';note.className='gl-demo-note';panel.appendChild(note);}note.textContent='演示数据（含作答与AI解题样例） · 截至 '+observation().slice(0,10);}
  });
- const body=({home:()=>state.tab==='overview'?overview():week(),ledger,overall,mistakes,detail}[state.page])();
+ const body=({home:()=>state.tab==='overview'?overview():week(),ledger,overall,mistakes,detail,practiceRecords}[state.page])();
  return `<div class="lp-page gl-main">${state.page==='home'?reportToolbar():''}<div class="content">${body}</div></div>`;
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-gl-action]');if(!b||b.disabled||!b.closest('.gl-main'))return;const a=b.dataset.glAction;
@@ -2430,8 +2471,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-gl-action]
  if(a==='latest')return go({page:'detail',id:b.dataset.id,asOf:observation().slice(0,10)});
  if(a==='tab')return change({tab:b.dataset.tab});if(a==='subject')return change({subject:b.dataset.subject});if(a==='period')return change({period:Number(b.dataset.period)});
  if(a==='prevweek'||a==='nextweek'){const end=dateAdd(state.weekEnd,a==='prevweek'?-7:7);if(end<'2026-12-03'||end>observation().slice(0,10))return;return change({weekEnd:end});}
- if(a==='record'){let asOf=state.page==='home'?(state.tab==='week'?state.weekEnd:state.date):state.page==='ledger'?state.end:state.page==='mistakes'?(state.end||state.date):reportEnd();return go({page:'detail',id:b.dataset.id,asOf});}
+ if(a==='record'){let asOf=state.page==='home'?(state.tab==='week'?state.weekEnd:state.date):state.page==='ledger'||state.page==='practiceRecords'?state.end:state.page==='mistakes'?(state.end||state.date):reportEnd();return go({page:'detail',id:b.dataset.id,asOf});}
  if(a==='daily'){const date=b.dataset.date||state.date;return go({page:'ledger',start:date,end:date,subject:'全部'});}
+ if(a==='practiceRecords'){const kind=b.dataset.kind==='ai'?'ai':'attempts',start=b.dataset.start,end=b.dataset.end;if(!metricEvents(kind,start,end).length)return;return go({page:'practiceRecords',metricKind:kind,start,end});}
  if(a==='weekly')return go({page:'ledger',start:dateAdd(state.weekEnd,-6),end:state.weekEnd,subject:'全部'});
  if(a==='mistakeType'){
   const start=b.dataset.start||state.date,end=b.dataset.end||state.date,rows=periodRows(start,end).filter(r=>r.type===(b.dataset.kind==='corrections'?'订正':'原答'));
