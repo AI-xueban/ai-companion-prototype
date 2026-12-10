@@ -1733,6 +1733,11 @@ body.dw-ui-new #app .hp-draft-preview-content.parent-main .hp-whole-submission .
 
 .gl-main .statgrid strong{color:#293530}.gl-main .gl-subject-card{display:block;width:100%;text-align:left;appearance:none}.gl-main .gl-subject-card .gl-card-heading{margin-bottom:9px}.gl-main .gl-subject-card .gl-card-heading>strong{font-size:16px;flex:1;min-width:0;line-height:1.7}.gl-main .gl-subject-card:active{background:#fcf5ee}
 
+/* One report toolbar: view choice on the left, its date scope on the right. */
+.gl-main .gl-report-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 16px 0;background:transparent}.gl-main .gl-segment-tabs{display:flex;padding:3px;gap:2px;background:#eee9e3;border-radius:10px;flex-shrink:0}.gl-main .gl-segment-tabs>button{min-height:38px;padding:0 12px;font-size:14px;border-radius:7px;line-height:1;font-weight:500;color:#71665c}.gl-main .gl-segment-tabs>button[aria-selected="true"]{background:#fff;color:#984e36;font-weight:650;box-shadow:0 1px 3px #59453612}.gl-main .gl-filter-control{position:relative;display:flex;align-items:center;justify-content:flex-end;gap:3px;min-width:0;min-height:44px;font-size:14px;color:#62574f;cursor:pointer;white-space:nowrap}.gl-main .gl-week-filter{font-size:13px}.gl-main .gl-filter-control>span{overflow:hidden;text-overflow:ellipsis}.gl-main .gl-filter-control>svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.7;flex-shrink:0}.gl-main .gl-filter-control>input,.gl-main .gl-filter-control>select{position:absolute;inset:0;width:100%;height:100%;opacity:0;min-width:0;cursor:pointer}.gl-main .gl-filter-control>input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}.gl-main .gl-filter-control:focus-within{outline:2px solid #c47755;outline-offset:2px;border-radius:6px}.gl-main .gl-history-action{display:flex;justify-content:flex-end;margin:-4px 0 8px}.gl-main .gl-history-action>button{min-height:36px;padding:0;color:#a64d3c;font-size:13px}.gl-main .content{padding-top:14px}.gl-main .content>.sectiontitle:first-child{margin-top:2px}.gl-demo-note{font-size:12px;line-height:1.5;color:#82909b;margin-left:8px}
+
+.gl-main .gl-report-toolbar{padding-left:12px;padding-right:12px}.gl-main .gl-segment-tabs>button{padding-left:8px;padding-right:8px;min-height:44px}
+
 </style>
   <style>
     :root{--green:#07c160;--blue:#576b95;--ink:#171717;--sub:#767676;--line:#e7e7e7;--page:#f7f7f7}
@@ -2290,9 +2295,16 @@ const reportEnd=()=>state.rangeEnd||observation().slice(0,10);
 const validDay=date=>/^\d{4}-\d{2}-\d{2}$/.test(date)&&date>='2026-11-27'&&date<=observation().slice(0,10)&&!Number.isNaN(Date.parse(date+'T12:00:00Z'));
 function setDay(date){if(validDay(date))change({date});else if($('gl-day'))$('gl-day').value=state.date;}
 function dayPicker(){
- const today=observation().slice(0,10),isToday=state.date===today,label=Number(state.date.slice(5,7))+'月'+Number(state.date.slice(8))+'日';
- return `<div class="gl-date-toolbar"><div class="gl-day-nav"><button data-gl-action="prevday" aria-label="前一天" ${state.date<='2026-11-27'?'disabled':''}>‹</button><label class="gl-date-trigger"><span>${label}${isToday?' · 今天':''}<span class="gl-date-chevron" aria-hidden="true">⌄</span></span><input aria-label="回看日期" type="date" min="2026-11-27" max="${today}" value="${state.date}" id="gl-day"></label><button data-gl-action="nextday" aria-label="后一天" ${state.date>=today?'disabled':''}>›</button></div>${!isToday?'<button class="gl-return-today" data-gl-action="today">回到今天</button>':''}</div>`;
+ const today=observation().slice(0,10),label=state.date===today?'今天':Number(state.date.slice(5,7))+'月'+Number(state.date.slice(8))+'日';
+ return `<label class="gl-filter-control"><span>${label}</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m5 6 3 3 3-3"/></svg><input aria-label="回看日期" type="date" min="2026-11-27" max="${today}" value="${state.date}" id="gl-day"></label>`;
 }
+function weekPicker(){
+ const latest=observation().slice(0,10),ends=[];
+ for(let end=latest;end>='2026-12-03';end=dateAdd(end,-7))ends.push(end);
+ if(!ends.includes(state.weekEnd))ends.push(state.weekEnd);
+ return `<label class="gl-filter-control gl-week-filter"><span>${fmt(dateAdd(state.weekEnd,-6))}—${fmt(state.weekEnd)}</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m5 6 3 3 3-3"/></svg><select aria-label="选择周报周期" id="gl-week">${ends.sort().reverse().map(end=>`<option value="${end}" ${end===state.weekEnd?'selected':''}>${fmt(dateAdd(end,-6))}—${fmt(end)}${end===latest?'（本周）':''}</option>`).join('')}</select></label>`;
+}
+function reportToolbar(){return `<div class="gl-report-toolbar"><nav class="gl-segment-tabs" role="tablist" aria-label="学习报告页签"><button data-gl-action="tab" data-tab="overview" role="tab" aria-selected="${state.tab==='overview'}">总览</button><button data-gl-action="tab" data-tab="week" role="tab" aria-selected="${state.tab==='week'}">周报</button></nav>${state.tab==='overview'?dayPicker():weekPicker()}</div>`;}
 function empty(text='这一天暂无学习记录',desc='可以换一个日期继续查看。'){return `<section class="card empty"><h2>${text}</h2><p>${desc}</p></section>`;}
 function row(r){return `<button type="button" class="ledger-item" data-gl-action="record" data-id="${r.id}"><span class="meta">${esc(r.subject)} · ${esc(r.type)} · ${r.time}</span><span class="gl-card-heading"><strong>${esc(r.title)}</strong><span class="gl-card-arrow" aria-hidden="true">›</span></span><span class="meta">${esc(summary(r))}</span></button>`;}
 function featured(r,weekly=false){
@@ -2320,14 +2332,14 @@ function overview(){
  if(!shown.length&&state.date===today){const last=available().at(-1)?.date;shown=available().filter(r=>r.date===last);}
  const originals=dayRows.filter(r=>r.type==='原答'),corrections=dayRows.filter(r=>r.type==='订正');
  const latest=available().filter(r=>r.date<=state.date).at(-1)?.date;
- return dayPicker()+(!dayRows.length&&shown.length?notice(`今天还没有新记录，以下为${fmt(shown[0].date)}的学习。`):'')+
+ return (state.date!==today?'<div class="gl-history-action"><button data-gl-action="today">回到今天</button></div>':'')+(!dayRows.length&&shown.length?notice(`今天还没有新记录，以下为${fmt(shown[0].date)}的学习。`):'')+
  '<h2 class="sectiontitle">最近的学习</h2>'+(shown.length?selectedRows(shown).map(r=>featured(r)).join(''):empty())+
  (shown.length?link(`查看${shown[0].date===today?'今天':fmt(shown[0].date)}全部${shown.length}项记录`,'daily',`data-date="${shown[0].date}"`):latest?link('查看最近有记录的一天','lastday',`data-date="${latest}"`):'')+
  mistakesCard(originals,corrections)+overallCard();
 }
 function week(){
  const start=dateAdd(state.weekEnd,-6),rows=periodRows(start,state.weekEnd),latest=observation().slice(0,10),isCurrent=state.weekEnd===latest;
- return `<div class="gl-week-toolbar"><div class="gl-week-nav"><button data-gl-action="prevweek" ${state.weekEnd<='2026-12-03'?'disabled':''} aria-label="上一周">‹</button><span>${fmt(start)}—${fmt(state.weekEnd)}</span><button data-gl-action="nextweek" ${dateAdd(state.weekEnd,7)>latest?'disabled':''} aria-label="下一周">›</button></div>${!isCurrent?'<button class="gl-return-today" data-gl-action="currentweek">回到本周</button>':''}</div>${overallCard(state.weekEnd,true)}<div class="gl-section-heading"><h2 class="sectiontitle">${isCurrent?'本周精选':'本期精选'}</h2>${rows.length?link('全部记录 '+rows.length+'项','weekly'):''}</div>${rows.length?selectedRows(rows).map(r=>featured(r,true)).join(''):empty('本期暂无学习记录','可以切换周期继续查看。')}`;
+ return `${overallCard(state.weekEnd,true)}<div class="gl-section-heading"><h2 class="sectiontitle">${isCurrent?'本周精选':'本期精选'}</h2>${rows.length?link('全部记录 '+rows.length+'项','weekly'):''}</div>${rows.length?selectedRows(rows).map(r=>featured(r,true)).join(''):empty('本期暂无学习记录','可以切换周期继续查看。')}`;
 }
 function ledger(){
  const rows=periodRows(state.start,state.end).filter(r=>state.subject==='全部'||r.subject===state.subject).sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time));
@@ -2362,9 +2374,14 @@ function detailTitle(){const r=records.find(x=>x.id===state.id);return r?.chain?
 
 function render(index){activeIndex=index;if(index!==0)return '';
  const renderedState=state;
- requestAnimationFrame(()=>{if(state===renderedState&&document.querySelector('.gl-main')&&$('view'))$('view').scrollTop=state.scroll||0;});
+ requestAnimationFrame(()=>{
+  if(state!==renderedState||!document.querySelector('.gl-main'))return;
+  if($('view'))$('view').scrollTop=state.scroll||0;
+  const panel=document.getElementById('dw-state');
+  if(panel){let note=document.getElementById('gl-demo-note');if(!note){note=document.createElement('span');note.id='gl-demo-note';note.className='gl-demo-note';panel.appendChild(note);}note.textContent='演示数据 · 截至 '+observation().slice(0,10);}
+ });
  const body=({home:()=>state.tab==='overview'?overview():week(),ledger,overall,mistakes,detail}[state.page])();
- return `<div class="lp-page gl-main"><p class="meta gl-sample">演示学习记录 · 截至 ${observation().slice(0,10)}</p>${state.page==='home'?`<nav class="gl-tabs" role="tablist" aria-label="学习报告页签"><button data-gl-action="tab" data-tab="overview" role="tab" aria-selected="${state.tab==='overview'}">总览</button><button data-gl-action="tab" data-tab="week" role="tab" aria-selected="${state.tab==='week'}">周报</button></nav>`:''}<div class="content">${body}</div></div>`;
+ return `<div class="lp-page gl-main">${state.page==='home'?reportToolbar():''}<div class="content">${body}</div></div>`;
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-gl-action]');if(!b||b.disabled||!b.closest('.gl-main'))return;const a=b.dataset.glAction;
  if(a==='back')return back();
@@ -2388,7 +2405,11 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-gl-action]
  if(a==='overall')return go({page:'overall',rangeEnd:state.tab==='week'?state.weekEnd:observation().slice(0,10),period:7});if(a==='mistakes')return go({page:'mistakes'});
  if(a==='subjectlist'){const end=reportEnd();return go({page:'ledger',start:dateAdd(end,-state.period+1),end,subject:b.dataset.subject});}
 });
-document.addEventListener('change',e=>{if(e.target.id==='gl-day'&&e.target.closest('.gl-main'))setDay(e.target.value);});
+document.addEventListener('change',e=>{
+ if(!e.target.closest('.gl-main'))return;
+ if(e.target.id==='gl-day')setDay(e.target.value);
+ if(e.target.id==='gl-week'&&/^\d{4}-\d{2}-\d{2}$/.test(e.target.value)&&e.target.value>='2026-12-03'&&e.target.value<=observation().slice(0,10))change({weekEnd:e.target.value});
+});
 document.addEventListener('scroll',e=>{if(e.target.matches?.('.parent-main')&&e.target.querySelector('.gl-main'))state.scroll=e.target.scrollTop;},true);
 return {render,back,reset,home(){state=stack[0]||{...state,page:'home',scroll:0};stack=[];redraw();},getNavigation:index=>index===0?navigation():{detail:false},getContext:()=>({...state}),scenario(name){if(!['current','ordinary','pending','quiet','empty'].includes(name))return;reset(name);redraw();}};
 })();
