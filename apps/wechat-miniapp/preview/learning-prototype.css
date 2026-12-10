@@ -382,3 +382,5 @@
 
 /* Answer evidence is a document block, never a one-line half-width metric. */
 .gl-main .gl-answer-comparison{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin:12px 0}.gl-main .gl-answer-evidence{display:block;min-width:0;padding:12px;border-radius:10px;background:#faf5ef}.gl-main .gl-answer-evidence.corrected{background:#f0f6f1}.gl-main .gl-evidence-label{display:block;font-size:13px;line-height:1.7;color:#756b61;margin-bottom:6px}.gl-main .gl-answer-text{display:block;font-size:16px;line-height:1.8;color:#293530;white-space:pre-wrap;overflow-wrap:anywhere;font-weight:500}.gl-main .gl-attempt .answer{white-space:pre-wrap;word-break:normal;overflow-wrap:anywhere}
+
+.gl-main .gl-correction-progress{font-size:13px;line-height:1.8;color:#69716c;margin:0;padding:0 0 12px}
