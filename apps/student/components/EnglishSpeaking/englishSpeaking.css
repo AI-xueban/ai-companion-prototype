@@ -1153,3 +1153,27 @@
 .es-report-study .es-rewrite > .es-rewrite-translation { margin:3px 0 0 40px; font-size:12px; line-height:1.45; color:#9582a5; }
 
 .es-shell > p.es-quota-toast { position:absolute; z-index:60; left:50%; bottom:80px; transform:translateX(-50%); width:max-content; max-width:calc(100% - 32px); margin:0; padding:12px 18px; border-radius:11px; background:#453056; color:#fff; opacity:1; font-size:15px; font-weight:500; line-height:1.5; text-align:center; box-shadow:0 5px 16px #30213c33; pointer-events:none; }
+
+.es-conversation .es-user .es-expression-row { display:grid; grid-template-columns:minmax(0,1fr); row-gap:2px; }
+.es-expression-actions { display:flex; align-items:center; justify-self:start; gap:3px; padding-left:13px; }
+.es-conversation .es-user .es-expression-actions .es-translation-toggle { display:grid; place-items:center; width:28px; min-width:28px; height:28px; padding:0; color:#f5eeff; background:transparent; border-radius:50%; }
+.es-conversation .es-user .es-expression-actions .es-translation-toggle:hover,.es-conversation .es-user .es-expression-actions .es-translation-toggle[aria-pressed=true] { background:#ffffff18; }
+.es-conversation .es-user .es-expression-row > .es-expression-translation { grid-column:1 / -1; margin:0 0 4px; padding-left:13px; color:#eee5ff; font-size:12px; line-height:1.45; font-weight:400; }
+
+.es-task-copy { flex:1; min-width:0; }
+.es-task-copy > .es-task-row-title { display:block; overflow-wrap:anywhere; }
+.es-popover-main-task .es-task-row-title { font-weight:700; }
+.es-conversation .es-task-popover .es-task-translation { display:block; margin-top:3px; font-size:12px; line-height:1.45; font-weight:400; color:#9582a5; overflow-wrap:anywhere; }
+.es-conversation .es-task-popover .es-task-checklist { max-height:min(320px,calc(100vh - 180px)); overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:#d4c5e5 transparent; }
+
+/* Compact bilingual task popover; do not inherit the chat header title size. */
+.es-conversation .es-header .es-task-popover { width:330px; padding:12px 12px 8px; border-radius:17px; font-size:14px; font-weight:400; }
+.es-conversation .es-task-popover .es-task-popover-heading h2 { font-size:17px; line-height:1.4; margin:0; }
+.es-conversation .es-task-popover .es-task-checklist { margin-top:8px; }
+.es-conversation .es-task-popover .es-popover-main-task,.es-conversation .es-task-popover .es-popover-sub-task-group { grid-template-columns:36px minmax(0,1fr); gap:6px; padding:8px; }
+.es-conversation .es-task-popover .es-task-row-title { font-size:14px; line-height:1.45; }
+.es-conversation .es-task-popover .es-task-group-label { font-size:10px; }
+.es-conversation .es-task-popover .es-task-number { width:14px; font-size:11px; }
+.es-conversation .es-task-popover .es-task-translation { font-size:11px; line-height:1.4; margin-top:2px; }
+.es-conversation .es-task-popover .es-popover-sub-task-group li { padding:5px 0; gap:5px; }
+@media(max-width:520px) { .es-conversation .es-header .es-task-popover { width:300px; } }

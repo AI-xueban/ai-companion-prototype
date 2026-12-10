@@ -10,7 +10,7 @@ import { SPEAKING_ROUND_LIMIT } from './speakingFollowUps';
 import { SentenceAssessment } from './SentenceAssessment';
 import { SpeakingReportView } from './SpeakingReportView';
 import { SceneTaskChecklist } from './SceneTaskChecklist';
-import { createDemoReport, demoWait, demoSpeakingHints, demoTranslateChinese, demoSpeakingSceneTranslations, selectSpeakingDemoVoice } from '../../services/englishSpeakingDemo';
+import { createDemoReport, demoWait, demoSpeakingHints, demoTranslateChinese, demoSpeakingSceneTranslations, demoSpeakingReportTranslation, selectSpeakingDemoVoice } from '../../services/englishSpeakingDemo';
 import { createSpeakingSession, loadSpeakingHistory, saveSpeakingHistory, type Turn, type Session } from './speakingHistory';
 import companionAvatar from '../../assets/ChangE-Avatar.jpg';
 import learnerAvatar from '../../assets/girl_v0.1-head.png';
@@ -582,6 +582,7 @@ export function EnglishSpeaking({ onClose }: { onClose: () => void }) {
     setHintGenerated(false);
     setMoreHintsOpen(false);
     const nextSession = ended ? { ...createSpeakingSession(session.topic, session.scene), userLevel: String(studentStage) } : session;
+    setShowHint(false);
     if (ended) setPreviousSessions(items => [...items, session]);
     const completedSession: Session = { ...nextSession, turns: [...activeTurns, { originalAudioUrl, question, translation, answer: actualAnswer, usedHint, answerZh: textOnly || source === 'reading' ? translationResult?.zh : actualAnswer === answer ? answerTranslation : undefined, textOnly, source: textOnly ? 'translation' : source, hintAnswer: usedHint ? answer : undefined, hintTranslation: usedHint ? answerTranslation : undefined }] };
     setSession(completedSession);
@@ -647,7 +648,11 @@ export function EnglishSpeaking({ onClose }: { onClose: () => void }) {
             <div className="es-user"><div className="es-user-content"><div className="es-bubble">
               <div className="es-spoken-line"><strong lang="en">{turn.answer}</strong></div>
               <div className="es-user-expression-tools">{originalAudio(turn)}<button type="button" className="es-expression-toggle" disabled={recording} aria-expanded={expandedExpressions.includes(prefix + index)} onClick={() => setExpandedExpressions(current => current.includes(prefix + index) ? current.filter(key => key !== prefix + index) : [...current, prefix + index])}>表达润色<ChevronDown size={12} /></button></div>
-              {expandedExpressions.includes(prefix + index) && <section className="es-expressions" aria-label="表达润色建议">{(turn.expressions ?? demoSpeakingHints(turn.answer, turn.answerZh ?? '').map(item => item.text)).slice(0, 3).map((text, suggestionIndex) => <div className="es-expression-row" key={suggestionIndex}><span lang="en">{text}</span>{listen(text, 1, 'expression-' + prefix + index + '-' + suggestionIndex)}</div>)}</section>}
+              {expandedExpressions.includes(prefix + index) && <section className="es-expressions" aria-label="表达润色建议">{(turn.expressions ?? demoSpeakingHints(turn.answer, turn.answerZh ?? '').map(item => item.text)).slice(0, 3).map((text, suggestionIndex) => {
+                const key = 'expression-' + prefix + index + '-' + suggestionIndex;
+                const chinese = demoSpeakingHints(turn.answer, turn.answerZh ?? '').find(item => item.text === text)?.translation || demoSpeakingReportTranslation(text);
+                return <div className="es-expression-row" key={suggestionIndex}><span lang="en">{text}</span>{translated.includes(key) && chinese && <small className="es-expression-translation" lang="zh-CN">{chinese}</small>}<div className="es-expression-actions">{listen(text, 1, key)}{translationButton(key, '表达润色建议' + (suggestionIndex + 1))}</div></div>;
+              })}</section>}
             </div>
             </div><img className="es-avatar" src={learnerAvatar} alt="我" /></div>
           </React.Fragment>)}</>;
@@ -656,7 +661,7 @@ export function EnglishSpeaking({ onClose }: { onClose: () => void }) {
     <header className={screen === 'report' || screen === 'history' ? 'es-header es-report-header' : 'es-header'} inert={modalOpen}>
       <button type="button" className="es-link" aria-label={screen === 'report' ? '返回场景选择' : undefined} disabled={pipeline === 'reporting'} onClick={event => { stopPlayback(); if (screen === 'topics') onClose(); else if (screen === 'chat') { modalTrigger.current = event.currentTarget; setExitOpen(true); } else setScreen('topics'); }}><ChevronLeft size={19} />{screen !== 'report' && '返回'}</button>
       {screen !== 'report' && screen !== 'history' && <div className="es-brand">口语陪练</div>}
-      <div className="es-title">{screen === 'chat' ? <><span className="es-chat-scene-title">{activeScene.title}</span><SceneTaskChecklist key={session.id} scene={session.sceneSnapshot} /></> : screen === 'report' ? '本次练习报告' : screen === 'history' ? '练习记录' : ''}</div>
+      <div className="es-title">{screen === 'chat' ? <><span className="es-chat-scene-title">{activeScene.title}</span><SceneTaskChecklist key={session.id} scene={session.sceneSnapshot} translations={sceneIntroTranslation} /></> : screen === 'report' ? '本次练习报告' : screen === 'history' ? '练习记录' : ''}</div>
       {screen === 'topics' && <button type="button" className="es-link es-records-button" aria-label="练习记录" title="练习记录" onClick={() => setScreen('history')}><History size={21} /><span>练习记录</span></button>}
 
       {screen === 'chat' && <button type="button" className="es-link es-header-settings" disabled={recording} aria-label="设置" title="设置" onClick={event => { modalTrigger.current = event.currentTarget; stopPlayback(); setSettingsOpen(true); }}><Settings size={21} /></button>}
