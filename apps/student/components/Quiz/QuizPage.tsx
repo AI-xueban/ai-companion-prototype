@@ -12,6 +12,7 @@ import { UserStats } from '../../types';
 import { isExpeditionNodeId } from '../PersonalizedLearning/expeditionMapNodes';
 import type { LearningExitReason } from '../../types/learningReturn';
 import { resolveQuestionCorrectness } from '../../utils/manualGrade';
+import type { PracticeCoverageSnapshot } from '../../services/questionStock';
 
 interface QuizPageProps {
   onSessionResult?: (result: QuizSessionResult) => void;
@@ -49,6 +50,7 @@ export const QuizPage: React.FC<QuizPageProps> = ({
   const submittedRef = useRef(false);
   const [showResult, setShowResult] = useState(false);
   const [resultData, setResultData] = useState<QuizSessionResult | null>(null);
+  const coverage = task?.practiceRequest?.coverage as PracticeCoverageSnapshot | undefined;
 
   // Load Data
   useEffect(() => {
@@ -278,6 +280,7 @@ export const QuizPage: React.FC<QuizPageProps> = ({
         ) : null}
         {showResult && resultData ? (
             <UniversalQuizResult 
+                scopeNotice={coverage?.omitted.length ? `本次仅${task?.aiReasoning === '同步单元测试' ? '测试' : '练习'}${coverage.included.length}个有题的知识点，${coverage.omitted.length}个缺题知识点未参与。` : undefined}
                 hideKnowledgeHealth={Boolean(task?.id.startsWith('book-knowledge-'))}
                 allowSimilarPractice={!task?.id.startsWith('book-knowledge-')}
                 hideRewardDetails={Boolean(task?.id && isExpeditionNodeId(task.id))}

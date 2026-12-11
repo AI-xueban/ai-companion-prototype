@@ -4,6 +4,7 @@ import { findJyeooBookByChapter, buildJyeooSelfTestTree } from '../../data/jyeoo
 import { STOCK_BOOKS } from '../../services/questionStock';
 import { KG_SCOPE_SELF_TEST, KG_SCOPE_UNIT_TEST } from '../../utils/kgMicroLesson';
 import type { Task } from '../../types';
+import type { SelfTestTreeNode } from '../../data/juniorSyncAssessment';
 
 /** Direct links use the same selection, setting, shortage and quiz components as ordinary entries. */
 export function TextbookPracticePage({ open, onBack, onStart }: {
@@ -18,9 +19,17 @@ export function TextbookPracticePage({ open, onBack, onStart }: {
     if (!book) return null;
     const tree = buildJyeooSelfTestTree(book.subject, book.grade, book.term, book.edition, /五四/.test(book.edition) ? '五四制' : '六三制');
     const scope = params.get('scope') || book.chapters[0]?.id;
-    const chapter = tree.find(node => node.id === scope);
+    const find = (nodes: SelfTestTreeNode[]): SelfTestTreeNode | undefined => {
+      for (const node of nodes) { if (node.id === scope) return node; const child = find(node.children ?? []); if (child) return child; }
+    };
+    const chapter = find(tree);
     if (!chapter) return null;
-    return { mode, record, book, scope, tree: mode === 'unit' ? [chapter] : tree } as const;
+    const wanted = params.get('points')?.split(',').filter(Boolean);
+    const selectedIds: string[] = [];
+    const visit = (node: SelfTestTreeNode) => { if (!node.children?.length && wanted?.includes(node.id.split('::').pop()!)) selectedIds.push(node.id); node.children?.forEach(visit); };
+    visit(chapter);
+    if (wanted && (!selectedIds.length || wanted.some(no => !selectedIds.some(id => id.endsWith(`::${no}`))))) return null;
+    return { mode, record, book, scope, selectedIds: wanted ? selectedIds : undefined, tree: mode === 'unit' ? [chapter] : tree } as const;
   }, []);
   if (!entry) return open ? <div className="absolute inset-0 z-[700] flex flex-col items-center justify-center gap-4 bg-white"><p>该教材或章节链接已失效</p><button type="button" onClick={onBack} className="rounded-xl bg-violet-600 px-4 py-2 text-white">返回学科</button></div> : null;
   const unit = entry.mode === 'unit';
@@ -32,6 +41,7 @@ export function TextbookPracticePage({ open, onBack, onStart }: {
     version={entry.book.edition}
     tree={entry.tree}
     initialScopeId={entry.scope}
+    initialSelectedIds={entry.selectedIds}
     initialSetup
     practiceKind={entry.mode}
     layerClassName="z-[650]"

@@ -16,6 +16,7 @@ interface PracticeShortageDialogProps {
   scopeLabel: string;
   difficulty: PracticeDifficulty;
   scenarioLabel: string;
+  description?: string;
   availableCount?: number;
   requestedCount?: number;
   canLower: boolean;
@@ -35,6 +36,7 @@ export const PracticeShortageDialog: React.FC<PracticeShortageDialogProps> = ({
   scopeLabel,
   difficulty,
   scenarioLabel,
+  description,
   availableCount = 0,
   requestedCount = 0,
   canLower,
@@ -100,7 +102,7 @@ export const PracticeShortageDialog: React.FC<PracticeShortageDialogProps> = ({
                 <h2 id="practice-shortage-title" className="text-[16px] font-semibold text-slate-900">
                   {title}
                 </h2>
-                <p className="mt-1.5 text-[12px] leading-5 text-slate-500">{body}</p>
+                <p className="mt-1.5 text-[12px] leading-5 text-slate-500">{description ?? body}</p>
               </div>
               <button
                 type="button"

@@ -36,6 +36,7 @@ import { SyncTeacherAdCard, getTeacherAd } from './SyncTeacherAdCard';
 import type { CatalogLessonView } from './SyncCatalogLessonPage';
 import { SyncSelfTestPage } from './SyncSelfTestPage';
 import { PracticeSetupDialog, type QuestionTypeCount } from './PracticeSetupDialog';
+import { coveredPracticeScope } from '../../services/questionStock';
 import { useQuestionStock } from '../../hooks/useQuestionStock';
 import { PaperPrintFlow, type PaperPrintJob } from './PaperPrintFlow';
 import { PracticeShortageDialog } from './PracticeShortageDialog';
@@ -495,6 +496,7 @@ export const SubjectMap: React.FC<SubjectMapProps> = ({
       if (assemblePaperTimerRef.current) window.clearTimeout(assemblePaperTimerRef.current);
     }, []);
     const [unitSetupDifficulty, setUnitSetupDifficulty] = useState<PracticeDifficulty>('中等');
+    const [unitSetupCount, setUnitSetupCount] = useState<number | undefined>();
     const [englishShortageKind, setEnglishShortageKind] = useState<PracticeShortageKind | null>(null);
     const [shortageOverlay, setShortageOverlay] = useState<{
       source: 'unit' | 'section';
@@ -715,6 +717,7 @@ export const SubjectMap: React.FC<SubjectMapProps> = ({
     const unitStockScope = useMemo(() => locateSelfTestTarget(selfPracticeTree, currentParentTitle).chapterId,
       [selfPracticeTree, currentParentTitle]);
     const unitStock = useQuestionStock(selfPracticeTree, unitStockScope ? [unitStockScope] : [], currentShortageKind);
+    useEffect(() => { setUnitSetupCount(undefined); setUnitSetupDifficulty('中等'); }, [unitStockScope, unitTestMode]);
     const availableShortageShift = (difficulty: Parameters<typeof shiftDifficulty>[0], direction: -1 | 1) => {
       const next = shiftDifficulty(difficulty, direction);
       return next && (shortageOverlay?.source !== 'unit' || (unitStock.status === 'ready' && (unitStock.counts?.[difficultyLevelOf(next) - 1] ?? 0) > 0)) ? next : null;
@@ -937,6 +940,9 @@ export const SubjectMap: React.FC<SubjectMapProps> = ({
       options?: { ignoreStock?: boolean; mode?: 'online' | 'print' },
     ) => {
       if (!unitTestInfo) return;
+      const effectiveScope = options?.mode !== 'print' && unitStock.coveragePoints
+        ? coveredPracticeScope(unitStock.coveragePoints, setup.difficultyLevel) : undefined;
+      if (options?.mode !== 'print' && unitStock.coveragePoints && !effectiveScope) return;
       const finishStart = () => {
         if (options?.mode !== 'print' && !options?.ignoreStock && (unitStock.status !== 'ready'
           || !unitStock.counts?.[setup.difficultyLevel - 1]
@@ -1011,6 +1017,13 @@ export const SubjectMap: React.FC<SubjectMapProps> = ({
           practiceScenario: setup.scenario,
           practiceScenarioLabel: setup.scenarioLabel,
           aiReasoning: KG_SCOPE_UNIT_TEST,
+          practiceRequest: {
+            subject: activeSubject, grade: userGrade, term: activeTerm, textbookEdition: syncTextbookVersion,
+            originalSelectedIds: unitStockScope ? [unitStockScope] : [],
+            selectedIds: effectiveScope?.selectedIds ?? (unitStockScope ? [unitStockScope] : []),
+            pointNos: effectiveScope?.pointNos, coverage: effectiveScope?.coverage,
+            difficulty: setup.difficulty, difficultyLevel: setup.difficultyLevel, questionCount: setup.questionCount,
+          },
         };
         setIsUnitTestSetupOpen(false);
         setShortageOverlay(null);
@@ -1019,8 +1032,10 @@ export const SubjectMap: React.FC<SubjectMapProps> = ({
           return;
         }
         onStartLevel?.(task);
-        markSyncPracticeDone(syncBookKey, `unit:${unitTestInfo.scopeTitle}`);
-        setProgressTick((tick) => tick + 1);
+        if (!effectiveScope?.coverage.omitted.length) {
+          markSyncPracticeDone(syncBookKey, `unit:${unitTestInfo.scopeTitle}`);
+          setProgressTick((tick) => tick + 1);
+        }
       };
       if (options?.ignoreStock || options?.mode === 'print') {
         finishStart();
@@ -1049,7 +1064,6 @@ export const SubjectMap: React.FC<SubjectMapProps> = ({
         });
         return;
       }
-      setUnitSetupDifficulty('中等');
       setUnitTestMode(mode);
       setIsAssemblingPaper(false);
       setIsUnitTestSetupOpen(true);
@@ -2285,6 +2299,8 @@ export const SubjectMap: React.FC<SubjectMapProps> = ({
             paperTitleContext={{ version: syncTextbookVersion, grade: userGrade, term: activeTerm }}
             recommendedCount={unitTestInfo.questionCount}
             stock={unitTestMode === 'online' ? unitStock : undefined}
+            coveragePoints={unitTestMode === 'online' ? unitStock.coveragePoints : undefined}
+            coverageAction="测试"
             questionMax={unitTestMode === 'print' ? 20 : UNIT_TEST_QUESTION_MAX}
             startLabel={unitTestMode === 'print' ? '生成并打印' : '开始测试'}
             cancelLabel="暂不测试"
@@ -2292,6 +2308,8 @@ export const SubjectMap: React.FC<SubjectMapProps> = ({
             guideText={undefined}
             assembling={isAssemblingPaper}
             initialDifficulty={unitSetupDifficulty}
+            initialQuestionCount={unitSetupCount}
+            onDraftChange={draft => { setUnitSetupCount(draft.questionCount); setUnitSetupDifficulty(draft.difficulty); }}
             onBackToScope={() => {
               if (assemblePaperTimerRef.current) window.clearTimeout(assemblePaperTimerRef.current);
               setIsAssemblingPaper(false);

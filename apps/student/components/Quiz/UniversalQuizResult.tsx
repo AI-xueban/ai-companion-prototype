@@ -343,7 +343,8 @@ export const UniversalQuizResult: React.FC<{
   hideKnowledgeHealth?: boolean;
   allowSimilarPractice?: boolean;
   onContinue?: () => void;
-}> = ({ onClose, onRestart, hideRewardDetails = false, hideKnowledgeHealth = false, allowSimilarPractice = true, onContinue, initialData = MOCK_SESSION_RESULT, userStats, onStartRemedial, onOpenAITutor }) => {
+  scopeNotice?: string;
+}> = ({ onClose, onRestart, hideRewardDetails = false, hideKnowledgeHealth = false, allowSimilarPractice = true, onContinue, initialData = MOCK_SESSION_RESULT, userStats, onStartRemedial, onOpenAITutor, scopeNotice }) => {
   const [resultData, setResultData] = useState<QuizSessionResult>(initialData);
   const [selectedQuestionId, setSelectedQuestionId] = useState<string | null>(() => initialData.questions.length === 1 ? initialData.questions[0].questionId : null);
   const [reviewOpen, setReviewOpen] = useState(false);
@@ -793,6 +794,7 @@ export const UniversalQuizResult: React.FC<{
       {/* --- Main Content (Scrollable) --- */}
       <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar p-4">
         <div className="max-w-6xl mx-auto space-y-6">
+          {scopeNotice ? <p role="status" className="rounded-xl bg-amber-50 px-4 py-2 text-[13px] leading-5 text-amber-900">{scopeNotice}</p> : null}
           {/* Inline Single Question Result under recap */}
           {currentSelectedQuestion && (
             <div className="min-w-0">

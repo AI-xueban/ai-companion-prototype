@@ -15,6 +15,8 @@ import { DEFAULT_PRINT_REGION, getPrintCities, getPrintQuestionTypeAvailability,
 import { PRINT_DAILY_PAPER_REMAINING } from '../../data/practiceShortageDemo';
 import { questionLimits } from '../../services/questionStock';
 import type { QuestionStockState } from '../../hooks/useQuestionStock';
+import type { PracticeCoveragePoint } from '../../services/questionStock';
+export type { PracticeCoveragePoint } from '../../services/questionStock';
 
 export interface PracticeSetupResult {
   questionCount: number;
@@ -84,6 +86,9 @@ interface PracticeSetupDialogProps {
   paperTitleContext?: PaperTitleContext;
   recommendedCount: number;
   stock?: QuestionStockState;
+  /** Per-point inventory in the currently selected textbook. */
+  coveragePoints?: PracticeCoveragePoint[];
+  coverageAction?: '练习' | '测试';
   /** Restore a returned group-paper draft instead of resetting the count. */
   initialQuestionCount?: number;
   /** 单元测试等短练习可传入更严格的上限。 */
@@ -120,6 +125,8 @@ export const PracticeSetupDialog: React.FC<PracticeSetupDialogProps> = ({
   paperTitleContext,
   recommendedCount,
   stock,
+  coveragePoints,
+  coverageAction = '练习',
   initialQuestionCount,
   questionMax = PRACTICE_QUESTION_MAX,
   startLabel,
@@ -160,7 +167,17 @@ export const PracticeSetupDialog: React.FC<PracticeSetupDialogProps> = ({
     !isStockMode || stock?.status !== 'ready' || (stock.counts?.[item.level - 1] ?? 0) > 0);
   const boundedCount = (n: number) => limits.max ? Math.min(limits.max, Math.max(limits.min, Math.trunc(n))) : 0;
   const effectiveRecommended = boundedCount(recommendedCount);
-  const canStart = !assembling && !dailyQuotaReached && validDifficulty && questionCount >= limits.min && questionCount <= limits.max && questionCount > 0;
+  const unknownCoverage = coveragePoints?.filter(point => !point.counts) ?? [];
+  const missingCoverage = coveragePoints?.filter(point => point.counts && point.counts[difficultyItem.level - 1] === 0) ?? [];
+  const missingGroups = [...missingCoverage.reduce((groups, point) => {
+    const key = point.chapter ?? '';
+    groups.set(key, [...(groups.get(key) ?? []), point]);
+    return groups;
+  }, new Map<string, PracticeCoveragePoint[]>())];
+  const coveredCount = (coveragePoints?.length ?? 0) - missingCoverage.length - unknownCoverage.length;
+  const canStart = !assembling && !dailyQuotaReached && validDifficulty && unknownCoverage.length === 0 && (!coveragePoints || coveredCount > 0) && questionCount >= limits.min && questionCount <= limits.max && questionCount > 0;
+  const resolvedStartLabel = !isPrintMode && coveragePoints && validDifficulty && missingCoverage.length > 0
+    ? `${coverageAction}其余${coveredCount}个知识点` : startLabel;
   const dailyQuotaRemaining = dailyQuotaReached ? 0 : PRINT_DAILY_PAPER_REMAINING;
   const printQuestionLimit = Math.min(questionMax, 20);
   const selectedScopeKey = selectedScopeLabels.slice().sort().join('|');
@@ -429,6 +446,25 @@ export const PracticeSetupDialog: React.FC<PracticeSetupDialogProps> = ({
                 </div>
               </section> : null}
 
+              {!isPrintMode && coveragePoints && validDifficulty && unknownCoverage.length === 0 ? (
+                <section className={`rounded-xl px-3 py-2 ${missingCoverage.length ? 'bg-amber-50 text-amber-900' : 'bg-slate-50 text-slate-600'}`} aria-label="知识点覆盖">
+                  <p role="status" className="text-[12px] font-medium leading-5">
+                    {missingCoverage.length > 0 ? `以下${missingCoverage.length}个知识点暂无${difficulty}题` : `所选知识点均有${difficulty}题`}
+                  </p>
+                  {missingCoverage.length > 0 ? <div key={`${selectedScopeKey}|${difficulty}`} role="region" aria-label="缺题知识点名单" tabIndex={0} className="mt-2 max-h-32 space-y-2 overflow-y-auto overscroll-contain border-t border-amber-200 pt-2 pr-1 outline-violet-400" style={{ scrollbarGutter: 'stable' }}>
+                    {missingGroups.map(([chapter, points]) => <div key={chapter} className="space-y-1.5">
+                      {chapter && missingGroups.length > 1 ? <h3 className="py-0.5 text-[11px] font-semibold text-amber-700">{chapter} · {points.length}个</h3> : null}
+                      {points.map(point => {
+                        const alternatives = PRACTICE_DIFFICULTIES.filter(item => (point.counts?.[item.level - 1] ?? 0) > 0).map(item => item.label);
+                        return missingCoverage.length > 3 ? <div key={point.id} className="flex items-start justify-between gap-3 text-[12px] leading-5"><p className="min-w-0 font-medium">{point.title}</p><p className="shrink-0 text-right text-[11px] text-amber-800">{alternatives.length ? `${alternatives.join('、')}有题` : '各难度均暂无题目'}</p></div> : <div key={point.id} className="text-[12px] leading-5"><p className="font-semibold">{point.title}</p><p className="text-amber-800">暂无{difficulty}题{alternatives.length ? `，${alternatives.join('、')}有题` : '，其他难度也暂无题目'}</p></div>;
+                      })}
+                    </div>)}
+                    {!PRACTICE_DIFFICULTIES.some(item => coveragePoints.every(point => (point.counts?.[item.level - 1] ?? 0) > 0)) ? <p className="text-[11px] leading-5 text-amber-800">所选知识点没有共同难度，可以分次练习。</p> : null}
+                  </div> : null}
+                </section>
+              ) : null}
+              {!isPrintMode && unknownCoverage.length > 0 ? <p className="text-[12px] leading-5 text-amber-800">{unknownCoverage.map(point => point.title).join('、')}：题量尚未确认</p> : null}
+
               {isPrintMode ? (
                 <>
                   <section className="max-w-[720px] space-y-3">
@@ -480,7 +516,7 @@ export const PracticeSetupDialog: React.FC<PracticeSetupDialogProps> = ({
                 disabled={!canStart}
                 className="h-9 flex-[1.4] rounded-2xl bg-violet-600 text-[13px] font-semibold text-white transition hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-40"
               >
-                {assembling ? '正在出题…' : startLabel}
+                {assembling ? '正在出题…' : resolvedStartLabel}
               </button>
             </div> : null}
           </motion.div>

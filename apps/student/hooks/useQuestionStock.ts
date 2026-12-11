@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { SelfTestTreeNode } from '../data/juniorSyncAssessment';
 import type { PracticeShortageKind } from '../data/practiceShortageDemo';
-import { loadBookStock, selectedStock, stockBookForTree, type BookStock, type DegreeTotals } from '../services/questionStock';
+import { loadBookStock, selectedStock, selectedPointCoverage, stockBookForTree, type BookStock, type DegreeTotals, type PracticeCoveragePoint } from '../services/questionStock';
 
 export interface QuestionStockState {
   status: 'loading' | 'ready' | 'error';
   counts: DegreeTotals | null;
+  coveragePoints?: PracticeCoveragePoint[];
   retry: () => void;
 }
 
@@ -27,9 +28,14 @@ export function useQuestionStock(tree: SelfTestTreeNode[], ids: Iterable<string>
   const scope = useMemo(() => loaded?.bookId === bookId
     ? selectedStock(tree, selectionKey.split('|').filter(Boolean), loaded) : null,
   [loaded, bookId, tree, selectionKey]);
+  const coveragePoints = useMemo(() => loaded?.bookId === bookId
+    ? selectedPointCoverage(tree, selectionKey.split('|').filter(Boolean), loaded) : undefined,
+  [loaded, bookId, tree, selectionKey]);
   const retry = () => setAttempt(n => n + 1);
   // Existing explicitly named exception chapters continue to demonstrate post-submit failures.
   if (demo) return { status: 'ready', counts: demo === 'empty_bank' ? [0, 0, 0, 0, 0] : [20, 20, 20, 20, 20], retry };
-  if (failed || (loaded?.bookId === bookId && !scope?.counts)) return { status: 'error', counts: null, retry };
-  return { status: scope?.counts ? 'ready' : 'loading', counts: scope?.counts ?? null, retry };
+  if (failed || (loaded?.bookId === bookId && !scope?.counts)) return { status: 'error', counts: null, coveragePoints, retry };
+  // A parent may have stock outside its selectable leaves. Never offer a band no selected point has.
+  const counts = scope?.counts?.map((n, index) => coveragePoints?.length && coveragePoints.every(point => point.counts && point.counts[index] === 0) ? 0 : n) as DegreeTotals | undefined;
+  return { status: counts ? 'ready' : 'loading', counts: counts ?? null, coveragePoints, retry };
 }

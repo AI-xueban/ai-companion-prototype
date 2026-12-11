@@ -15,6 +15,7 @@ import {
   type SelfTestTreeNode,
 } from '../../data/juniorSyncAssessment';
 import { PracticeSetupDialog, type PracticeSetupResult } from './PracticeSetupDialog';
+import { coveredPracticeScope, type PracticeCoverageSnapshot } from '../../services/questionStock';
 import { useQuestionStock } from '../../hooks/useQuestionStock';
 import { PracticeShortageDialog } from './PracticeShortageDialog';
 import { PaperPrintFlow, type PaperPrintJob } from './PaperPrintFlow';
@@ -38,6 +39,7 @@ interface SyncSelfTestPageProps {
   version?: string;
   tree: SelfTestTreeNode[];
   initialScopeId?: string;
+  initialSelectedIds?: string[];
   initialSetup?: boolean;
   practiceKind?: 'unit' | 'precision';
   currentChapterHint?: string;
@@ -51,6 +53,9 @@ interface SyncSelfTestPageProps {
   onBack: () => void;
   onStart: (payload: {
     selectedIds: string[];
+    originalSelectedIds: string[];
+    pointNos?: string[];
+    coverage?: PracticeCoverageSnapshot;
     questionCount: number;
     title: string;
     difficulty: PracticeDifficulty;
@@ -293,6 +298,7 @@ export const SyncSelfTestPage: React.FC<SyncSelfTestPageProps> = ({
   version,
   tree,
   initialScopeId,
+  initialSelectedIds,
   initialSetup = false,
   practiceKind = 'precision',
   currentChapterHint,
@@ -344,9 +350,9 @@ export const SyncSelfTestPage: React.FC<SyncSelfTestPageProps> = ({
 
   useEffect(() => {
     if (!open) return;
-    const entryKey = `${subject}|${version}|${initialScopeId}`;
-    if (initialScopeId && entryInitialized.current === entryKey) return;
-    if (initialScopeId) entryInitialized.current = entryKey;
+    const entryKey = `${subject}|${grade}|${term}|${version}|${tree.map(node => node.id).join(',')}|${initialScopeId}|${initialSelectedIds?.join(',')}`;
+    if (entryInitialized.current === entryKey) return;
+    entryInitialized.current = entryKey;
     const nextExpanded: Record<string, boolean> = {};
     tree.forEach((chapter) => {
       nextExpanded[chapter.id] = chapter.id === located.chapterId;
@@ -358,7 +364,7 @@ export const SyncSelfTestPage: React.FC<SyncSelfTestPageProps> = ({
       Object.assign(nextExpanded, defaultExpanded(tree));
     }
     setExpanded(nextExpanded);
-    setSelectedLeaves(new Set(initialScopeId ? leafById.get(initialScopeId) ?? [initialScopeId] : []));
+    setSelectedLeaves(new Set(initialSelectedIds ?? (initialScopeId ? leafById.get(initialScopeId) ?? [initialScopeId] : [])));
     setIsSetupOpen(Boolean(initialScopeId && initialSetup));
     setIsAssembling(false);
     setSetupMode('online');
@@ -376,7 +382,7 @@ export const SyncSelfTestPage: React.FC<SyncSelfTestPageProps> = ({
       container.scrollTo({ top: Math.max(0, top - 8), behavior: 'auto' });
     }, 360);
     return () => window.clearTimeout(timer);
-  }, [open, tree, located, initialScopeId, initialSetup, subject, version, leafById]);
+  }, [open, tree, located, initialScopeId, initialSelectedIds, initialSetup, subject, grade, term, version, leafById]);
 
   const selectedCount = selectedLeaves.size;
   const selectedScopeLabels = useMemo(
@@ -419,6 +425,9 @@ export const SyncSelfTestPage: React.FC<SyncSelfTestPageProps> = ({
     ignoreStock = false,
     mode: 'online' | 'print' = 'online',
   ) => {
+    const effectiveScope = mode === 'online' && stock.coveragePoints
+      ? coveredPracticeScope(stock.coveragePoints, setup.difficultyLevel) : undefined;
+    if (mode === 'online' && stock.coveragePoints && !effectiveScope) return;
     if (mode === 'online' && !ignoreStock && (stock.status !== 'ready'
       || !stock.counts?.[setup.difficultyLevel - 1]
       || setup.questionCount < 1 || setup.questionCount > Math.min(20, stock.counts[setup.difficultyLevel - 1]))) return;
@@ -493,7 +502,10 @@ export const SyncSelfTestPage: React.FC<SyncSelfTestPageProps> = ({
       setIsSetupOpen(false);
       setShortageOverlay(null);
       const payload = {
-        selectedIds: [...selectedLeaves],
+        selectedIds: effectiveScope?.selectedIds ?? [...selectedLeaves],
+        originalSelectedIds: [...selectedLeaves],
+        pointNos: effectiveScope?.pointNos,
+        coverage: effectiveScope?.coverage,
         questionCount: setup.questionCount,
         difficulty: setup.difficulty,
         difficultyLevel: setup.difficultyLevel,
@@ -698,6 +710,8 @@ export const SyncSelfTestPage: React.FC<SyncSelfTestPageProps> = ({
             paperTitleContext={{ version, grade, term }}
             recommendedCount={setupMode === 'print' ? Math.max(20, recommendedCount) : recommendedCount}
             stock={setupMode === 'online' ? stock : undefined}
+            coveragePoints={setupMode === 'online' ? stock.coveragePoints : undefined}
+            coverageAction={practiceKind === 'unit' ? '测试' : '练习'}
             initialQuestionCount={setupDraft?.questionCount}
             questionMax={setupMode === 'print' ? 20 : undefined}
             questionPresets={setupMode === 'print' ? [10, 15, 20] : undefined}

@@ -1,4 +1,5 @@
 import { CompositionFlow } from './components/Dashboard/EssayShared/CompositionFlow';
+import { CoveragePracticeReview } from './components/SubjectMap/CoveragePracticeReview';
 import type { CompositionDemoScenario } from './components/Dashboard/EssayShared/compositionBoundaryDemo';
 import { ChineseEssayFlow } from './components/Dashboard/ChineseEssay/ChineseEssayFlow';
 import { EnglishEssayFlow } from './components/Dashboard/EnglishEssay/EnglishEssayFlow';
@@ -1510,4 +1511,6 @@ const App: React.FC = () => {
   );
 };
 
-export default App;
+export default function AppEntry() {
+  return new URLSearchParams(window.location.search).get('review') === 'coverage' ? <CoveragePracticeReview /> : <App />;
+}
