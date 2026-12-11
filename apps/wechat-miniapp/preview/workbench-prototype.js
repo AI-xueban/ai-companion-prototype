@@ -318,7 +318,7 @@ window.workbenchPrototype = (() => {
     }
     return '<div class="ml-learning">'+body+'</div>';
   }
-  function mlRefresh(keep=false){const p=document.getElementById('teacher-tab-panel'),y=keep?p?.scrollTop||0:0;refresh();if(p)p.scrollTop=y;}
+  function mlRefresh(keep=false){const y=keep?document.getElementById('teacher-tab-panel')?.scrollTop||0:0;refresh();const panel=document.getElementById('teacher-tab-panel');if(panel)panel.scrollTop=y;}
 
   const personalScope = () => learning.personalLearningReport(report(state.studentId,'30d'), personalRange || learning.personalLearningRange(state.studentPeriod));
   function personalView() { return window.correctionLearning.correctionPersonalView(report(state.studentId,'30d'),state.studentId,personalRange || learning.personalLearningRange(state.studentPeriod),personalFilter,personalTopic); }
@@ -582,7 +582,7 @@ window.workbenchPrototype = (() => {
       if(correctionRoute?.page!==route.page||correctionRoute?.classId!==route.classId||correctionRoute?.subject!==route.subject||correctionRoute?.knowledge!==route.knowledge||correctionRoute?.questionId!==route.questionId||correctionRoute?.studentId!==route.studentId||correctionRoute?.originalId!==route.originalId||correctionRoute?.eventId!==route.eventId||correctionRoute?.sourceId!==route.sourceId)correctionTrail.push({route:correctionRoute,scroll:y});
       correctionRoute={...route};refresh();const p=document.getElementById('teacher-tab-panel');if(p)p.scrollTop=0;
     },
-    correctionMode(mode){if(state.view!=='subject'||!['source','knowledge'].includes(mode)||correctionRoute&&(correctionRoute.page!=='wrong'||correctionRoute.knowledge))return;correctionBrowseMode=mode;if(correctionRoute)correctionRoute={...correctionRoute,browseMode:mode};refresh();},
+    correctionMode(mode){if(state.view!=='subject'||!['source','knowledge'].includes(mode)||correctionRoute&&(correctionRoute.page!=='wrong'||correctionRoute.knowledge))return;if((correctionRoute?.browseMode||correctionBrowseMode)===mode)return;correctionBrowseMode=mode;if(correctionRoute)correctionRoute={...correctionRoute,browseMode:mode};mlRefresh(true);},
     correctionSearch(value){if(!correctionRoute)return;correctionRoute.search=value.trim();refresh();},
     correctionPeriod(days){if(![1,7,14,30].includes(days))return;if(correctionRoute){correctionRoute={...correctionRoute,days};refresh();}else if(state.view==='subject')this.subjectPeriod(days+'d');else this.period(days+'d');},
     getLearningNavigation() {
