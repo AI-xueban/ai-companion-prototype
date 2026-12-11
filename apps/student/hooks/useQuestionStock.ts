@@ -21,7 +21,7 @@ export function useQuestionStock(tree: SelfTestTreeNode[], ids: Iterable<string>
     setFailed(false);
     setLoaded(null);
     if (!bookId) { setFailed(true); return; }
-    loadBookStock(bookId).then(data => { if (active) setLoaded(data); })
+    loadBookStock(bookId, attempt > 0).then(data => { if (active) setLoaded(data); })
       .catch(() => { if (active) setFailed(true); });
     return () => { active = false; };
   }, [bookId, attempt]);

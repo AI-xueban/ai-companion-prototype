@@ -56,6 +56,9 @@ check('changing difficulty recomputes effective scope', () => {
   assert.equal(coveredPracticeScope(points, 3).coverage.included.length, 1);
   assert.equal(coveredPracticeScope(points, 5), null);
 });
+check('the same selected point under different catalogue paths does not double inventory', () => {
+  assert.deepEqual(selectedStock(coverageTree, ['a::p1', 'c::p1'], coverageStock).counts, [1, 2, 4, 0, 0]);
+});
 check('unresolved leaves block submitting even when their parent has stock', () => {
   const data = { ...coverageStock, counts: { chapter: coverageStock.counts.chapter } };
   const points = selectedPointCoverage(coverageTree, ['chapter'], data);

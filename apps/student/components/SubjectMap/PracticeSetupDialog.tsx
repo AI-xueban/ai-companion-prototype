@@ -459,11 +459,11 @@ export const PracticeSetupDialog: React.FC<PracticeSetupDialogProps> = ({
                         return missingCoverage.length > 3 ? <div key={point.id} className="flex items-start justify-between gap-3 text-[12px] leading-5"><p className="min-w-0 font-medium">{point.title}</p><p className="shrink-0 text-right text-[11px] text-amber-800">{alternatives.length ? `${alternatives.join('、')}有题` : '各难度均暂无题目'}</p></div> : <div key={point.id} className="text-[12px] leading-5"><p className="font-semibold">{point.title}</p><p className="text-amber-800">暂无{difficulty}题{alternatives.length ? `，${alternatives.join('、')}有题` : '，其他难度也暂无题目'}</p></div>;
                       })}
                     </div>)}
-                    {!PRACTICE_DIFFICULTIES.some(item => coveragePoints.every(point => (point.counts?.[item.level - 1] ?? 0) > 0)) ? <p className="text-[11px] leading-5 text-amber-800">所选知识点没有共同难度，可以分次练习。</p> : null}
+                    {coveragePoints.every(point => point.counts?.some(n => n > 0)) && !PRACTICE_DIFFICULTIES.some(item => coveragePoints.every(point => (point.counts?.[item.level - 1] ?? 0) > 0)) ? <p className="text-[11px] leading-5 text-amber-800">所选知识点没有共同难度，可以分次练习。</p> : null}
                   </div> : null}
                 </section>
               ) : null}
-              {!isPrintMode && unknownCoverage.length > 0 ? <p className="text-[12px] leading-5 text-amber-800">{unknownCoverage.map(point => point.title).join('、')}：题量尚未确认</p> : null}
+              {!isPrintMode && unknownCoverage.length > 0 ? <div className="flex items-start gap-2 rounded-xl bg-amber-50 px-3 py-2 text-[12px] leading-5 text-amber-800"><p className="max-h-24 min-w-0 flex-1 overflow-y-auto">{unknownCoverage.map(point => point.title).join('、')}：题量尚未确认</p>{stock?.status === 'ready' ? <button type="button" onClick={stock.retry} className="shrink-0 font-semibold underline">重新加载</button> : null}</div> : null}
 
               {isPrintMode ? (
                 <>

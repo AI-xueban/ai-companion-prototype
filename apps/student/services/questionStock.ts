@@ -70,7 +70,8 @@ export function stockBookForTree(tree: SelfTestTreeNode[]): string | undefined {
   return tree.map(node => chapterBooks[node.id]).find(Boolean);
 }
 
-export function loadBookStock(bookId: string): Promise<BookStock> {
+export function loadBookStock(bookId: string, refresh = false): Promise<BookStock> {
+  if (refresh) pending.delete(bookId);
   if (!pending.has(bookId)) {
     const request = fetch(new URL(`question-stock/${bookId}.json`, window.location.href))
       .then(async response => {
@@ -89,6 +90,7 @@ export function loadBookStock(bookId: string): Promise<BookStock> {
 export function selectedStock(tree: SelfTestTreeNode[], selectedIds: Iterable<string>, stock: BookStock) {
   const selected = new Set(selectedIds);
   const totals: DegreeTotals = [0, 0, 0, 0, 0];
+  const countedPoints = new Set<string>();
   let ranges = 0;
   let missing = false;
   const known = new Set<string>();
@@ -103,6 +105,9 @@ export function selectedStock(tree: SelfTestTreeNode[], selectedIds: Iterable<st
       missing = true;
       return;
     }
+    const pointNo = node.kind === 'knowledge' && node.id.includes('::') ? node.id.split('::').pop() : undefined;
+    if (pointNo && countedPoints.has(pointNo)) return;
+    if (pointNo) countedPoints.add(pointNo);
     counts.forEach((n, i) => { totals[i] += n; });
     ranges += 1;
   };
