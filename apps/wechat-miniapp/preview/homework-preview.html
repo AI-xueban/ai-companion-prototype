@@ -2769,7 +2769,7 @@ window.workbenchPrototype = (() => {
   let focusStudentId = '';
   let focusScroll = 0;
   let subjectPeriod = '7d';
-  let correctionRoute = null, correctionTrail = [], correctionLegacy = false, correctionBrowseMode='source';
+  let correctionRoute = null, correctionTrail = [], correctionLegacy = false, correctionBrowseMode='knowledge';
   const correctionHome = () => state.tab === 'overview' && !state.studentId && !issueBrowse && !focusPage;
   function correctionReport() {
     const full = learning.queryLearning('30d','all',state.view === 'subject' ? learningSubject : 'all','all',true);
@@ -2798,7 +2798,8 @@ window.workbenchPrototype = (() => {
   function teacherSummary(card){const n=card.summary;return '<section class="cl-card tl-summary-card"><div class="cl-head"><h3>'+(correctionRoute?.page==='week'?'该周错题与订正':state.view==='subject'?'班科错题概况':'全班错题概况')+'</h3><button onclick="'+correctionAction({...card.route,page:'explain'})+'">统计说明 ⓘ</button></div><button class="tl-summary-main" aria-label="查看学生订正情况" onclick="'+correctionAction(card.route)+'"><span class="tl-summary-cohort"><span><strong>'+n.questions+'<small>道</small></strong>错题</span><span><strong>'+n.people+'<small>人</small></strong>涉及学生</span></span><span class="tl-summary-progress"><span>有订正 <b>'+n.submitted+'</b>人</span><span>全部改对 <b>'+n.fixed+'</b>人</span><span aria-hidden="true">›</span></span></button></section>';}
   function teacherCards(model){
     let cards=[...model.cards];
-    if(model.home&&state.view==='subject'){cards=cards.map(c=>c.browseModes?{...c,title:'按来源或知识点查题'}:c);cards.splice(1,0,{topRanking:true});}
+    if(state.view==='subject')cards=cards.map(c=>c.browseModes?{...c,title:c.browseModes.some(mode=>mode.id==='knowledge'&&mode.active)?'按知识点查错题':'按练习材料查错题',browseModes:[...c.browseModes].sort((a,b)=>Number(b.id==='knowledge')-Number(a.id==='knowledge')).map(mode=>({...mode,label:mode.id==='source'?'按练习材料':'按知识点'}))}:c);
+    if(model.home&&state.view==='subject')cards.splice(1,0,{topRanking:true});
     if(state.view==='homeroom'&&(model.home||correctionRoute?.page==='week')){const index=cards.findIndex(c=>c.title==='需要关注的学生'||c.title==='需要跟进');if(index>=0){const [follow]=cards.splice(index,1),n=cards.find(c=>c.summary)?.summary;cards.splice(1,0,{...follow,title:'优先跟进的学生',action:n?'全部 '+(n.people-n.fixed)+'人':follow.action,note:'多科有待跟进记录的学生优先'});}}
     return cards;
   }
