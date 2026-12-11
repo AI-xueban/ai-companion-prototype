@@ -159,3 +159,9 @@ page{background:#f5f9fc;color:#31526d}.result-page{padding:0 30rpx 50rpx;--accen
 .feedback-section{margin:20rpx 0;color:#7c8f9e;font-size:24rpx}.feedback-section button{margin:12rpx 0}.correction-sheet picker{padding:24rpx;margin-bottom:20rpx;border:1rpx solid #e6dcd5;border-radius:16rpx;background:#fffaf6}
 
 .correction-feedback{background:#fff7e7;border-radius:18rpx;padding:20rpx;margin:16rpx 0;line-height:1.8}
+
+.correction-feedback .correction-encouragement{display:table;max-width:100%;box-sizing:border-box;margin:16rpx 0;padding:8rpx 20rpx;border:1rpx solid currentColor;border-radius:36rpx;font-size:26rpx;line-height:40rpx;word-break:break-all}
+
+.correction-feedback-head{display:flex;align-items:center;gap:16rpx;flex-wrap:nowrap}
+.correction-feedback-head>view{flex-shrink:0;white-space:nowrap}
+.correction-feedback .correction-feedback-head .correction-encouragement{margin:0;white-space:nowrap}

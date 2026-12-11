@@ -1202,3 +1202,32 @@ body.dw-ui-new #app .hp-draft-preview-content.parent-main .hp-whole-submission .
 .hp-correction-review>header button{min-width:44px;min-height:44px;font-size:14px;color:#287cca;cursor:pointer}
 .hp-teacher-correction-history summary::after{content:'⌄';margin-left:auto;padding-left:8px}
 .hp-teacher-correction-history details[open]>summary::after{content:'⌃'}
+
+/* 原作答复核与后续订正检查分别展示。 */
+.hp-parent-review-result{margin:4px 0 18px;padding:14px;border:1px solid #efded4;border-radius:12px;background:#fffaf7}
+.hp-parent-review-result h3{margin:0 0 10px;font-size:16px;line-height:24px}
+.hp-parent-review-result p{margin:7px 0;font-size:13px;line-height:20px;white-space:pre-wrap;overflow-wrap:anywhere}
+.hp-parent-review-result small{display:block;margin-top:8px;font-size:12px;line-height:20px}
+
+.hp-correction-review>header>div{min-width:0;flex:1}.hp-correction-review>header small{display:block;margin-top:4px;font-size:12px;line-height:20px}
+
+.hp-correction-feedback .hp-correction-encouragement{display:table;max-width:100%;margin:10px 0;padding:5px 10px;border:1px solid currentColor;border-radius:18px;font-size:13px;line-height:20px;white-space:normal;overflow-wrap:anywhere}
+
+.hp-result-reference{margin:0 0 12px;font-size:13px;line-height:22px}.hp-result-reference>summary{padding:6px 0;cursor:pointer}.hp-result-reference[open]>summary{margin-bottom:8px}
+
+.hp-correction-feedback-head{display:flex;align-items:center;gap:10px;flex-wrap:nowrap}
+.hp-correction-feedback-head>strong{flex:none;white-space:nowrap}
+.hp-correction-feedback .hp-correction-feedback-head .hp-correction-encouragement{flex:none;margin:0;white-space:nowrap}
+
+.hp-parent-review-result .hp-review-result-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.hp-parent-review-result .hp-review-result-head h3{margin:0;font-size:14px;line-height:22px}
+.hp-review-result-head>strong{font-size:13px;line-height:22px}
+.hp-review-record-sheet{width:100%;max-height:85%;padding:0;overflow:hidden;display:flex;flex-direction:column}
+.hp-review-record-sheet>header{display:flex;align-items:center;justify-content:space-between;padding:18px;border-bottom:1px solid #e2edf4}
+.hp-review-record-sheet h2{margin:0;font-size:17px}.hp-review-record-sheet small{display:block;font-size:12px;line-height:20px;color:#6f8a9f}
+.hp-review-record-sheet>header button{border:0;background:none;color:#557487;font-size:24px;min-width:44px;min-height:44px}
+.hp-review-record-scroll{overflow:auto;min-height:0;padding:0 18px 18px}.hp-review-record-scroll article{padding:16px 0;border-bottom:1px solid #e2edf4}
+.hp-review-record-scroll article header{display:flex;justify-content:space-between;gap:12px;font-size:14px;line-height:22px}.hp-review-record-scroll article header strong{min-width:0;overflow-wrap:anywhere}.hp-review-record-scroll article header span{flex:none;color:#147caf}
+.hp-review-record-scroll article p{font-size:13px;line-height:22px;white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0 0}
+
+.hp-record-overview-actions{display:flex;justify-content:flex-end;align-items:center;gap:16px;margin-top:8px;flex-wrap:wrap}.hp-record-overview-actions .hp-student-download{min-height:40px;border:0;background:none;color:#227db3;font:inherit;font-size:12px;white-space:nowrap;cursor:pointer}.hp-student-browse .hp-record-overview-title>strong{flex:1;min-width:0;overflow-wrap:anywhere}.hp-student-browse .hp-record-overview-title>em{flex:none;white-space:nowrap}

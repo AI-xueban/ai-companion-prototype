@@ -281,3 +281,5 @@ button.hw-task-list-grading::after{border:0}
 .hw-grading-entries button{flex:none;color:#3478f6;min-height:88rpx}
 .hw-grading-help{color:#3478f6;min-height:88rpx}
 .hw-graded-overview strong{color:#3478f6}
+
+.hw-review-record{padding:24rpx 0;border-bottom:1rpx solid #e2edf4;font-size:26rpx;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere}.hw-review-record-head{display:flex;justify-content:space-between;gap:16rpx;font-weight:600}.hw-review-record-head>text:last-child{flex-shrink:0;color:#147caf}

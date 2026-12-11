@@ -1,0 +1,19 @@
+{
+  "updatedAt": "2026-12-11",
+  "kind": "本地浏览器模拟原型连续操作实拍",
+  "figures": [
+    {
+      "title": "后台待复核、教师处理与回看、家长结果",
+      "file": "grading-review.png"
+    },
+    {
+      "title": "多次订正提交、教师反馈到通过",
+      "file": "correction-check.png"
+    },
+    {
+      "title": "家长查看同题复核结果与历次订正",
+      "file": "review-and-corrections.png"
+    }
+  ],
+  "demo": "../../homework-preview.html?review=1&documentation=1&page=parent&demo=hw-parent-review-corrections"
+}

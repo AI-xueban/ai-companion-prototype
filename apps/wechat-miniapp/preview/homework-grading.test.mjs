@@ -267,7 +267,7 @@ const firstReview=reviewRows.find(r=>r.questions.some(q=>q.state==='review'));
 const anotherReview=reviewRows.find(r=>r.studentId!==firstReview.studentId&&r.studentId.startsWith('c1'));
 const exactQuestion=firstReview.questions[0];
 p.review('homework-console-v1',exactQuestion.id);anotherReview.questions[0].state='review';
-assert.match(p.renderTeacher(),/对照原图复核/);assert.match(p.renderTeacher(),/当前复核学生的题目原图/);assert.match(p.renderTeacher(),/AI 原始判定/);
+assert.match(p.renderTeacher(),/批改复核/);assert.match(p.renderTeacher(),/当前复核学生的题目原图/);assert.match(p.renderTeacher(),/AI 原始判定/);
 p.setGradeReviewReason('核对原图');p.confirmGradeReview();assert.equal(exactQuestion.state,'review','No implicit default decision');
 p.setGradeReviewDecision(true);firstReview.version=2;p.confirmGradeReview();assert.equal(exactQuestion.state,'review');assert.equal(anotherReview.questions[0].state,'review','Stale review must not apply to the next student');
 p.closeGradeReview();anotherReview.questions[0].state='confirmed';p.review('homework-console-v1',exactQuestion.id);anotherReview.questions[0].state='review';p.setGradeReviewDecision(true);p.setGradeReviewReason('已核对这名学生的原图');p.confirmGradeReview();
