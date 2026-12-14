@@ -5,7 +5,8 @@ import { SPEAKING_DAILY_LIMIT, SPEAKING_DAILY_QUOTA_KEY, remainingSpeakingPracti
 import { LocalSpeakingAudioCapture } from '../../services/localSpeakingAudioCapture';
 import sceneArtwork from '../../assets/speaking-scene-artwork-v1.png';
 import { loadAcademicContext } from '../../services/academicContextStore';
-import { speakingScenes } from './speakingScenes';
+import { speakingScenes, type SpeakingScene } from './speakingScenes';
+import { generateCustomSpeakingSceneDemo, RESTRICTED_TOPIC_DEMO, translateCustomTopicDemo } from '../../services/customSpeakingDemo';
 import { SPEAKING_ROUND_LIMIT } from './speakingFollowUps';
 import { SentenceAssessment } from './SentenceAssessment';
 import { SpeakingReportView } from './SpeakingReportView';
@@ -41,6 +42,13 @@ function SceneArtwork({ title }: { title: string }) {
   return <span className="es-scene-artwork" aria-hidden="true" style={{ backgroundImage: `url(${sceneArtwork})`, backgroundPosition: `-${x}px -${y}px` }} />;
 }
 const RECORDING_LIMIT_SECONDS = 60;
+const CUSTOM_TOPIC_MAX_CHARACTERS = 499;
+const CUSTOM_TOPIC_MAX_WORDS = 99;
+const ENGLISH_SPEAKING_NOTICE = '请试试用英文和小晤聊吧～';
+
+function countCustomTopicWords(text: string) {
+  return text.match(/[a-z0-9]+(?:['’-][a-z0-9]+)*/gi)?.length ?? 0;
+}
 
 export function EnglishSpeaking({ onClose }: { onClose: () => void }) {
   const originalCapture = useRef(new LocalSpeakingAudioCapture());
@@ -68,6 +76,19 @@ export function EnglishSpeaking({ onClose }: { onClose: () => void }) {
   const [recommended] = useState(recommendedLevel);
   const [studentStage, setStudentStage] = useState(recommendedLevel);
   const [selectedTopic, setSelectedTopic] = useState(0);
+  const [customOpen, setCustomOpen] = useState(false);
+  const [customDraft, setCustomDraft] = useState('');
+  const customTopicText = customDraft.trim();
+  const [customGenerating, setCustomGenerating] = useState(false);
+  const [customError, setCustomError] = useState('');
+  const [customToast, setCustomToast] = useState<{ message: string } | null>(null);
+  const customVersion = useRef(0);
+  useEffect(() => () => { customVersion.current += 1; }, []);
+  useEffect(() => {
+    if (!customToast) return;
+    const timer = window.setTimeout(() => setCustomToast(null), 2500);
+    return () => window.clearTimeout(timer);
+  }, [customToast]);
   const sceneList = useRef<HTMLDivElement>(null);
   const [history, setHistory] = useState<Session[]>(loadSpeakingHistory);
   const [historyError, setHistoryError] = useState('');
@@ -130,11 +151,11 @@ export function EnglishSpeaking({ onClose }: { onClose: () => void }) {
   const root = useRef<HTMLElement>(null);
   const modalTrigger = useRef<HTMLButtonElement | null>(null);
   const assessmentTrigger = useRef<HTMLButtonElement | null>(null);
-  const sceneIntroTranslation = demoSpeakingSceneTranslations(session.sceneSnapshot);
-  const modalOpen = sceneIntroOpen || settingsOpen || exitOpen || translateStage !== 'closed' || assessmentTurn !== null;
+  const sceneIntroTranslation = demoSpeakingSceneTranslations(session.sceneSnapshot, session.customScene);
+  const modalOpen = customOpen || sceneIntroOpen || settingsOpen || exitOpen || translateStage !== 'closed' || assessmentTurn !== null;
   const recording = recordedAt !== null || translationRecordedAt !== null;
   const topic = topics[session.topic] ?? { title: '历史场景' };
-  const activeScene = speakingScenes[session.topic][session.scene ?? 0];
+  const activeScene = session.customScene ?? speakingScenes[session.topic][session.scene ?? 0];
   const turns = session.turns;
   const reportReady = turns.length >= SPEAKING_ROUND_LIMIT;
   const promptIndex = ended ? 0 : Math.min(turns.length, SPEAKING_ROUND_LIMIT - 1);
@@ -229,9 +250,9 @@ export function EnglishSpeaking({ onClose }: { onClose: () => void }) {
     if (!modalOpen || assessmentTurn) return;
     const previousFocus = modalTrigger.current;
     const dialog = root.current?.querySelector<HTMLElement>('[role="dialog"]');
-    (dialog?.querySelector<HTMLElement>(exitOpen ? '.es-secondary' : 'button:not(:disabled)'))?.focus();
+    (dialog?.querySelector<HTMLElement>(customOpen ? 'textarea' : exitOpen ? '.es-secondary' : 'button:not(:disabled)'))?.focus();
     return () => { window.requestAnimationFrame(() => { if (previousFocus?.isConnected && !previousFocus.closest('[inert]')) previousFocus.focus(); }); };
-  }, [modalOpen, assessmentTurn]);
+  }, [modalOpen, assessmentTurn, customOpen, sceneIntroOpen]);
 
   function archiveSession(candidate = session) {
     if (candidate.turns.length) setHistory(items => [candidate, ...items.filter(item => item.id !== candidate.id)]);
@@ -258,12 +279,13 @@ export function EnglishSpeaking({ onClose }: { onClose: () => void }) {
     if (event.key === 'Escape') {
       event.preventDefault();
       if (readingActive.current) return;
-      if (sceneIntroOpen) cancelSceneIntro();
+      if (customOpen) closeCustomTopic();
+      else if (sceneIntroOpen) cancelSceneIntro();
       else if (translateStage !== 'closed') closeTranslation();
       else { stopPlayback(); setSettingsOpen(false); setExitOpen(false); }
     }
     if (event.key !== 'Tab') return;
-    const controls = Array.from(root.current?.querySelectorAll<HTMLElement>('[role="dialog"] button:not(:disabled), [role="dialog"] select, [role="dialog"] input:not(:disabled), [role="dialog"] textarea') ?? []);
+    const controls = Array.from(root.current?.querySelectorAll<HTMLElement>('[role="dialog"] button:not(:disabled), [role="dialog"] select:not(:disabled), [role="dialog"] input:not(:disabled), [role="dialog"] textarea:not(:disabled)') ?? []);
     const first = controls[0];
     const last = controls[controls.length - 1];
     if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
@@ -332,16 +354,77 @@ export function EnglishSpeaking({ onClose }: { onClose: () => void }) {
       setAudioError('语音暂时无法播放，请重试');
     }
   }
-  function selectTopic(index: number, scene = 0) {
+  function practiceAvailable() {
     try {
       const remaining = remainingSpeakingPractices();
       setRemainingPractices(remaining);
       if (remaining === 0) {
         setQuotaError('');
         setQuotaToast(value => value + 1);
+        return false;
+      }
+    } catch { setQuotaError('无法读取练习次数，请检查浏览器存储设置'); return false; }
+    return true;
+  }
+  function closeCustomTopic() {
+    customVersion.current += 1;
+    setCustomOpen(false);
+    setCustomGenerating(false);
+    setCustomToast(null);
+  }
+  function updateCustomDraft(value: string) {
+    setCustomDraft(value);
+    setCustomError('');
+    setCustomToast(null);
+  }
+  function openCustomTopic(trigger: HTMLButtonElement) {
+    if (!practiceAvailable()) return;
+    modalTrigger.current = trigger;
+    updateCustomDraft('');
+    setCustomOpen(true);
+  }
+  async function generateCustomTopic(topicText: string) {
+    if (customGenerating || !topicText) return;
+    if (!practiceAvailable()) { closeCustomTopic(); return; }
+    setCustomError('');
+    setCustomToast(null);
+    setCustomGenerating(true);
+    const version = ++customVersion.current;
+    const hasChinese = /\p{Script=Han}/u.test(topicText);
+    let english = topicText;
+    if (hasChinese) {
+      await demoWait(650);
+      if (version !== customVersion.current) return;
+      english = translateCustomTopicDemo(topicText) ?? '';
+      if (!english) {
+        setCustomError('暂时无法生成这个话题，请修改后重试。');
+        setCustomGenerating(false);
         return;
       }
-    } catch { setQuotaError('无法读取练习次数，请检查浏览器存储设置'); return; }
+    }
+    if (countCustomTopicWords(english) > CUSTOM_TOPIC_MAX_WORDS || Array.from(english).length > CUSTOM_TOPIC_MAX_CHARACTERS) {
+      setCustomError('话题太长，请缩短后再生成。');
+      setCustomGenerating(false);
+      return;
+    }
+    if (!/[a-z]/i.test(english) || Array.from(english).some(char => /\p{Letter}/u.test(char) && !/\p{Script=Latin}/u.test(char))) {
+      setCustomError('请输入中文或英文话题。');
+      setCustomGenerating(false);
+      return;
+    }
+    await demoWait(650);
+    if (version !== customVersion.current) return;
+    const result = generateCustomSpeakingSceneDemo(english, hasChinese ? topicText : '');
+    if (result.code !== '0') {
+      setCustomToast({ message: '小晤聊不了这个话题哦~请重新输入' });
+      setCustomGenerating(false);
+      return;
+    }
+    closeCustomTopic();
+    selectTopic(selectedTopic, 0, result.scene);
+  }
+  function selectTopic(index: number, scene = 0, customScene?: SpeakingScene) {
+    if (!practiceAvailable()) return;
     setQuotaError('');
     setQuotaToast(0);
     setShowHint(false);
@@ -360,7 +443,7 @@ export function EnglishSpeaking({ onClose }: { onClose: () => void }) {
     setHintGenerated(false);
     setMoreHintsOpen(false);
     setSelectedTopic(index);
-    setSession({ ...createSpeakingSession(index, scene), userLevel: String(studentStage) });
+    setSession({ ...createSpeakingSession(index, scene, customScene), userLevel: String(studentStage) });
     setEnded(false); setPreviousSessions([]);
     setRecordedAt(null);
     setTranslationRecordedAt(null);
@@ -564,7 +647,7 @@ export function EnglishSpeaking({ onClose }: { onClose: () => void }) {
         setTranslationRecordedAt(null);
         setTranslateStage('result');
         setReadingError('请用英文跟读，再试一次吧～');
-      } else { setInputError(''); setSpeechNotice('请试试用英文和小晤聊吧～'); }
+      } else { setInputError(''); setSpeechNotice(ENGLISH_SPEAKING_NOTICE); }
       return;
     }
     if (actualAnswer.split(/\s+/).length > 80) { setInputError('每次回答请控制在80个英文单词以内。'); return; }
@@ -581,7 +664,7 @@ export function EnglishSpeaking({ onClose }: { onClose: () => void }) {
     setReplyAudioDone(false);
     setHintGenerated(false);
     setMoreHintsOpen(false);
-    const nextSession = ended ? { ...createSpeakingSession(session.topic, session.scene), userLevel: String(studentStage) } : session;
+    const nextSession = ended ? { ...createSpeakingSession(session.topic, session.scene, session.customScene), userLevel: String(studentStage) } : session;
     setShowHint(false);
     if (ended) setPreviousSessions(items => [...items, session]);
     const completedSession: Session = { ...nextSession, turns: [...activeTurns, { originalAudioUrl, question, translation, answer: actualAnswer, usedHint, answerZh: textOnly || source === 'reading' ? translationResult?.zh : actualAnswer === answer ? answerTranslation : undefined, textOnly, source: textOnly ? 'translation' : source, hintAnswer: usedHint ? answer : undefined, hintTranslation: usedHint ? answerTranslation : undefined }] };
@@ -667,7 +750,26 @@ export function EnglishSpeaking({ onClose }: { onClose: () => void }) {
       {screen === 'chat' && <button type="button" className="es-link es-header-settings" disabled={recording} aria-label="设置" title="设置" onClick={event => { modalTrigger.current = event.currentTarget; stopPlayback(); setSettingsOpen(true); }}><Settings size={21} /></button>}
     </header>
     {quotaToast > 0 && <p className="es-quota-toast" role="status" aria-live="polite">今日次数已用完，明天再来练习吧。</p>}
-    {screen === 'topics' && <div className="es-topic-browser">
+    {customToast && <p className="es-quota-toast" role="status">{customToast.message}</p>}
+    {customOpen && <div className="es-overlay es-custom-overlay"><div className="es-dialog es-custom-dialog" role="dialog" aria-modal="true" aria-labelledby="es-custom-title" aria-busy={customGenerating}>
+      <div className="es-line"><h2 id="es-custom-title">自定义话题</h2><button type="button" aria-label="关闭自定义话题" onClick={closeCustomTopic}><X size={21} /></button></div>
+      <div className="es-custom-field">
+        <textarea id="es-custom-input" aria-label="话题内容" aria-invalid={Boolean(customError)} rows={3}
+          value={customDraft} disabled={customGenerating} placeholder="输入想练习的话题"
+          onChange={event => updateCustomDraft(event.target.value)} />
+      </div>
+      {customError && <p className="es-custom-error" role="alert">{customError}</p>}
+      <div className="es-custom-actions">
+        <button type="button" className="es-custom-demo" disabled={customGenerating} onClick={() => {
+          setCustomDraft(RESTRICTED_TOPIC_DEMO);
+          void generateCustomTopic(RESTRICTED_TOPIC_DEMO);
+        }}>违禁词演示</button>
+        <button type="button" className="es-primary" disabled={customGenerating || !customTopicText} onClick={() => void generateCustomTopic(customTopicText)}>
+          {customGenerating ? '正在生成…' : '生成话题'}
+        </button>
+      </div>
+    </div></div>}
+    {screen === 'topics' && <div className="es-topic-browser" inert={customOpen}>
       <div className="es-scene-toolbar">
         <div className="es-scene-level-picker">
           <select aria-label="场景等级" value={selectedTopic} onChange={event => { setSelectedTopic(Number(event.target.value)); sceneList.current?.scrollTo(0, 0); }}>
@@ -682,10 +784,10 @@ export function EnglishSpeaking({ onClose }: { onClose: () => void }) {
         <div className="es-scene-grid">{speakingScenes[selectedTopic].map((item, index) => <button type="button" className="es-scene-card" key={item.en} onClick={() => selectTopic(selectedTopic, index)}>
           <SceneArtwork title={item.title} />
           <span className="es-scene-card-copy"><strong>{item.title}</strong><span className="es-scene-en">{item.en}</span></span><ArrowRight className="es-scene-enter" size={18} aria-hidden="true" />
-        </button>)}</div>
+        </button>)}<button type="button" className="es-scene-card es-custom-card" onClick={event => openCustomTopic(event.currentTarget)}><span className="es-custom-plus" aria-hidden="true">＋</span><span className="es-scene-card-copy"><strong>自定义话题</strong><span className="es-scene-en">描述你想练习的情景</span></span><ArrowRight className="es-scene-enter" size={18} aria-hidden="true" /></button></div>
         <p className="es-note">本地原型演示 · 场景、录音识别、翻译和评价均使用示例，不调用真实接口</p>
       </div>
-    </div>}    {screen === 'history' && <div className="es-report-body">{historyError && <p role="status">{historyError}</p>}{history.length ? history.map(item => <button type="button" className="es-history-row" key={item.id} onClick={() => { void finish('report', item); }}>{topics[item.topic]?.title ?? '历史场景'} · {speakingScenes[item.topic][item.scene ?? 0].title}<span>{item.turns.length} 轮 · 查看报告 <ArrowRight size={16} /></span></button>) : <p>还没有练习记录，选个主题开始吧。</p>}</div>}
+    </div>}    {screen === 'history' && <div className="es-report-body">{historyError && <p role="status">{historyError}</p>}{history.length ? history.map(item => <button type="button" className="es-history-row" key={item.id} onClick={() => { void finish('report', item); }}>{topics[item.topic]?.title ?? '历史场景'} · {item.customScene?.title ?? speakingScenes[item.topic][item.scene ?? 0].title}<span>{item.turns.length} 轮 · 查看报告 <ArrowRight size={16} /></span></button>) : <p>还没有练习记录，选个主题开始吧。</p>}</div>}
     {screen === 'chat' && <>
       <div className="es-chat-layout" inert={modalOpen}>
 
@@ -814,7 +916,7 @@ export function EnglishSpeaking({ onClose }: { onClose: () => void }) {
         {pipeline === 'reporting' ? <div className="es-local-loading" role="status"><Sparkles size={35} /><h2>正在整理本次练习</h2><p>汇总语法、发音反馈与任务完成情况…</p></div> : !turns.length ? <div className="es-local-loading"><MessageCircle size={35} /><h2>这次还没有完成回答</h2><p>先完成一次表达，再来查看练习报告。</p></div> : <SpeakingReportView key={session.id} session={session} renderAudio={text => listen(text)} renderOriginalAudio={originalAudio} />}
         {historyError && <p className="es-audio-error" role="status">{historyError}</p>}
       </div>
-      <footer className="es-footer" inert={modalOpen}><button type="button" className="es-secondary" disabled={pipeline === 'reporting'} onClick={() => { stopPlayback(); setScreen('topics'); }}>换个主题</button><button type="button" className="es-primary" disabled={pipeline === 'reporting'} onClick={() => selectTopic(session.topic, session.scene ?? 0)}>再聊一次</button></footer>
+      <footer className="es-footer" inert={modalOpen}><button type="button" className="es-secondary" disabled={pipeline === 'reporting'} onClick={() => { stopPlayback(); setScreen('topics'); }}>换个主题</button><button type="button" className="es-primary" disabled={pipeline === 'reporting'} onClick={() => selectTopic(session.topic, session.scene ?? 0, session.customScene)}>再聊一次</button></footer>
     </>}
     {assessmentTurn && <SentenceAssessment turn={assessmentTurn} evaluation={sentenceEvaluations[turns.indexOf(assessmentTurn)]} returnFocusTo={assessmentTrigger.current} audioError={audioError} onClose={() => { stopPlayback(); setAssessmentTurn(null); }} renderAudio={text => listen(text, 1, 'assessment-audio')} />}
   </section>;
