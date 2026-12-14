@@ -45,7 +45,7 @@ type HomeRailEntry = {
 
 const ENGLISH_SPEAKING_ENTRY: HomeRailEntry = {
   id: 'english-speaking',
-  label: '英语听说',
+  label: '口语陪练',
   subtitle: '听力训练，开口表达',
   Icon: Headphones,
   borderColor: '#BAE6FD',
