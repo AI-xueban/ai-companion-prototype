@@ -3,8 +3,8 @@ import { buildSpeakingPrompts } from '../components/EnglishSpeaking/speakingFoll
 
 export const RESTRICTED_TOPIC_DEMO = '违规话题演示';
 
-// Local fixtures, matching the rest of the speaking prototype. Never substitute an
-// unrelated English topic when the requested Chinese text has no demo translation.
+// Local fixtures for the speaking prototype. Unmatched input opens a fixed demo scene.
+const fallbackTopicDemo = { zh: '和新朋友打招呼', en: 'Greeting a new friend' };
 const customTopicExamples = [
   { zh: '在学校向外教介绍我的社团', en: 'Introducing my school club to a foreign teacher' },
   { zh: '去超市买水果', en: 'Buying fruit at the supermarket' },
@@ -21,9 +21,9 @@ const translations = [
   ...speakingScenes.flat().map(scene => ({ zh: scene.title, en: scene.en })),
 ];
 const normalize = (text: string) => text.trim().replace(/[，。！？、,.!?\s]/g, '');
-export function translateCustomTopicDemo(text: string): string | null {
-  if (!/\p{Script=Han}/u.test(text)) return text.trim();
-  return translations.find(item => normalize(item.zh) === normalize(text))?.en ?? null;
+export function translateCustomTopicDemo(text: string): { zh: string; en: string } {
+  const normalized = normalize(text);
+  return translations.find(item => normalize(item.zh) === normalized) ?? fallbackTopicDemo;
 }
 
 type CustomSceneResult = { code: '0'; scene: SpeakingScene } | { code: 'AIDIALOG019' | 'AIDIALOG020' };
