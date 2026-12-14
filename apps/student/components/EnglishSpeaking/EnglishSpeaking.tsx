@@ -392,15 +392,13 @@ export function EnglishSpeaking({ onClose }: { onClose: () => void }) {
     const version = ++customVersion.current;
     const hasChinese = /\p{Script=Han}/u.test(topicText);
     let english = topicText;
+    let chinese = '';
     if (hasChinese) {
       await demoWait(650);
       if (version !== customVersion.current) return;
-      english = translateCustomTopicDemo(topicText) ?? '';
-      if (!english) {
-        setCustomError('暂时无法生成这个话题，请修改后重试。');
-        setCustomGenerating(false);
-        return;
-      }
+      const topicDemo = translateCustomTopicDemo(topicText);
+      english = topicDemo.en;
+      chinese = topicDemo.zh;
     }
     if (countCustomTopicWords(english) > CUSTOM_TOPIC_MAX_WORDS || Array.from(english).length > CUSTOM_TOPIC_MAX_CHARACTERS) {
       setCustomError('话题太长，请缩短后再生成。');
@@ -414,7 +412,7 @@ export function EnglishSpeaking({ onClose }: { onClose: () => void }) {
     }
     await demoWait(650);
     if (version !== customVersion.current) return;
-    const result = generateCustomSpeakingSceneDemo(english, hasChinese ? topicText : '');
+    const result = generateCustomSpeakingSceneDemo(english, chinese);
     if (result.code !== '0') {
       setCustomToast({ message: '小晤聊不了这个话题哦~请重新输入' });
       setCustomGenerating(false);
