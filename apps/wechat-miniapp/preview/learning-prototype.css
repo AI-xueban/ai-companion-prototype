@@ -537,3 +537,7 @@
 .cl-learning .cl-row.cl-subject-time-row{display:block}
 .cl-learning .cl-subject-time-row>strong{font-size:14px;color:#193d59}
 .cl-learning .cl-subject-time-row>p:not(.cl-correction-time-inline){margin:6px 0 0;font-size:13px;line-height:21px;color:#58788f}
+.cl-learning .cl-stat-more>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;color:#247fa6;font-size:14px;font-weight:600;cursor:pointer;list-style:none}
+.cl-learning .cl-stat-more>summary::-webkit-details-marker{display:none}
+.cl-learning .cl-stat-more>summary:focus-visible{outline:2px solid #1687df;outline-offset:2px;border-radius:6px}
+.cl-learning .cl-stat-more[open]>summary>span{transform:rotate(180deg)}

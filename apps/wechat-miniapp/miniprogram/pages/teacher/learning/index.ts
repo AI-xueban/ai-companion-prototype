@@ -358,6 +358,11 @@ Page({
     this.setData({correctionRoute:{...route},roleMenuOpen:false,filtersOpen:false});this.refreshCorrection();wx.pageScrollTo({scrollTop:0,duration:0});
   },
   correctionExplain(){this.correctionGo({currentTarget:{dataset:{route:{...this.data.correctionRoute,page:'explain'}}}} as unknown as WechatMiniprogram.BaseEvent);},
+  toggleCorrectionExplanation(event:WechatMiniprogram.BaseEvent){
+    const index=Number(event.currentTarget.dataset.index),card=this.data.correctionPage?.cards[index];
+    if(this.data.correctionRoute?.page!=='explain'||!Number.isInteger(index)||!card?.disclosure)return;
+    this.setData({['correctionPage.cards.'+index+'.expanded']:!card.expanded});
+  },
   correctionMode(event:WechatMiniprogram.BaseEvent){const mode=event.currentTarget.dataset.mode;if(this.data.scope.view!=='subject'||!['source','knowledge'].includes(mode)||this.data.correctionRoute&&(this.data.correctionRoute.page!=='wrong'||this.data.correctionRoute.knowledge))return;this.setData({correctionBrowseMode:mode,...(this.data.correctionRoute?{correctionRoute:{...this.data.correctionRoute,browseMode:mode}}:{})});this.refreshCorrection();},
   correctionSearch(event:WechatMiniprogram.CustomEvent<{value:string}>){if(!this.data.correctionRoute)return;this.setData({correctionRoute:{...this.data.correctionRoute,search:event.detail.value.trim()}});this.refreshCorrection();},
   correctionPeriod(event:WechatMiniprogram.BaseEvent){const days=Number(event.currentTarget.dataset.days);if(![1,7,14,30].includes(days))return;if(this.data.correctionRoute)this.setData({correctionRoute:{...this.data.correctionRoute,days}});else{if(!this.data.correctionPage?.periods.includes(days))return;this.setData({scope:{...this.data.scope,period:(days+'d') as LearningPeriod}});}this.refreshCorrection();},

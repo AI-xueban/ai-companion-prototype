@@ -84,7 +84,7 @@ export function correctionPersonalView(report:LearningReport,studentId:string,ra
 }
 type Row = {title:string;detail?:string;value?:string;route?:CorrectionRoute;state?:string;correctionTime?:string};
 type CorrectionTime = {id:string;date:string;time:string;subject:string};
-type Card = {title:string;action?:string;route?:CorrectionRoute;summary?:ReturnType<typeof correctionSummary>;rows:Row[];note?:string;states?:{id:string;label:string;value:number;active:boolean;route:CorrectionRoute}[];text?:string;browseModes?:{id:'source'|'knowledge';label:string;active:boolean}[];layout?:'entries'|'questions';correctionTimes?:CorrectionTime[]};
+type Card = {title:string;action?:string;route?:CorrectionRoute;summary?:ReturnType<typeof correctionSummary>;rows:Row[];note?:string;states?:{id:string;label:string;value:number;active:boolean;route:CorrectionRoute}[];text?:string;browseModes?:{id:'source'|'knowledge';label:string;active:boolean}[];layout?:'entries'|'questions';correctionTimes?:CorrectionTime[];disclosure?:boolean;expanded?:boolean};
 export type CorrectionPage = {title:string;home:boolean;scope:string;days:number;date:string;compactDate:string;snapshot:string;periods:number[];cards:Card[];search:boolean;query:string;filters:{id:string;label:string;active:boolean;route:CorrectionRoute}[];footer:Row[];blocked?:boolean;week?:{label:string;previous:CorrectionRoute;next:CorrectionRoute|null}};
 const matches=(p:ReturnType<typeof correctionPeople>[number],f:string)=>f==='all'||(f==='open'?p.state!=='fixed':f==='submitted'?p.submitted>0:p.state===f);
 export function correctionPage(report:LearningReport,ctx:CorrectionContext,route:CorrectionRoute={page:'home'}):CorrectionPage {
@@ -118,7 +118,14 @@ export function correctionPage(report:LearningReport,ctx:CorrectionContext,route
     if(role==='homeroom'){add('各科错题',subjectRows(groups,'progress'));add('需要关注的学生',followRows(),{action:'查看名单',route:to('progress',{filter:'open'})});add('',[{title:'学生学情',value:`${report.roster.length}人`,route:to('roster')},{title:'班级周报',route:to('week')}],{layout:'entries'});}
     if(role==='school'){if(classIds.length===1)add('各科错题',subjectRows(groups,'aggregate').map(r=>({...r,route:{...r.route!,classId:classIds[0]}})));else add('各班错题',classRows('class')); }
     return vm;}
-  if(route.page==='explain'){vm.title='统计说明';vm.periods=[];add('错题和人数',[],{text:'错题数量：所选范围内至少有一次正式答错的来源题目ID去重数。同题多人答错只计一道，改对后不扣减。\n涉及学生：上述作答中的学生ID去重数。知识点不明的题目也计入。'});add('订正人数',[],{text:'有订正：涉及学生中，至少一道所选错题已有成功保存的关联订正的人数。\n全部改对：当前范围内每道错题、每条被选错误作答链的最新订正均已正式判对的人数。\n全部改对 ≤ 有订正 ≤ 涉及学生，三者不能相加。'});add('时间与重复作答',[],{text:'时间筛选选取原错误发生区间；订正状态读取至页面数据截至日，允许跨期订正。同题多次做错保留各次错误链，不能用一次改对覆盖其他未改对记录。\n“期间订正活动”按订正提交时间查询，可包含更早的错题。各科人数、各班来源题目数不能直接相加。'});add('数据边界',[],{note:'待复核原作答不算已确认错题。姓名不作为去重键；无稳定同题标识不自动合并。当前为本地模拟数据，无真实批改或上传服务。仅覆盖当前授权范围内已接入班级；管理员仅看汇总，班级按班序展示。学生按最新结果归入一种状态，任一结果待确认时优先归入待确认。'});return vm;}
+  if(route.page==='explain'){
+    vm.title='统计说明';vm.periods=[];
+    add('错题与学生',[],{text:'错题：所选期间正式答错过的来源题目数。同题只计1道，改对不扣减；无知识点也计入。\n学生：答错这些题的去重人数。'});
+    add('订正人数',[],{text:'有订正：上述学生中，至少一条所选答错记录已保存关联订正的人数，含待确认。\n全部改对：每条所选答错记录的最新关联订正均已判对的学生人数。\n全部改对 ≤ 有订正 ≤ 涉及学生，不能相加。'});
+    add('统计时间',[],{text:'错题按原答错日期选取；订正结果看到数据截至日，支持跨期。'});
+    add('更多口径',[],{disclosure:true,text:'重复作答：同题每次答错分别追踪，一次改对不能覆盖其他记录。\n订正时间：按提交日期查，可关联更早的错题。\n汇总：跨科人数、跨班题数须重新去重，不能直接相加。\n待复核：原答未确认的，不计正式错题。\n去重：按学生和来源题目标识，不凭姓名；同题身份不明，不自动合并。\n范围：仅含已授权、已接入班级；管理员只看汇总，班级按班序排列。\n状态：每人只归一种；任一最新订正待确认，优先归待确认。\n演示：当前为模拟数据，未接真实批改或上传服务。'});
+    return vm;
+  }
   if(route.page==='week'){
     vm.title='班级周报';vm.week={label:weekOffset?'往期完整周':'最近完整周',previous:to('week',{weekOffset:weekOffset+1,start:undefined,end:undefined}),next:weekOffset?to('week',{weekOffset:weekOffset-1,start:undefined,end:undefined}):null};
     if(start<learningReportDays[29]){add('该周数据不完整',[],{note:'当前演示未覆盖这一完整周，不以零错题或零订正代替缺失数据。'});vm.week.previous={...vm.week.previous,weekOffset};return vm;}
