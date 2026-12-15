@@ -82,8 +82,9 @@ export function correctionPersonalView(report:LearningReport,studentId:string,ra
     ...(base.unknownCount?[{name:'知识点暂未明确',label:'未关联知识点',topicIndex:base.topicOptions.indexOf('知识点暂未明确')-1,...count(questions.filter(q=>!q.knowledge))}]:[])];
   return {...base,summary,topics,topicRows,visible,counts:count(selected),correctionAsOf:REPORT_END};
 }
-type Row = {title:string;detail?:string;value?:string;route?:CorrectionRoute;state?:string};
-type Card = {title:string;action?:string;route?:CorrectionRoute;summary?:ReturnType<typeof correctionSummary>;rows:Row[];note?:string;states?:{id:string;label:string;value:number;active:boolean;route:CorrectionRoute}[];text?:string;browseModes?:{id:'source'|'knowledge';label:string;active:boolean}[];layout?:'entries'|'questions'};
+type Row = {title:string;detail?:string;value?:string;route?:CorrectionRoute;state?:string;correctionTime?:string};
+type CorrectionTime = {id:string;date:string;time:string;subject:string};
+type Card = {title:string;action?:string;route?:CorrectionRoute;summary?:ReturnType<typeof correctionSummary>;rows:Row[];note?:string;states?:{id:string;label:string;value:number;active:boolean;route:CorrectionRoute}[];text?:string;browseModes?:{id:'source'|'knowledge';label:string;active:boolean}[];layout?:'entries'|'questions';correctionTimes?:CorrectionTime[]};
 export type CorrectionPage = {title:string;home:boolean;scope:string;days:number;date:string;compactDate:string;snapshot:string;periods:number[];cards:Card[];search:boolean;query:string;filters:{id:string;label:string;active:boolean;route:CorrectionRoute}[];footer:Row[];blocked?:boolean;week?:{label:string;previous:CorrectionRoute;next:CorrectionRoute|null}};
 const matches=(p:ReturnType<typeof correctionPeople>[number],f:string)=>f==='all'||(f==='open'?p.state!=='fixed':f==='submitted'?p.submitted>0:p.state===f);
 export function correctionPage(report:LearningReport,ctx:CorrectionContext,route:CorrectionRoute={page:'home'}):CorrectionPage {
@@ -155,4 +156,21 @@ export function correctionPage(report:LearningReport,ctx:CorrectionContext,route
     }else add('时间线',events.map(({g,c,e})=>({title:e.date+' '+e.time+' · '+g.name,detail:role==='subject'?g.source+' · '+(g.knowledge||'其他题目')+'\n原作答：'+c.date:g.subject+' · 提交订正',value:e.result==='correct'?'本次答对':e.result==='pending'?'待确认':'本次仍错',route:role==='subject'?to('timeline',{studentId:g.studentId,questionId:g.questionId,originalId:c.id,eventId:e.id}):to('activity-student',{studentId:g.studentId})})));return vm;
   }
   return vm;
+}
+
+// Add submission times to existing people views without changing their error cohort.
+// A recent submission can refer to an older original attempt.
+export function withCorrectionTimes(report:LearningReport,ctx:CorrectionContext,route:CorrectionRoute,vm:CorrectionPage):CorrectionPage {
+  if(vm.blocked||ctx.role==='school'||!['roster','progress','student'].includes(route.page))return vm;
+  const [start,end]=vm.date.split(' 至 ');
+  const events=correctionGroups(report,Infinity)
+    .filter(g=>(!route.classId||g.classId===route.classId)&&(!route.subject||g.subject===route.subject)&&(ctx.subject==='all'||g.subject===ctx.subject))
+    .flatMap(g=>g.chains.flatMap(chain=>chain.corrections.filter(e=>e.date>=start&&e.date<=end).map(e=>({...e,studentId:g.studentId,subject:g.subject}))));
+  const uniqueEvents=[...new Map(events.map(e=>[e.id,e])).values()].sort((a,b)=>order(b,a));
+  const latest=(studentId:string)=>{const e=uniqueEvents.find(e=>e.studentId===studentId);return e?e.date.slice(5).replace('-','/')+' '+e.time:'';};
+  if(route.page==='student'){
+    const times=uniqueEvents.filter(e=>e.studentId===route.studentId).map(({id,date,time,subject})=>({id,date,time,subject}));
+    return {...vm,cards:vm.cards.map((card,index)=>index===0?{...card,correctionTimes:times}:card)};
+  }
+  return {...vm,cards:vm.cards.map(card=>({...card,rows:card.rows.map(row=>row.route?.page==='student'&&row.route.studentId?{...row,correctionTime:latest(row.route.studentId)}:row)}))};
 }
