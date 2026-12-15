@@ -87,6 +87,27 @@ type CorrectionTime = {id:string;date:string;time:string;subject:string};
 type Card = {title:string;action?:string;route?:CorrectionRoute;summary?:ReturnType<typeof correctionSummary>;rows:Row[];note?:string;states?:{id:string;label:string;value:number;active:boolean;route:CorrectionRoute}[];text?:string;browseModes?:{id:'source'|'knowledge';label:string;active:boolean}[];layout?:'entries'|'questions';correctionTimes?:CorrectionTime[]};
 export type CorrectionPage = {title:string;home:boolean;scope:string;days:number;date:string;compactDate:string;snapshot:string;periods:number[];cards:Card[];search:boolean;query:string;filters:{id:string;label:string;active:boolean;route:CorrectionRoute}[];footer:Row[];blocked?:boolean;week?:{label:string;previous:CorrectionRoute;next:CorrectionRoute|null}};
 const matches=(p:ReturnType<typeof correctionPeople>[number],f:string)=>f==='all'||(f==='open'?p.state!=='fixed':f==='submitted'?p.submitted>0:p.state===f);
+export function correctionExplanation() {
+  return [
+  {
+    "title": "错题和人数",
+    "text": "同题只计1道，同一学生只计1人。改对不扣减，无知识点也计入。"
+  },
+  {
+    "title": "订正人数",
+    "text": "有订正：所选错答有提交成功的关联订正，含待确认。全部改对：每条错答的最新订正都已判对。人数有包含关系，不相加。"
+  },
+  {
+    "title": "统计时间",
+    "text": "按原作答日期选错题，订正看截至日最新结果。同题多次答错分别跟进；订正记录按提交日期查，可关联早期错题。"
+  },
+  {
+    "title": "待确认",
+    "text": "待复核原答不计入错题。学生按最新结果归类，任一错答的最新订正待确认，则归待确认。"
+  }
+];
+}
+
 export function correctionPage(report:LearningReport,ctx:CorrectionContext,route:CorrectionRoute={page:'home'}):CorrectionPage {
   const days=[1,7,14,30].includes(route.days||ctx.days)?route.days||ctx.days:7;
   const weekOffset=Math.max(0,route.weekOffset||0),week=correctionWeek(weekOffset);
@@ -120,10 +141,7 @@ export function correctionPage(report:LearningReport,ctx:CorrectionContext,route
     return vm;}
   if(route.page==='explain'){
     vm.title='统计说明';vm.periods=[];
-    add("错题和人数",[],{text:"同题只计1道，同一学生只计1人。改对不扣减，无知识点也计入。"});
-    add("订正人数",[],{text:"有订正：所选错答有提交成功的关联订正，含待确认。全部改对：每条错答的最新订正都已判对。人数有包含关系，不相加。"});
-    add("统计时间",[],{text:"按原作答日期选错题，订正看截至日最新结果。同题多次答错分别跟进；订正记录按提交日期查，可关联早期错题。"});
-    add("待确认",[],{text:"待复核原答不计入错题。学生按最新结果归类，任一错答的最新订正待确认，则归待确认。"});
+    correctionExplanation().forEach(c=>add(c.title,[],{text:c.text}));
     return vm;
   }
   if(route.page==='week'){

@@ -35,6 +35,26 @@ window.workbenchPrototype = (() => {
   }
   const correctionAction = route => `workbenchPrototype.correctionGo(${esc(JSON.stringify(route))})`;
 
+  function openCorrectionExplanation() {
+    if(document.querySelector('.cl-stats-dialog'))return;
+    const trigger=document.activeElement,screen=trigger?.closest('.screen')||document.querySelector('.screen');
+    const panel=document.getElementById('teacher-tab-panel'),overflow=panel?.style.overflow;
+    const dialog=document.createElement('dialog');
+    dialog.className='cl-stats-dialog';dialog.setAttribute('aria-labelledby','cl-stats-title');
+    dialog.innerHTML='<header><h2 id="cl-stats-title">统计说明</h2><button type="button" aria-label="关闭统计说明">×</button></header><div class="cl-stats-body">'+window.correctionLearning.correctionExplanation().map(c=>'<section><h3>'+esc(c.title)+'</h3><p>'+esc(c.text)+'</p></section>').join('')+'</div><footer><button type="button">我知道了</button></footer>';
+    const align=()=>{
+      const v=window.visualViewport,left=v?.offsetLeft||0,top=v?.offsetTop||0,right=left+(v?.width||window.innerWidth),bottom=top+(v?.height||window.innerHeight);
+      const r=screen?.getBoundingClientRect()||{left,right,top,bottom};
+      const x=Math.max(left,r.left),y=Math.max(top,r.top),end=Math.min(bottom,r.bottom);
+      Object.assign(dialog.style,{left:x+'px',bottom:(window.innerHeight-end)+'px',width:Math.max(0,Math.min(right,r.right)-x)+'px',maxHeight:Math.max(0,end-y-16)+'px'});
+    };
+    dialog.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>dialog.close()));
+    dialog.addEventListener('click',e=>{if(e.target!==dialog)return;const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();});
+    const observer=screen&&typeof ResizeObserver!=='undefined'?new ResizeObserver(align):null;observer?.observe(screen);
+    window.addEventListener('resize',align);window.addEventListener('scroll',align,true);window.visualViewport?.addEventListener('resize',align);window.visualViewport?.addEventListener('scroll',align);
+    dialog.addEventListener('close',()=>{observer?.disconnect();window.removeEventListener('resize',align);window.removeEventListener('scroll',align,true);window.visualViewport?.removeEventListener('resize',align);window.visualViewport?.removeEventListener('scroll',align);dialog.remove();if(panel)panel.style.overflow=overflow||'';if(trigger?.isConnected)trigger.focus({preventScroll:true});},{once:true});
+    document.body.append(dialog);if(panel)panel.style.overflow='hidden';dialog.showModal();align();
+  }
   function teacherTopQuestions(model=correctionModel()) {
     if(state.view!=='subject')return [];
     const [start,end]=model.date.split(' 至 '),groups=window.correctionLearning.correctionGroups(correctionReport(),model.days,start,end),questions=new Map();
@@ -613,6 +633,7 @@ window.workbenchPrototype = (() => {
     getTopMistakes: teacherTopQuestions,
     correctionGo(route) {
       if(!route||typeof route.page!=='string')return;
+      if(route.page==='explain'){openCorrectionExplanation();return;}
       if(route.page==='ranking'&&state.view!=='subject')return;
       if(route.page.startsWith('legacy-')&&state.view!=='subject')return;
       const y=document.getElementById('teacher-tab-panel')?.scrollTop||0;
