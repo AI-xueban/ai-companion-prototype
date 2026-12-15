@@ -1231,3 +1231,11 @@ body.dw-ui-new #app .hp-draft-preview-content.parent-main .hp-whole-submission .
 .hp-review-record-scroll article p{font-size:13px;line-height:22px;white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0 0}
 
 .hp-record-overview-actions{display:flex;justify-content:flex-end;align-items:center;gap:16px;margin-top:8px;flex-wrap:wrap}.hp-record-overview-actions .hp-student-download{min-height:40px;border:0;background:none;color:#227db3;font:inherit;font-size:12px;white-space:nowrap;cursor:pointer}.hp-student-browse .hp-record-overview-title>strong{flex:1;min-width:0;overflow-wrap:anywhere}.hp-student-browse .hp-record-overview-title>em{flex:none;white-space:nowrap}
+.hp-notice-row{display:flex;align-items:center;gap:8px;margin:10px 0 0;background:#eef6ff;color:#345875;padding:8px 10px;border-radius:12px;font-size:13px;line-height:20px;text-align:left}
+.hp-publish-success + .hp-notice-row{margin-top:20px}
+.hp-notice-row button{flex:none;min-height:44px;border:none;border-radius:12px;background:#2264bd;color:white;padding:0 10px;font-weight:600;font-size:14px;cursor:pointer}
+.hp-notice-dialog{position:relative}
+.hp-notice-dialog h2{padding:0 22px}
+.hp-notice-dialog>.hp-notice-close{position:absolute;top:4px;right:4px;width:44px;height:44px;border:0;border-radius:50%;background:transparent;color:#657387;font-size:24px;line-height:1;cursor:pointer}
+.hp-notice-dialog>.parent-primary{width:100%;min-height:48px;margin:0}
+.hp-share-feedback a{display:block;padding:12px;color:#175eaa}

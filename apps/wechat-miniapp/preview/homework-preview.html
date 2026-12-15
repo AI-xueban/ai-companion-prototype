@@ -1387,6 +1387,14 @@ body.dw-ui-new #app .hp-draft-preview-content.parent-main .hp-whole-submission .
 .hp-review-record-scroll article p{font-size:13px;line-height:22px;white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0 0}
 
 .hp-record-overview-actions{display:flex;justify-content:flex-end;align-items:center;gap:16px;margin-top:8px;flex-wrap:wrap}.hp-record-overview-actions .hp-student-download{min-height:40px;border:0;background:none;color:#227db3;font:inherit;font-size:12px;white-space:nowrap;cursor:pointer}.hp-student-browse .hp-record-overview-title>strong{flex:1;min-width:0;overflow-wrap:anywhere}.hp-student-browse .hp-record-overview-title>em{flex:none;white-space:nowrap}
+.hp-notice-row{display:flex;align-items:center;gap:8px;margin:10px 0 0;background:#eef6ff;color:#345875;padding:8px 10px;border-radius:12px;font-size:13px;line-height:20px;text-align:left}
+.hp-publish-success + .hp-notice-row{margin-top:20px}
+.hp-notice-row button{flex:none;min-height:44px;border:none;border-radius:12px;background:#2264bd;color:white;padding:0 10px;font-weight:600;font-size:14px;cursor:pointer}
+.hp-notice-dialog{position:relative}
+.hp-notice-dialog h2{padding:0 22px}
+.hp-notice-dialog>.hp-notice-close{position:absolute;top:4px;right:4px;width:44px;height:44px;border:0;border-radius:50%;background:transparent;color:#657387;font-size:24px;line-height:1;cursor:pointer}
+.hp-notice-dialog>.parent-primary{width:100%;min-height:48px;margin:0}
+.hp-share-feedback a{display:block;padding:12px;color:#175eaa}
 
 </style>
   <style data-offline-source="learning-prototype.css">
@@ -6108,12 +6116,35 @@ window.homeworkPrototype = (() => {
   function shareTaskButton(task, className='hp-secondary hp-homework-share') {
     return mayShareTask(task)?`<button type="button" class="${className}" onclick="homeworkPrototype.openHomeworkShare('${escape(task.id)}')">分享到班级群</button>`:'';
   }
+
+  let shareNotice=false;
+  const noticeLink='?review=1&documentation=1&page=teacherDesk&demo=hw-parent&subscribe=grading';
+  let noticeLanding=typeof location!=='undefined'&&new URLSearchParams(location.search).get('subscribe')==='grading';
+  let noticeDemo=false;
+  let noticePrompt=false, noticeDeclined=false;
+  function teacherNotice(task){
+    if(!mayShareTask(task))return '';
+    return '<div class="hp-notice-row"><span>请提醒家长订阅，否则微信收不到批改结果通知。</span><button type="button" onclick="homeworkPrototype.openHomeworkShare(\''+escape(task.id)+'\',true)">分享订阅入口</button></div>'+ (shareFeedback?.notice&&shareFeedback.taskId===task.id?'<p class="hp-share-feedback" role="status">'+escape(shareFeedback.message)+'<a href="'+(noticeDemo?'?review=1&documentation=1&page=teacherDesk&demo=hw-notice-group':noticeLink)+'">家长打开群卡片 · 订阅批改结果通知 ›</a></p>':'');
+  }
+  function guardianNotice(){
+    if(!noticeLanding)return '';
+    if(!noticeDemo&&typeof history!=='undefined'&&!location.search.includes('subscribe=grading'))history.replaceState(null,'',noticeLink);
+    const accepted=window.parentPrototype.subscribed();
+    const title=accepted?'订阅成功':noticePrompt?'允许接收一次批改结果通知？':noticeDeclined?'本次未订阅':'批改结果通知';
+    const message=accepted?'现在可以收到作业批改消息通知啦！':noticePrompt?'模拟微信订阅授权':'订阅后，微信会在作业批改完成时提醒你。';
+    const action=accepted?'<button class="parent-primary" onclick="homeworkPrototype.leaveNotice()">知道了</button>':noticePrompt?
+      '<div class="family-invite-confirm-actions"><button class="parent-secondary" onclick="homeworkPrototype.answerNotice(false)">暂不订阅</button><button class="parent-primary" onclick="homeworkPrototype.answerNotice(true)">允许</button></div>':
+      '<button class="parent-primary" onclick="homeworkPrototype.askNotice()">'+(noticeDeclined?'重新订阅':'订阅通知')+'</button>';
+    return `<div class="family-invite-confirm-mask"><section class="family-invite-confirm-dialog hp-notice-dialog" role="dialog" aria-modal="true" aria-label="${title}">
+      <button class="hp-notice-close" type="button" aria-label="关闭" onclick="homeworkPrototype.leaveNotice()">×</button>
+      <h2>${title}</h2><p>${message}</p>${action}</section></div>`;
+  }
   function renderHomeworkShare() {
     const currentId=teacherMode==='detail'?teacherTaskId:teacherMode==='success'?publishedTaskId:'';
-    const feedback=shareFeedback?.taskId===currentId?`<p class="hp-draft-feedback hp-share-feedback" role="status">${escape(shareFeedback.message)}</p>`:'';
+    const feedback=!shareFeedback?.notice&&shareFeedback?.taskId===currentId?`<p class="hp-draft-feedback hp-share-feedback" role="status">${escape(shareFeedback.message)}</p>`:'';
     const task=taskById(shareTaskId);
     if(!mayShareTask(task)||task.id!==currentId)return feedback;
-    return `${feedback}<div class="hp-source-mask" onclick="homeworkPrototype.closeHomeworkShare()"><section class="hp-source-sheet hp-attachment-source hp-share-sheet" role="dialog" aria-modal="true" aria-label="分享到班级群" onclick="event.stopPropagation()"><strong>分享到班级群</strong><p class="hp-muted">模拟微信转发 · 选择群聊</p><div class="hp-share-card"><strong>${escape(task.title)}</strong><small>${hasDeadline(task)?"截止 "+escape(task.deadline):"不限提交时间"}</small></div>${classes.map(row=>`<button type="button" onclick="homeworkPrototype.confirmHomeworkShare('${row.id}')">${escape(row.name)}家长群</button>`).join('')}<button type="button" class="hp-source-cancel" onclick="homeworkPrototype.closeHomeworkShare()">取消</button></section></div>`;
+    return `${feedback}<div class="hp-source-mask" onclick="homeworkPrototype.closeHomeworkShare()"><section class="hp-source-sheet hp-attachment-source hp-share-sheet" role="dialog" aria-modal="true" aria-label="分享到班级群" onclick="event.stopPropagation()"><strong>分享到班级群</strong><p class="hp-muted">模拟微信转发 · 选择群聊</p>${shareNotice?' <div class="hp-share-card"><strong>订阅批改结果通知</strong><small>打开小程序，订阅下一次批改提醒</small></div>':`<div class="hp-share-card"><strong>${escape(task.title)}</strong><small>${hasDeadline(task)?"截止 "+escape(task.deadline):"不限提交时间"}</small></div>`}${classes.map(row=>`<button type="button" onclick="homeworkPrototype.confirmHomeworkShare('${row.id}')">${escape(row.name)}家长群</button>`).join('')}<button type="button" class="hp-source-cancel" onclick="homeworkPrototype.closeHomeworkShare()">取消</button></section></div>`;
   }
   const syncDraftTitle = () => {
     const options = subjectOptions(), changed = !options.includes(draft.subject);
@@ -7163,7 +7194,7 @@ window.homeworkPrototype = (() => {
   function teacherPreviewV2() { return teacherComposeV2(); }
 
   function renderTeacher() { releaseScheduledTasks(); return (teacherMode==='drafts' && workScope.view!=='school'?teacherDraftList():renderTeacherContent())+draftOverlays()+renderHomeworkShare(); }
-  function renderTeacherContent() { checkLocalDemo('teacher'); return teacherMode === 'success' ? `<button class="hp-success-back" onclick="homeworkPrototype.toTeacherList()" aria-label="返回作业首页">‹ 返回作业首页</button><section class="hp-card hp-publish-success"><div class="hp-publish-check">✓</div><h2>${schedulePending(taskById(publishedTaskId))?"定时发送已设置":"发布成功"}</h2><p>${escape(publishedNotice)}</p>${schedulePending(taskById(publishedTaskId))?"":shareTaskButton(taskById(publishedTaskId))}<button class="hp-primary" onclick="homeworkPrototype.toTeacherList()">${schedulePending(taskById(publishedTaskId))?"查看作业列表":"查看已发布任务"}</button></section>` : teacherMode === 'compose' ? teacherComposeV2() : teacherMode === 'preview' ? teacherPreviewV2() : teacherMode === 'series' ? teacherSeriesView() : teacherMode === 'questions' ? teacherQuestionResults() : teacherMode === 'answer' ? teacherQuestionAnswer() : teacherMode === 'question' ? teacherGradeQuestion() : teacherMode === 'result' ? teacherStudent() : teacherMode === 'detail' ? teacherDetailView() : teacherMode === 'students' ? teacherStudents() : teacherMode === 'student' ? teacherStudent() : teacherListV2(); }
+  function renderTeacherContent() { checkLocalDemo('teacher'); return teacherMode === 'success' ? `<button class="hp-success-back" onclick="homeworkPrototype.toTeacherList()" aria-label="返回作业首页">‹ 返回作业首页</button><section class="hp-card hp-publish-success"><div class="hp-publish-check">✓</div><h2>${schedulePending(taskById(publishedTaskId))?"定时发送已设置":"发布成功"}</h2><p>${escape(publishedNotice)}</p>${schedulePending(taskById(publishedTaskId))?"":shareTaskButton(taskById(publishedTaskId))}<button class="hp-primary" onclick="homeworkPrototype.toTeacherList()">${schedulePending(taskById(publishedTaskId))?"查看作业列表":"查看已发布任务"}</button></section>${teacherNotice(taskById(publishedTaskId))}` : teacherMode === 'compose' ? teacherComposeV2() : teacherMode === 'preview' ? teacherPreviewV2() : teacherMode === 'series' ? teacherSeriesView() : teacherMode === 'questions' ? teacherQuestionResults() : teacherMode === 'answer' ? teacherQuestionAnswer() : teacherMode === 'question' ? teacherGradeQuestion() : teacherMode === 'result' ? teacherStudent() : teacherMode === 'detail' ? teacherDetailView() : teacherMode === 'students' ? teacherStudents() : teacherMode === 'student' ? teacherStudent() : teacherListV2(); }
   function leavePending() {
     if(uploadBusy){alert('正在提交，请完成后再离开。');return false;}
     if(!pendingUpload)return true;
@@ -7631,7 +7662,7 @@ window.homeworkPrototype = (() => {
     if(typeof history!=='undefined'){const url=new URL(location.href);url.searchParams.set('documentation','1');history.replaceState(null,'',url);}
     const row=documentationScenes.find(row=>row[0]===id);requestAnimationFrame(()=>{const panel=document.querySelector('#teacher-tab-panel')||document.querySelector('.parent-main');if(panel){panel.scrollTop=row[3]==='bottom'?panel.scrollHeight:0;if(row[3]==='selection'||row[3]==='settings'){const area=panel.querySelector(row[3]==='settings'?'.hp-submit-settings':'.hp-photo-selection');if(area)panel.scrollTop=area.getBoundingClientRect().top-panel.getBoundingClientRect().top+panel.scrollTop-20;}}const host=document.getElementById('documentation-capture-controls');if(host){host.querySelector('select').value=id;host.querySelector('[data-note]').textContent=row[2];host.dataset.scene=id;}});return true;
   }
-  if(documentationMode&&typeof document!=='undefined'&&!(/^(detail-full-|parent-whole-submit$|hw-(?:grading-review|parent-feedback|parent-review-result|parent-review-corrections)$|hw-(?:parent|teacher)-correction-(?:first|repeat|classroom)$|hw-parent-correction$|hw-parent-whole-correction$)/.test(new URLSearchParams(location.search).get('demo')||'')))requestAnimationFrame(()=>{
+  if(documentationMode&&typeof document!=='undefined'&&!(/^(hw-notice-|detail-full-|parent-whole-submit$|hw-(?:grading-review|parent-feedback|parent-review-result|parent-review-corrections)$|hw-(?:parent|teacher)-correction-(?:first|repeat|classroom)$|hw-parent-correction$|hw-parent-whole-correction$)/.test(new URLSearchParams(location.search).get('demo')||'')))requestAnimationFrame(()=>{
     const host=document.createElement('section');host.id='documentation-capture-controls';host.style.cssText='position:fixed;left:12px;top:70px;width:260px;z-index:3000;background:#192838;color:#eaf5ff;border:1px solid #46657e;border-radius:12px;padding:14px;box-sizing:border-box;font:13px/1.6 sans-serif';
     host.innerHTML='<strong>需求截图 · 隔离演示会话</strong><p>画布使用当前原型组件。所有作业/草稿变动仅在内存；未接真实上传、通知或鉴权服务。</p><label>选择截图场景<select aria-label="文档截图场景" style="width:100%;margin:8px 0;padding:9px" onchange="homeworkPrototype.prepareDocumentationScene(this.value)"><option value="">请选择</option>'+documentationScenes.map(([id,label],i)=>'<option value="'+id+'">'+(i+1)+'. '+label+'</option>').join('')+'</select></label><p data-note></p>';document.body.append(host);
   });
@@ -8467,7 +8498,42 @@ window.homeworkPrototype = (() => {
       teacherTab='homework';go('teacherDesk');teacherRefresh(true);
     },
     openHomeworkDownload,
-    openHomeworkShare(id){
+    closeNoticeDemo(){
+      noticeDemo=noticeLanding=noticePrompt=noticeDeclined=shareNotice=false;
+      shareTaskId='';shareFeedback='';
+    },
+    openNoticeDemo(mode){
+      if(!documentationMode)return;
+      this.closeNoticeDemo();
+      window.parentPrototype.closeNoticeDemo();
+      noticeDemo=true;
+      if(mode==='teacher'){
+        prepareDocumentationScene('detail-full-grading-single');
+        const task=taskById(teacherTaskId);
+        publishedTaskId=task.id;
+        publishedNotice='已发布给 '+targetIds(task).length+' 名学生，接收名单已冻结；家长可在作业列表查看。';
+        teacherMode='success';teacherRefresh(true);
+      }else{
+        this.resetParentView();
+        noticeLanding=mode==='group';
+        window.parentPrototype.openNoticeDemo(mode);
+      }
+    },
+    guardianNotice,
+    askNotice(){noticePrompt=true;parentRefresh();},
+    answerNotice(allow){
+      if(!noticePrompt)return;
+      noticePrompt=false;noticeDeclined=!allow;
+      if(allow)window.parentPrototype.acceptGradingNotice();
+      parentRefresh();
+    },
+    leaveNotice(){
+      noticeLanding=false;noticePrompt=false;
+      const url=new URL(location.href);url.searchParams.delete('subscribe');history.replaceState(null,'',url);
+      parentRefresh(true);
+    },
+    openHomeworkShare(id,notice=false){
+      shareNotice=notice;
       const active=teacherMode==='detail'?teacherTaskId:teacherMode==='success'?publishedTaskId:'';
       if(id!==active||!mayShareTask(taskById(id)))return;
       shareTaskId=id;shareFeedback='';teacherRefresh();
@@ -8476,7 +8542,8 @@ window.homeworkPrototype = (() => {
     confirmHomeworkShare(classId){
       const task=taskById(shareTaskId), row=classes.find(value=>value.id===classId);
       if(!row||!mayShareTask(task))return;
-      shareFeedback={taskId:task.id,message:`已模拟分享至 ${row.name}家长群`};this.closeHomeworkShare();
+      shareFeedback={taskId:task.id,notice:shareNotice,message:`已模拟分享至 ${row.name}家长群`};this.closeHomeworkShare();
+      if(shareNotice)requestAnimationFrame(()=>document.querySelector(".hp-share-feedback a")?.scrollIntoView({block:"nearest"}));
     },
     openMaterialSource() { if (materialReading) return; materialSourceOpen = true; chatDemoOpen = false; materialMedia = null; teacherRefresh(); },
     closeMaterialSource() { materialSourceOpen = false; chatDemoOpen = false; teacherRefresh(); },
@@ -8937,7 +9004,28 @@ window.parentPrototype = (() => {
   const chooseStudent = index => { state.activeStudent = index; student = students[index]; state.request = state.families?.[index]?.application?.status || 'none'; };
   const guardianCount = () => family().members.length;
   const capacityFull = () => guardianCount() >= MAX_GUARDIANS_PER_STUDENT;
-  const finishStudentBind = () => { if (!state.boundStudents.includes(state.activeStudent)) { if (capacityFull() || !state.applicantName.trim() || !state.applicantRelation.trim()) return false; const f = family(); if (!f.members.some(m => m.id === state.currentId)) f.members.push({id: state.currentId, name: state.applicantName.trim(), relation: state.applicantRelation.trim(), phone: state.verifiedPhone || ''}); if (!f.primaryId) f.primaryId = state.currentId; state.boundStudents.push(state.activeStudent); state.guardianCounts[state.activeStudent] = f.members.length; } state.bound = true; state.loggedOut = false; state.addingChild = false; save(); return true; };
+  const currentGuardian = () => family().members.find(member=>member.id===state.currentId);
+  const noticeKey = () => 'demo:guardian:gradingOnce:'+state.currentId;
+  let demoSubscription=null;
+  const subscribed = () => demoSubscription??(typeof sessionStorage!=='undefined'&&sessionStorage.getItem(noticeKey())==='yes');
+  function acceptGradingNotice(){if(demoSubscription!==null){demoSubscription=true;return;}sessionStorage.setItem(noticeKey(),'yes');}
+  function firstNoticeDialog(){
+    if(state.view!=='home'||!state.bound||!state.currentWechatLinked)return '';
+    const member=currentGuardian();
+    if(!member)return '';
+    if(member.firstNoticePending){
+      delete member.firstNoticePending;
+      if(!subscribed()&&!new URLSearchParams(location.search).has('subscribe'))state.firstNotice='invite';
+      save();
+    }
+    if(!state.firstNotice)return state.homeTab==='homework'?(window.homeworkPrototype?.guardianNotice?.()||''):'';
+    const auth=state.firstNotice==='auth',done=state.firstNotice==='done';
+    const title=done?'订阅成功':auth?'允许接收一次批改结果通知？':'订阅批改结果通知';
+    const message=done?'现在可以收到作业批改消息通知啦！':auth?'模拟微信订阅授权':'订阅后，微信会在作业批改完成时提醒你。';
+    const buttons=done?button('知道了','dismissNotice'):button('暂不订阅','dismissNotice','secondary')+button(auth?'允许':'立即订阅',auth?'allowNotice':'requestNotice');
+    return `<div class="family-invite-confirm-mask"><section class="family-invite-confirm-dialog" role="dialog" aria-modal="true" aria-label="${title}"><h2>${title}</h2><p>${message}</p><div class="family-invite-confirm-actions"${done?' style="display:block"':''}>${buttons}</div></section></div>`;
+  }
+  const finishStudentBind = () => { if (!state.boundStudents.includes(state.activeStudent)) { if (capacityFull() || !state.applicantName.trim() || !state.applicantRelation.trim()) return false; const f = family(); if (!f.members.some(m => m.id === state.currentId)) f.members.push({firstNoticePending:!state.boundStudents.length,id: state.currentId, name: state.applicantName.trim(), relation: state.applicantRelation.trim(), phone: state.verifiedPhone || ''}); if (!f.primaryId) f.primaryId = state.currentId; state.boundStudents.push(state.activeStudent); state.guardianCounts[state.activeStudent] = f.members.length; } state.bound = true; state.loggedOut = false; state.addingChild = false; save(); return true; };
   const clearMessage = () => { state.error = ''; state.notice = ''; };
   const bar = (title, detail = false) => `<header class="wx-header wx-header--home"><div class="wx-status"><span>9:41</span><span class="wx-status-icons"><span class="wx-signal"><i></i><i></i><i></i><i></i></span><span class="wx-wifi"></span><span class="wx-battery"></span></span></div><div class="wx-nav${detail ? ' parent-detail-nav' : ''}"><button class="wx-back" aria-label="返回" onclick="parentPrototype.back()"><i></i></button>${detail ? `<button class="parent-nav-home" aria-label="${state.homeTab==='learning'?'学情首页':'家长首页'}" onclick="parentPrototype.detailHome()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5M5.5 9v12h5v-7h3v7h5V9"/></svg></button>` : ''}<h2 class="wx-title" title="${esc(title)}">${esc(title)}</h2><span class="wx-menu" role="img" aria-label="微信小程序菜单"></span></div></header>`;
   const hero = (title, subtitle) => `<div class="parent-hero"><span class="parent-symbol">家</span><h1>${title}</h1>${subtitle ? `<p>${subtitle}</p>` : ''}</div>`;
@@ -9156,7 +9244,7 @@ window.parentPrototype = (() => {
       if(f.inviteStatus!=='valid')appRequest.status='revoked';
       else if(name==='reject')appRequest.status='rejected';
       else if(capacityFull())appRequest.status='full';
-      else {appRequest.status='approved';if(!f.members.some(m=>m.id===appRequest.id))f.members.push({id:appRequest.id,name:appRequest.name,relation:appRequest.relation,phone:appRequest.phone});state.guardianCounts[state.activeStudent]=f.members.length;}
+      else {appRequest.status='approved';if(!f.members.some(m=>m.id===appRequest.id))f.members.push({firstNoticePending:!Object.values(state.families).some(group=>group.members.some(m=>m.id===appRequest.id)),id:appRequest.id,name:appRequest.name,relation:appRequest.relation,phone:appRequest.phone});state.guardianCounts[state.activeStudent]=f.members.length;}
       state.request=appRequest.status;state.view='familyManage';state.notice=({approved:'已同意绑定，该家长现在可以查看孩子的学习详情。',rejected:'已拒绝申请，对方无法查看孩子的学习详情。',full:'名额已满，本次申请未通过。',revoked:'邀请已失效，本次申请未通过。'})[appRequest.status];save();render();return true;
     }
     if(name==='refreshRequest') {state.request=appRequest?.status || 'none';state.view='pending';render();return true;}
@@ -9351,14 +9439,18 @@ window.parentPrototype = (() => {
     actions.innerHTML = available || '<p class="parent-review-hint">请在手机画面继续操作，进度会自动更新。</p>';
     detail.innerHTML = state.flow === 'otherDevice' ? '演示条件：两台设备使用同一微信。新设备确认登录后，原设备会话失效。' : '演示验证码：123456';
   }
-  function render() { if (typeof app === 'undefined') return; family(); if(state.view==='home' && (!state.bound || !family().members.some(m=>m.id===state.currentId))) state.view=family().application?.id===state.currentId?'pending':'entry'; const name = state.view in views ? state.view : 'entry'; const taskNavigation = name === 'home' && state.homeTab === 'homework' ? homeworkPrototype.getParentNavigation(state.activeStudent) : name === 'home' && state.homeTab === 'learning' ? window.guardianLearning?.getNavigation(state.activeStudent) : null; const detail = Boolean(taskNavigation?.detail); const title = detail ? taskNavigation.title : name === 'home' ? ({ learning: '成长报告', homework: '作业', mine: '我的' })[state.homeTab] : ({ entry: '家长登录', recoveryIssues: '登录遇到问题', lostPhoneHelp: '更换手机号', schoolHelp: '学校协助找回', newWechat: '确认使用当前微信', childDetail: '家长管理', familyManage: '家长管理', transfer: '转交主管理身份', scanning: '扫描二维码', confirm: '确认孩子', firstGuardianForm: '填写家长信息', binding: '确认孩子', bindSuccess: '确认孩子', phone: '手机号验证', deviceConfirm: '确认登录', deviceKicked: '登录已退出' })[name] || '家长服务'; app.innerHTML = `<main class="screen parent-screen${name === 'entry' ? ' parent-login-screen' : ''}">${bar(title, detail)}${exceptionPanel()}<section class="parent-main${name === 'home' && !detail ? ' parent-main--tabbed' : ''}">${views[name]()}</section>${name === 'home' && !detail ? tabBar() : ''}${childPickerDialog()}${agreementDialog()}${wechatAuthSheet()}${inviteConfirmDialog()}${transferConfirmDialog()}</main>`; syncReview(); syncParentReview(); updateCodeButton(); if(state.exceptionMenuOpen)document.querySelector('.parent-exception-close')?.focus(); }
+  function render() { if (typeof app === 'undefined') return; family(); if(state.view==='home' && (!state.bound || !family().members.some(m=>m.id===state.currentId))) state.view=family().application?.id===state.currentId?'pending':'entry'; const name = state.view in views ? state.view : 'entry'; const taskNavigation = name === 'home' && state.homeTab === 'homework' ? homeworkPrototype.getParentNavigation(state.activeStudent) : name === 'home' && state.homeTab === 'learning' ? window.guardianLearning?.getNavigation(state.activeStudent) : null; const detail = Boolean(taskNavigation?.detail); const title = detail ? taskNavigation.title : name === 'home' ? ({ learning: '成长报告', homework: '作业', mine: '我的' })[state.homeTab] : ({ entry: '家长登录', recoveryIssues: '登录遇到问题', lostPhoneHelp: '更换手机号', schoolHelp: '学校协助找回', newWechat: '确认使用当前微信', childDetail: '家长管理', familyManage: '家长管理', transfer: '转交主管理身份', scanning: '扫描二维码', confirm: '确认孩子', firstGuardianForm: '填写家长信息', binding: '确认孩子', bindSuccess: '确认孩子', phone: '手机号验证', deviceConfirm: '确认登录', deviceKicked: '登录已退出' })[name] || '家长服务'; app.innerHTML = `<main class="screen parent-screen${name === 'entry' ? ' parent-login-screen' : ''}">${bar(title, detail)}${exceptionPanel()}<section class="parent-main${name === 'home' && !detail ? ' parent-main--tabbed' : ''}">${views[name]()}</section>${name === 'home' && !detail ? tabBar() : ''}${childPickerDialog()}${agreementDialog()}${wechatAuthSheet()}${inviteConfirmDialog()}${transferConfirmDialog()}${firstNoticeDialog()}</main>`; syncReview(); syncParentReview(); updateCodeButton(); if(state.exceptionMenuOpen)document.querySelector('.parent-exception-close')?.focus(); }
   function tab(name) { window.homeworkTutorUI?.suspend(); childPickerOpen = false; if (!state.bound || !['learning', 'homework', 'mine'].includes(name)) return; state.homeTab = name; state.view = 'home'; clearMessage(); render(); }
   function selectChild(index) { if (!state.boundStudents.includes(index)) return; childPickerOpen = false; if (state.activeStudent !== index) { if(homeworkPrototype.resetParentView()===false)return; learningPrototype.resetDetail(); } chooseStudent(index); if (state.homeTab === 'mine') state.homeTab = 'learning'; save(); render(); }
   function openChildDetail(index) { if (!state.boundStudents.includes(index)) return; chooseStudent(index); state.homeTab = 'mine'; state.view = 'childDetail'; save(); render(); }
   function inviteChild(index) { if (!state.boundStudents.includes(index)) return; chooseStudent(index); save(); action('invite'); }
 
   function start() { clearScanTimer(); clearMessage(); if(!state.loggedOut && !state.bound && family().application?.id===state.currentId){state.view='pending';go('parent');return;} state.view = state.loggedOut ? 'entry' : state.originalDeviceKicked ? 'deviceKicked' : state.bound && state.currentWechatLinked ? 'home' : 'entry'; go('parent'); }
-  function scenario(name) { pageExceptionSnapshot=null;exceptionOriginChoices=[];activeExceptionKey='';activeExceptionLabel='';familyMenuOpen=false; if (!(name in flowSteps)) return; clearScanTimer(); resetCodeCountdown(); parentStorage.removeItem(savedKey); state = fresh(); chooseStudent(0); state.flow = name; if (name === 'returning' || name === 'duplicateScan' || name === 'wrong' || name === 'lostPhone') { state.bound = true; state.boundStudents = [0]; state.guardianCounts[0] = 1; state.verifiedPhone = '13800138000'; } if(name==='duplicateScan'){state.view='scan';state.addingChild=true;} if (name === 'twoChildren') { state.bound = true; state.boundStudents = [0, 1]; state.guardianCounts = [1, 1]; state.verifiedPhone = '13800138000'; state.view = 'home'; save(); } if (name === 'otherDevice') { state.boundStudents = [0]; state.guardianCounts[0] = 1; state.verifiedPhone = '13800138000'; state.view = 'deviceConfirm'; } if (name === 'wrong' || name === 'lostPhone') state.homeTab = 'mine'; if (['second','third','fourth','fifth','sixth','seventh','invitationJourney','familyManage','ordinary'].includes(name)) { state.invite = true; state.guardianCounts[0] = ({second:1,third:2,fourth:3,fifth:4,sixth:5,seventh:6,invitationJourney:1,familyManage:3,ordinary:2})[name]; family(); if(name==='familyManage'||name==='ordinary'||name==='invitationJourney'){activateFamilyMember(name==='ordinary'?'member2':'owner');state.view=name==='invitationJourney'?'home':'familyManage';if(name==='invitationJourney')state.homeTab='mine';}else{state.currentId='member'+(state.guardianCounts[0]+1);state.view=name==='seventh'?'capReached':'inviteLanding';state.applicantRelation=({second:'妈妈',third:'爷爷',fourth:'奶奶',fifth:'外公',sixth:'外婆',seventh:'姑姑'})[name];} } if(name==='managerTransfer'||name==='multipleRequests'){state.guardianCounts[0]=name==='managerTransfer'?3:1;family();activateFamilyMember('owner');state.view=name==='managerTransfer'?'transfer':'familyManage';if(name==='multipleRequests'){const f=family();f.inviteCreated=true;for(const [id,person,relation,phone] of [['request-mother','王女士','妈妈','13900139000'],['request-grandpa','李爷爷','爷爷','13600136000'],['request-grandma','张奶奶','奶奶','13500135000']])f.applications[id]={id,name:person,relation,phone,status:'pending',time:new Date().toLocaleString('zh-CN',{hour12:false})};f.application=f.applications['request-mother'];}} if (name === 'lostWechat' || name === 'bothLost') { state.verifiedPhone = name === 'lostWechat' ? '13800138000' : ''; state.boundStudents = [0]; state.guardianCounts[0] = 1; state.currentWechatLinked = false; } for(const index of state.boundStudents){const active=state.activeStudent;state.activeStudent=index;family();state.activeStudent=active;} save(); go('parent'); }
+  function scenario(name) { pageExceptionSnapshot=null;exceptionOriginChoices=[];activeExceptionKey='';activeExceptionLabel='';familyMenuOpen=false; if (!(name in flowSteps)) return; clearScanTimer(); resetCodeCountdown(); parentStorage.removeItem(savedKey); state = fresh(); chooseStudent(0); state.flow = name; if (name === 'returning' || name === 'duplicateScan' || name === 'wrong' || name === 'lostPhone') { state.bound = true; state.boundStudents = [0]; state.guardianCounts[0] = 1; state.verifiedPhone = '13800138000'; } if(name==='duplicateScan'){state.view='scan';state.addingChild=true;} if (name === 'twoChildren') { state.bound = true; state.boundStudents = [0, 1]; state.guardianCounts = [1, 1]; state.verifiedPhone = '13800138000'; state.view = 'home'; save(); } if (name === 'otherDevice') { state.boundStudents = [0]; state.guardianCounts[0] = 1; state.verifiedPhone = '13800138000'; state.view = 'deviceConfirm'; } if (name === 'wrong' || name === 'lostPhone') state.homeTab = 'mine'; if (['second','third','fourth','fifth','sixth','seventh','invitationJourney','familyManage','ordinary'].includes(name)) { state.invite = true; state.guardianCounts[0] = ({second:1,third:2,fourth:3,fifth:4,sixth:5,seventh:6,invitationJourney:1,familyManage:3,ordinary:2})[name]; family(); if(name==='familyManage'||name==='ordinary'||name==='invitationJourney'){activateFamilyMember(name==='ordinary'?'member2':'owner');state.view=name==='invitationJourney'?'home':'familyManage';if(name==='invitationJourney')state.homeTab='mine';}else{state.currentId='member'+(state.guardianCounts[0]+1);state.view=name==='seventh'?'capReached':'inviteLanding';state.applicantRelation=({second:'妈妈',third:'爷爷',fourth:'奶奶',fifth:'外公',sixth:'外婆',seventh:'姑姑'})[name];} } if(name==='managerTransfer'||name==='multipleRequests'){state.guardianCounts[0]=name==='managerTransfer'?3:1;family();activateFamilyMember('owner');state.view=name==='managerTransfer'?'transfer':'familyManage';if(name==='multipleRequests'){const f=family();f.inviteCreated=true;for(const [id,person,relation,phone] of [['request-mother','王女士','妈妈','13900139000'],['request-grandpa','李爷爷','爷爷','13600136000'],['request-grandma','张奶奶','奶奶','13500135000']])f.applications[id]={id,name:person,relation,phone,status:'pending',time:new Date().toLocaleString('zh-CN',{hour12:false})};f.application=f.applications['request-mother'];}} if (name === 'lostWechat' || name === 'bothLost') { state.verifiedPhone = name === 'lostWechat' ? '13800138000' : ''; state.boundStudents = [0]; state.guardianCounts[0] = 1; state.currentWechatLinked = false; } for(const index of state.boundStudents){const active=state.activeStudent;state.activeStudent=index;family();state.activeStudent=active;}
+    if(name==='returning'&&documentationParentMode&&new URLSearchParams(location.search).get('afterBind')==='1'){
+      state.view='home';currentGuardian().firstNoticePending=true;
+    }
+    save(); go('parent'); }
   function back() { if(!childPickerOpen && document.querySelector('guardian-growth-report')?.previous())return; if(state.view==='home'&&state.homeTab==='learning'&&window.guardianLearning?.getNavigation(state.activeStudent).detail){window.guardianLearning.back();return;} if(state.transferConfirmOpen){state.transferConfirmOpen=false;state.selectedMember='';render();return;} if(state.inviteConfirmOpen){state.inviteConfirmOpen=false;render();return;} if (state.wechatAuthOpen) return action('cancelWechatAuth'); if (state.view === 'binding') return; if(state.exceptionMenuOpen){state.exceptionMenuOpen=false;render();return;}  if(familyMenuOpen){familyMenuOpen=false;render();return;} if(state.view==='transfer')state.transferForUnbind=false; if (childPickerOpen) { childPickerOpen = false; render(); return; } if (state.view === 'home' && state.homeTab === 'homework' && homeworkPrototype.getParentNavigation(state.activeStudent).detail) { homeworkPrototype.toParentList(); return; } if(state.view==='alreadyBound'){state.addingChild=false;state.homeTab='mine';state.view='home';clearMessage();render();return;} if (state.view === 'entry' || state.view === 'home' || state.view === 'deviceKicked') { go('home'); return; } if (state.view === 'deviceConfirm' || state.view === 'recoveryIssues') { state.view = 'entry'; } else if (['lostPhoneHelp','schoolHelp','newWechat'].includes(state.view)) state.view = 'recoveryIssues'; else if (state.view === 'firstGuardianForm') state.view = 'confirm'; else if (state.view === 'phone' && state.phonePurpose === 'request') state.view = 'requestForm'; else if (state.view === 'phone') state.view = state.phonePurpose === 'change' ? 'home' : state.phonePurpose === 'recover' ? 'recoveryIssues' : 'confirm'; else if (state.view === 'confirm') state.view = state.flow === 'wechatScan' ? 'entry' : 'scan'; else if (state.view === 'childDetail' || state.view === 'familyManage') { state.homeTab = 'mine'; state.view = 'home'; } else if (state.view === 'scan' || state.view === 'scanning') { action('cancelScan'); return; } else if (['inviter','removeConfirm','transfer','manage'].includes(state.view)) state.view = 'familyManage'; else if (state.view === 'requestForm') state.view = 'inviteLanding'; else if (state.view === 'pending' && !state.bound) state.view = 'entry'; else state.view = state.bound ? 'home' : 'entry'; clearMessage(); render(); }
   function input(field, value) { if (field === 'phone') { const phone = value.replace(/\D/g, '').slice(0, 11); if (phone !== state.phoneDraft) { state.codeSent = false; resetCodeCountdown(); } state.phoneDraft = phone; } if (field === 'code') state.codeDraft = value.replace(/\D/g, '').slice(0, 6); state.error = ''; }
   function fillDemo(field) { if (state.view !== 'phone') return; if (field === 'phone') { const phone = state.phonePurpose === 'recover' ? state.verifiedPhone || '13800138000' : state.phonePurpose==='request' ? ['13900139000','13600136000','13500135000','13400134000','13300133000','13200132000'].find(phone=>!family().members.some(m=>m.phone===phone)) || '13400134000' : state.phonePurpose==='change' ? '13900139000' : '13800138000'; if (state.phoneDraft !== phone) { state.codeSent = false; state.codeDraft = ''; resetCodeCountdown(); } state.phoneDraft = phone; } else if (field === 'code') state.codeDraft = '123456'; else return; clearMessage(); render(); }
@@ -9399,6 +9491,12 @@ window.parentPrototype = (() => {
     }, 1100);
   }
   function action(name) {
+    if(state.firstNotice&&state.view==='home'){
+      if(name==='dismissNotice')state.firstNotice='';
+      else if(name==='requestNotice'&&state.firstNotice==='invite')state.firstNotice='auth';
+      else if(name==='allowNotice'&&state.firstNotice==='auth'){acceptGradingNotice();state.firstNotice='done';}
+      return render();
+    }
     if (state.view === 'binding') return;
     clearMessage();
     state.exceptionMenuOpen = false;
@@ -9496,7 +9594,16 @@ window.parentPrototype = (() => {
     if (name === 'confirmLogout') { state.agreementAccepted = false; state.loggedOut = true; state.bound = false; state.view = 'entry'; state.notice = '已退出登录。'; save(); return render(); }
     if (name in views) { if (name === 'home') state.homeTab = state.homeTab || 'learning'; state.view = name; return render(); }
   }
-  return { getPageDemoContext:()=>{const choices=exceptionChoices();const available=[...choices,...exceptionOriginChoices.filter(([key])=>!choices.some(([id])=>id===key))];return {key:'parent:'+state.view+':'+state.homeTab+':'+state.activeStudent,title:exceptionPageNames[state.view]||'家长页面',choices:state.agreementKind||state.wechatAuthOpen?[]:available.map(([id,label])=>({id,label,hint:exceptionHints[id]||'',group:'异常情况'})),active:activeExceptionKey,label:activeExceptionLabel};}, getTutorAccount:()=>state.currentId, getDemoContext:()=>({view:state.view,tab:state.homeTab,flow:state.flow,homework:state.view==='home'&&state.homeTab==='homework',childIndex:state.activeStudent}), setAgreement(value) { state.agreementAccepted = Boolean(value); state.error = ''; const error = document.querySelector('.parent-error'); if(error)error.remove(); }, openAgreement(kind) { if (!agreementDocs[kind]) return; state.agreementKind = kind; render(); }, closeAgreement() { state.agreementKind = ''; render(); }, render, start, scenario, familySelect, familyReview, familyInput, familySelectRequest, familyDecideRequest, openChildPicker() { if (state.boundStudents.length > 1) { childPickerOpen = true; render(); } }, closeChildPicker() { childPickerOpen = false; render(); }, detailHome() { if(state.homeTab==='learning'&&state.activeStudent===0){window.guardianLearning?.home();return;} if(homeworkPrototype.resetParentView()===false)return; tab('learning'); }, action, back, input, fillDemo, tab, selectChild, openChildDetail, inviteChild, exception, hasGuardianAccess: () => state.bound && state.currentWechatLinked, switchRole: () => { if (!state.bound || !state.currentWechatLinked) return; state.homeTab = 'homework'; start(); }, toggleExceptionMenu: open => { state.exceptionMenuOpen = typeof open==='boolean'?open:!state.exceptionMenuOpen; render(); }, restart: () => scenario(state.flow), reset: () => scenario('first'), demoApprove: () => familyReview('manager') };
+  return { subscribed,acceptGradingNotice,
+    closeNoticeDemo(){demoSubscription=null;state.firstNotice='';},
+    openNoticeDemo(mode){
+      if(!documentationParentMode)return;
+      demoSubscription=mode==='done';
+      scenario('twoChildren');
+      if(mode==='first')currentGuardian().firstNoticePending=true;
+      if(mode==='done')state.firstNotice='done';
+      tab('homework');
+    },getPageDemoContext:()=>{const choices=exceptionChoices();const available=[...choices,...exceptionOriginChoices.filter(([key])=>!choices.some(([id])=>id===key))];return {key:'parent:'+state.view+':'+state.homeTab+':'+state.activeStudent,title:exceptionPageNames[state.view]||'家长页面',choices:state.agreementKind||state.wechatAuthOpen?[]:available.map(([id,label])=>({id,label,hint:exceptionHints[id]||'',group:'异常情况'})),active:activeExceptionKey,label:activeExceptionLabel};}, getTutorAccount:()=>state.currentId, getDemoContext:()=>({view:state.view,tab:state.homeTab,flow:state.flow,homework:state.view==='home'&&state.homeTab==='homework',childIndex:state.activeStudent}), setAgreement(value) { state.agreementAccepted = Boolean(value); state.error = ''; const error = document.querySelector('.parent-error'); if(error)error.remove(); }, openAgreement(kind) { if (!agreementDocs[kind]) return; state.agreementKind = kind; render(); }, closeAgreement() { state.agreementKind = ''; render(); }, render, start, scenario, familySelect, familyReview, familyInput, familySelectRequest, familyDecideRequest, openChildPicker() { if (state.boundStudents.length > 1) { childPickerOpen = true; render(); } }, closeChildPicker() { childPickerOpen = false; render(); }, detailHome() { if(state.homeTab==='learning'&&state.activeStudent===0){window.guardianLearning?.home();return;} if(homeworkPrototype.resetParentView()===false)return; tab('learning'); }, action, back, input, fillDemo, tab, selectChild, openChildDetail, inviteChild, exception, hasGuardianAccess: () => state.bound && state.currentWechatLinked, switchRole: () => { if (!state.bound || !state.currentWechatLinked) return; state.homeTab = 'homework'; start(); }, toggleExceptionMenu: open => { state.exceptionMenuOpen = typeof open==='boolean'?open:!state.exceptionMenuOpen; render(); }, restart: () => scenario(state.flow), reset: () => scenario('first'), demoApprove: () => familyReview('manager') };
 })();
 
 </script>
@@ -10418,8 +10525,8 @@ window.demoWorkspace = (() => {
     {id:'login',label:'登录与绑定',roles:[{id:'parent',label:'家长',items:parentLogin},{id:'teacher',label:'教师',items:teacherLogin}]},
     {id:'learning',label:'学情',items:[entry('learn-parent','孩子学情','parentTab','learning'),entry('learn-subject','任教学情','learning','subject'),entry('learn-class','班主任学情','learning','homeroom'),entry('learn-school','学校学情','learning','school'),entry('learn-students','学生学情','learning','students')]},
     {id:'homework',label:'作业与打卡',roles:[
-      {id:'teacher',label:'教师',items:[entry('hw-grading-review','后台待复核','gradingReviewJourney','backend'),entry('hw-parent-feedback','家长反馈','gradingReviewJourney','feedback'),entry('hw-teacher-correction-classroom','订正检查 · 多学生','correctionJourney','classroom',{role:'teacher'}),entry('hw-teacher-correction-first','订正检查 · 首次','correctionJourney','first',{role:'teacher'}),entry('hw-teacher-correction-repeat','订正检查 · 多次','correctionJourney','repeat',{role:'teacher'}),entry('hw-guide','标准讲解｜发布到订正反馈','guided','homework'),entry('hw-list','作业列表','homework','teacher'),entry('hw-publish-uniform','整份布置作业（主流程）','uniformPublish','publish'),entry('hw-publish','发布作业／打卡','homework','publish'),entry('hw-publish-items','逐项拆分示例（可选）','itemPublish','publish'),entry('detail-full-grading-single','单项作业批改｜完整流程','homeworkDetail','detail-full-grading-single'),entry('detail-full-grading-multi','多项作业批改｜完整流程','homeworkDetail','detail-full-grading-multi'),entry('detail-full-single','整份作业详情｜单一方式','homeworkDetail','detail-full-single'),entry('detail-full-multi','整份作业详情｜多种方式','homeworkDetail','detail-full-multi'),entry('detail-full-items','逐项作业详情｜完整状态','homeworkDetail','detail-full-items'),entry('detail-full-failed','作业详情｜批改异常','homeworkDetail','detail-full-failed'),entry('hw-review','批改复核｜待复核作答','homeworkState','review'),entry('hw-release','发布与同步结果','homeworkState','unreleased'),entry('hw-flow','完整流程（从发布开始）','flow','homework')]},
-      {id:'parent',label:'家长',items:[entry('hw-parent-review-corrections','复核与多次订正','gradingReviewJourney','backend-corrections',{role:'parent'}),entry('hw-parent-review-result','查看复核结果','gradingReviewJourney','backend-result',{role:'parent'}),entry('hw-parent-correction-first','首次订正','correctionJourney','first',{role:'parent'}),entry('hw-parent-correction-repeat','多次订正','correctionJourney','repeat',{role:'parent'}),entry('hw-parent','作业待办与提交','homework','parent'),entry('parent-whole-submit','整份作业提交｜完整流程','homeworkDetail','parent-whole-submit'),entry('hw-parent-result','查看批改结果','homeworkState','released',{role:'parent'}),entry('hw-parent-whole-correction','整份作业｜待订正','homeworkDetail','parent-whole-correction'),entry('hw-parent-correction','逐项作业｜待订正','homeworkDetail','parent-correction-todo'),entry('hw-parent-ai-demo','AI 解题','tutorWalkthrough','tutor')]}
+      {id:'teacher',label:'教师',items:[entry('hw-notice-teacher','订阅提醒 · 教师发布成功','noticeDemo','teacher'),entry('hw-grading-review','后台待复核','gradingReviewJourney','backend'),entry('hw-parent-feedback','家长反馈','gradingReviewJourney','feedback'),entry('hw-teacher-correction-classroom','订正检查 · 多学生','correctionJourney','classroom',{role:'teacher'}),entry('hw-teacher-correction-first','订正检查 · 首次','correctionJourney','first',{role:'teacher'}),entry('hw-teacher-correction-repeat','订正检查 · 多次','correctionJourney','repeat',{role:'teacher'}),entry('hw-guide','标准讲解｜发布到订正反馈','guided','homework'),entry('hw-list','作业列表','homework','teacher'),entry('hw-publish-uniform','整份布置作业（主流程）','uniformPublish','publish'),entry('hw-publish','发布作业／打卡','homework','publish'),entry('hw-publish-items','逐项拆分示例（可选）','itemPublish','publish'),entry('detail-full-grading-single','单项作业批改｜完整流程','homeworkDetail','detail-full-grading-single'),entry('detail-full-grading-multi','多项作业批改｜完整流程','homeworkDetail','detail-full-grading-multi'),entry('detail-full-single','整份作业详情｜单一方式','homeworkDetail','detail-full-single'),entry('detail-full-multi','整份作业详情｜多种方式','homeworkDetail','detail-full-multi'),entry('detail-full-items','逐项作业详情｜完整状态','homeworkDetail','detail-full-items'),entry('detail-full-failed','作业详情｜批改异常','homeworkDetail','detail-full-failed'),entry('hw-review','批改复核｜待复核作答','homeworkState','review'),entry('hw-release','发布与同步结果','homeworkState','unreleased'),entry('hw-flow','完整流程（从发布开始）','flow','homework')]},
+      {id:'parent',label:'家长',items:[entry('hw-notice-first','订阅提醒 · 绑定后首次提醒','noticeDemo','first'),entry('hw-notice-group','订阅提醒 · 群卡片订阅','noticeDemo','group'),entry('hw-notice-done','订阅提醒 · 订阅成功','noticeDemo','done'),entry('hw-parent-review-corrections','复核与多次订正','gradingReviewJourney','backend-corrections',{role:'parent'}),entry('hw-parent-review-result','查看复核结果','gradingReviewJourney','backend-result',{role:'parent'}),entry('hw-parent-correction-first','首次订正','correctionJourney','first',{role:'parent'}),entry('hw-parent-correction-repeat','多次订正','correctionJourney','repeat',{role:'parent'}),entry('hw-parent','作业待办与提交','homework','parent'),entry('parent-whole-submit','整份作业提交｜完整流程','homeworkDetail','parent-whole-submit'),entry('hw-parent-result','查看批改结果','homeworkState','released',{role:'parent'}),entry('hw-parent-whole-correction','整份作业｜待订正','homeworkDetail','parent-whole-correction'),entry('hw-parent-correction','逐项作业｜待订正','homeworkDetail','parent-correction-todo'),entry('hw-parent-ai-demo','AI 解题','tutorWalkthrough','tutor')]}
     ]},
     {id:'control',label:'管控',items:[entry('ctl-teacher','教师管控','control','teacher'),entry('ctl-admin','学校管理员管控','control','admin'),...Object.entries({borrowing:'柜机借用管控',duration:'使用时长管控',homework:'智阅作业权限',world:'万象视界',lock:'锁屏'}).map(([key,label])=>entry('ctl-'+key,label,'controlModule',key))]},
     {id:'mine',label:'我的',roles:[{id:'parent',label:'家长',items:[entry('mine-parent','我的首页','parentTab','mine'),entry('mine-children','孩子与绑定关系','parentChildren','mine'),entry('mine-unbind','解绑孩子','parent','wrong'),entry('mine-two','两个孩子','parent','twoChildren'),entry('mine-family','家长管理','parent','familyManage'),entry('mine-ordinary','普通家长权限','parent','ordinary'),entry('mine-security','账号与安全','parentSecurity','mine')]},{id:'teacher',label:'教师',items:[entry('mine-teacher','我的首页','teacherTab','mine'),entry('mine-teacher-security','账号与安全','teacherSecurity','mine')]}]}
@@ -10440,9 +10547,13 @@ window.demoWorkspace = (() => {
   function select(id){
     if(id==='hw-parent-tutor')id='hw-parent-ai-demo';
     const item=entries.find(e=>e.id===id);if(!item)return;
-    if(['homeworkDetail','correctionJourney','gradingReviewJourney'].includes(item.kind)&&query.get('documentation')!=='1'){const url=new URL(location.href);if(isControl())url.pathname=url.pathname.replace('control-prototype.html','index.html');url.search='?review=1&documentation=1&page=teacherDesk&demo='+id;location.assign(url.href);return;}
+    if(['noticeDemo','homeworkDetail','correctionJourney','gradingReviewJourney'].includes(item.kind)&&query.get('documentation')!=='1'){const url=new URL(location.href);if(isControl())url.pathname=url.pathname.replace('control-prototype.html','index.html');url.search='?review=1&documentation=1&page=teacherDesk&demo='+id;location.assign(url.href);return;}
     if(isControl()&&!['control','controlModule'].includes(item.kind)){mainRoute(id);return;}
     if(window.homeworkTutorWalkthrough?.active())window.homeworkTutorWalkthrough.stop(false);
+    if(selected?.startsWith('hw-notice-')&&item.kind!=='noticeDemo'){
+      window.homeworkPrototype.closeNoticeDemo();
+      window.parentPrototype.closeNoticeDemo();
+    }
     window.pageDemoTools?.restore();selected=id;activeFlow='';flowRole='';document.body.classList.remove('dw-flow-open');
     if(item.kind==='parent'){activeFlow='parent';flowRole='parent';parentPrototype.scenario(item.value);if(item.id==='mine-two')parentPrototype.tab('mine');if(innerWidth>1000)document.body.classList.add('dw-flow-open');}
     else if(item.kind==='teacher'){activeFlow='teacher';flowRole='teacher';startTeacherFlow(item.value);if(innerWidth>1000)document.body.classList.add('dw-flow-open');}
@@ -10453,6 +10564,12 @@ window.demoWorkspace = (() => {
     else if(item.kind==='learning'){teacherReady();workbenchPrototype.demoIdentity('all');workbenchPrototype.view(item.value==='students'?'subject':item.value);teacherTab='learning';go('teacherDesk');if(item.value==='students')workbenchPrototype.tab('students');}
     else if(item.kind==='gradingReviewJourney'){activeFlow='gradingReview';flowRole=item.role||'teacher';window.homeworkPrototype.openGradingReviewJourney(flowRole,false,item.value);document.body.classList.add('dw-flow-open');const url=new URL(location.href);url.searchParams.set('demo',id);history.replaceState(null,'',url);}
     else if(item.kind==='correctionJourney'){activeFlow='correction';flowRole=item.role;window.homeworkPrototype.openCorrectionJourney(item.value,item.role);document.body.classList.add('dw-flow-open');const url=new URL(location.href);url.searchParams.set('demo',id);history.replaceState(null,'',url);}
+    else if(item.kind==='noticeDemo'){
+      window.homeworkPrototype.openNoticeDemo(item.value);
+      const url=new URL(location.href);
+      url.search='?review=1&documentation=1&page=teacherDesk&demo='+id;
+      history.replaceState(null,'',url);
+    }
     else if(item.kind==='homeworkDetail'){window.homeworkPrototype.prepareDocumentationScene(item.value);const url=new URL(location.href);url.searchParams.set('demo',id);history.replaceState(null,'',url);}
     else if(item.kind==='uniformPublish'){startHomeworkPublishDemo();homeworkPrototype.startUniformPublishDemo();}
     else if(item.kind==='itemPublish'){startHomeworkPublishDemo();homeworkPrototype.newTeacherDraft();homeworkPrototype.fillDemoPaste();}
@@ -10470,7 +10587,7 @@ window.demoWorkspace = (() => {
       if(item.kind==='control')switchControlDemoRole(item.value);else{teacherTab='control';stage='teacherDesk';openControlModule(item.value);}
     }
     if(id==='hw-parent-tutor')homeworkPrototype.openHomeworkTutor();
-    const capture=get('documentation-capture-controls');if(capture)capture.hidden=['correctionJourney','gradingReviewJourney'].includes(item.kind);
+    const capture=get('documentation-capture-controls');if(capture)capture.hidden=['noticeDemo','correctionJourney','gradingReviewJourney'].includes(item.kind);
     revealEntry(id);sync();
   }
   function syncFlow(){
@@ -10511,7 +10628,7 @@ window.demoWorkspace = (() => {
     syncUi();
   }
   function setState(context){stateInfo=context;const dock=get('dw-state');if(!dock)return;dock.hidden=!context?.choices?.length;get('dw-state-title').textContent='当前页：'+(context?.title||'');get('dw-state-active').textContent=context?.active?'正在演示：'+(context.label||context.active):'正常';get('dw-state-restore').hidden=!context?.active;}
-  function restart(){window.pageDemoTools?.restore();if(activeFlow==='tutor')window.homeworkTutorWalkthrough?.goto(0);else if(activeFlow==='homework')homeworkDemoConsole.start('published');else if(flowRole==='parent')parentPrototype.restart();else if(flowRole==='teacher')restartTeacherScenario();sync();}
+  function restart(){if(selected?.startsWith('hw-notice-'))return select(selected);window.pageDemoTools?.restore();if(activeFlow==='tutor')window.homeworkTutorWalkthrough?.goto(0);else if(activeFlow==='homework')homeworkDemoConsole.start('published');else if(flowRole==='parent')parentPrototype.restart();else if(flowRole==='teacher')restartTeacherScenario();sync();}
   async function copyLink(){const url=new URL(location.href);url.searchParams.set('review','1');if(selected)url.searchParams.set('demo',selected);url.searchParams.delete('demoState');if(window.homeworkTutorWalkthrough?.active())url.searchParams.set('tutorSample',window.homeworkTutorWalkthrough.sampleId());else url.searchParams.delete('tutorSample');try{await navigator.clipboard.writeText(url.href);get('dw-copy').textContent='已复制';setTimeout(()=>get('dw-copy').textContent='复制场景入口',1500);}catch{prompt('复制场景入口',url.href);}}
   function open(){
     enabled=true;

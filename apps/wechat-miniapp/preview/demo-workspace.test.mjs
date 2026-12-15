@@ -18,7 +18,7 @@ page.on('pageerror',error=>errors.push(error.message));
 const url=(name='index.html',search='?review=1')=>new URL(name+search,base).href;
 async function open(name='index.html',search='?review=1'){await page.goto(url(name,search));await page.waitForFunction(()=>window.demoWorkspace?.enabled);}
 async function choose(id){
-  const navigates=await page.evaluate(id=>['homeworkDetail','correctionJourney','gradingReviewJourney'].includes(demoWorkspace.entries.find(e=>e.id===id)?.kind)&&new URL(performance.getEntriesByType('navigation')[0]?.name||location.href).searchParams.get('documentation')!=='1',id);
+  const navigates=await page.evaluate(id=>['noticeDemo','homeworkDetail','correctionJourney','gradingReviewJourney'].includes(demoWorkspace.entries.find(e=>e.id===id)?.kind)&&new URL(performance.getEntriesByType('navigation')[0]?.name||location.href).searchParams.get('documentation')!=='1',id);
   if(navigates){await Promise.all([page.waitForURL(url=>url.searchParams.get('documentation')==='1'&&url.searchParams.get('demo')===id),page.evaluate(id=>demoWorkspace.select(id),id)]);await page.waitForFunction(()=>window.demoWorkspace?.enabled);}
   else await page.evaluate(id=>demoWorkspace.select(id),id);
   await page.locator('#app .screen').first().waitFor();

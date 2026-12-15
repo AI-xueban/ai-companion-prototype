@@ -619,12 +619,35 @@ window.homeworkPrototype = (() => {
   function shareTaskButton(task, className='hp-secondary hp-homework-share') {
     return mayShareTask(task)?`<button type="button" class="${className}" onclick="homeworkPrototype.openHomeworkShare('${escape(task.id)}')">分享到班级群</button>`:'';
   }
+
+  let shareNotice=false;
+  const noticeLink='?review=1&documentation=1&page=teacherDesk&demo=hw-parent&subscribe=grading';
+  let noticeLanding=typeof location!=='undefined'&&new URLSearchParams(location.search).get('subscribe')==='grading';
+  let noticeDemo=false;
+  let noticePrompt=false, noticeDeclined=false;
+  function teacherNotice(task){
+    if(!mayShareTask(task))return '';
+    return '<div class="hp-notice-row"><span>请提醒家长订阅，否则微信收不到批改结果通知。</span><button type="button" onclick="homeworkPrototype.openHomeworkShare(\''+escape(task.id)+'\',true)">分享订阅入口</button></div>'+ (shareFeedback?.notice&&shareFeedback.taskId===task.id?'<p class="hp-share-feedback" role="status">'+escape(shareFeedback.message)+'<a href="'+(noticeDemo?'?review=1&documentation=1&page=teacherDesk&demo=hw-notice-group':noticeLink)+'">家长打开群卡片 · 订阅批改结果通知 ›</a></p>':'');
+  }
+  function guardianNotice(){
+    if(!noticeLanding)return '';
+    if(!noticeDemo&&typeof history!=='undefined'&&!location.search.includes('subscribe=grading'))history.replaceState(null,'',noticeLink);
+    const accepted=window.parentPrototype.subscribed();
+    const title=accepted?'订阅成功':noticePrompt?'允许接收一次批改结果通知？':noticeDeclined?'本次未订阅':'批改结果通知';
+    const message=accepted?'现在可以收到作业批改消息通知啦！':noticePrompt?'模拟微信订阅授权':'订阅后，微信会在作业批改完成时提醒你。';
+    const action=accepted?'<button class="parent-primary" onclick="homeworkPrototype.leaveNotice()">知道了</button>':noticePrompt?
+      '<div class="family-invite-confirm-actions"><button class="parent-secondary" onclick="homeworkPrototype.answerNotice(false)">暂不订阅</button><button class="parent-primary" onclick="homeworkPrototype.answerNotice(true)">允许</button></div>':
+      '<button class="parent-primary" onclick="homeworkPrototype.askNotice()">'+(noticeDeclined?'重新订阅':'订阅通知')+'</button>';
+    return `<div class="family-invite-confirm-mask"><section class="family-invite-confirm-dialog hp-notice-dialog" role="dialog" aria-modal="true" aria-label="${title}">
+      <button class="hp-notice-close" type="button" aria-label="关闭" onclick="homeworkPrototype.leaveNotice()">×</button>
+      <h2>${title}</h2><p>${message}</p>${action}</section></div>`;
+  }
   function renderHomeworkShare() {
     const currentId=teacherMode==='detail'?teacherTaskId:teacherMode==='success'?publishedTaskId:'';
-    const feedback=shareFeedback?.taskId===currentId?`<p class="hp-draft-feedback hp-share-feedback" role="status">${escape(shareFeedback.message)}</p>`:'';
+    const feedback=!shareFeedback?.notice&&shareFeedback?.taskId===currentId?`<p class="hp-draft-feedback hp-share-feedback" role="status">${escape(shareFeedback.message)}</p>`:'';
     const task=taskById(shareTaskId);
     if(!mayShareTask(task)||task.id!==currentId)return feedback;
-    return `${feedback}<div class="hp-source-mask" onclick="homeworkPrototype.closeHomeworkShare()"><section class="hp-source-sheet hp-attachment-source hp-share-sheet" role="dialog" aria-modal="true" aria-label="分享到班级群" onclick="event.stopPropagation()"><strong>分享到班级群</strong><p class="hp-muted">模拟微信转发 · 选择群聊</p><div class="hp-share-card"><strong>${escape(task.title)}</strong><small>${hasDeadline(task)?"截止 "+escape(task.deadline):"不限提交时间"}</small></div>${classes.map(row=>`<button type="button" onclick="homeworkPrototype.confirmHomeworkShare('${row.id}')">${escape(row.name)}家长群</button>`).join('')}<button type="button" class="hp-source-cancel" onclick="homeworkPrototype.closeHomeworkShare()">取消</button></section></div>`;
+    return `${feedback}<div class="hp-source-mask" onclick="homeworkPrototype.closeHomeworkShare()"><section class="hp-source-sheet hp-attachment-source hp-share-sheet" role="dialog" aria-modal="true" aria-label="分享到班级群" onclick="event.stopPropagation()"><strong>分享到班级群</strong><p class="hp-muted">模拟微信转发 · 选择群聊</p>${shareNotice?' <div class="hp-share-card"><strong>订阅批改结果通知</strong><small>打开小程序，订阅下一次批改提醒</small></div>':`<div class="hp-share-card"><strong>${escape(task.title)}</strong><small>${hasDeadline(task)?"截止 "+escape(task.deadline):"不限提交时间"}</small></div>`}${classes.map(row=>`<button type="button" onclick="homeworkPrototype.confirmHomeworkShare('${row.id}')">${escape(row.name)}家长群</button>`).join('')}<button type="button" class="hp-source-cancel" onclick="homeworkPrototype.closeHomeworkShare()">取消</button></section></div>`;
   }
   const syncDraftTitle = () => {
     const options = subjectOptions(), changed = !options.includes(draft.subject);
@@ -1674,7 +1697,7 @@ window.homeworkPrototype = (() => {
   function teacherPreviewV2() { return teacherComposeV2(); }
 
   function renderTeacher() { releaseScheduledTasks(); return (teacherMode==='drafts' && workScope.view!=='school'?teacherDraftList():renderTeacherContent())+draftOverlays()+renderHomeworkShare(); }
-  function renderTeacherContent() { checkLocalDemo('teacher'); return teacherMode === 'success' ? `<button class="hp-success-back" onclick="homeworkPrototype.toTeacherList()" aria-label="返回作业首页">‹ 返回作业首页</button><section class="hp-card hp-publish-success"><div class="hp-publish-check">✓</div><h2>${schedulePending(taskById(publishedTaskId))?"定时发送已设置":"发布成功"}</h2><p>${escape(publishedNotice)}</p>${schedulePending(taskById(publishedTaskId))?"":shareTaskButton(taskById(publishedTaskId))}<button class="hp-primary" onclick="homeworkPrototype.toTeacherList()">${schedulePending(taskById(publishedTaskId))?"查看作业列表":"查看已发布任务"}</button></section>` : teacherMode === 'compose' ? teacherComposeV2() : teacherMode === 'preview' ? teacherPreviewV2() : teacherMode === 'series' ? teacherSeriesView() : teacherMode === 'questions' ? teacherQuestionResults() : teacherMode === 'answer' ? teacherQuestionAnswer() : teacherMode === 'question' ? teacherGradeQuestion() : teacherMode === 'result' ? teacherStudent() : teacherMode === 'detail' ? teacherDetailView() : teacherMode === 'students' ? teacherStudents() : teacherMode === 'student' ? teacherStudent() : teacherListV2(); }
+  function renderTeacherContent() { checkLocalDemo('teacher'); return teacherMode === 'success' ? `<button class="hp-success-back" onclick="homeworkPrototype.toTeacherList()" aria-label="返回作业首页">‹ 返回作业首页</button><section class="hp-card hp-publish-success"><div class="hp-publish-check">✓</div><h2>${schedulePending(taskById(publishedTaskId))?"定时发送已设置":"发布成功"}</h2><p>${escape(publishedNotice)}</p>${schedulePending(taskById(publishedTaskId))?"":shareTaskButton(taskById(publishedTaskId))}<button class="hp-primary" onclick="homeworkPrototype.toTeacherList()">${schedulePending(taskById(publishedTaskId))?"查看作业列表":"查看已发布任务"}</button></section>${teacherNotice(taskById(publishedTaskId))}` : teacherMode === 'compose' ? teacherComposeV2() : teacherMode === 'preview' ? teacherPreviewV2() : teacherMode === 'series' ? teacherSeriesView() : teacherMode === 'questions' ? teacherQuestionResults() : teacherMode === 'answer' ? teacherQuestionAnswer() : teacherMode === 'question' ? teacherGradeQuestion() : teacherMode === 'result' ? teacherStudent() : teacherMode === 'detail' ? teacherDetailView() : teacherMode === 'students' ? teacherStudents() : teacherMode === 'student' ? teacherStudent() : teacherListV2(); }
   function leavePending() {
     if(uploadBusy){alert('正在提交，请完成后再离开。');return false;}
     if(!pendingUpload)return true;
@@ -2142,7 +2165,7 @@ window.homeworkPrototype = (() => {
     if(typeof history!=='undefined'){const url=new URL(location.href);url.searchParams.set('documentation','1');history.replaceState(null,'',url);}
     const row=documentationScenes.find(row=>row[0]===id);requestAnimationFrame(()=>{const panel=document.querySelector('#teacher-tab-panel')||document.querySelector('.parent-main');if(panel){panel.scrollTop=row[3]==='bottom'?panel.scrollHeight:0;if(row[3]==='selection'||row[3]==='settings'){const area=panel.querySelector(row[3]==='settings'?'.hp-submit-settings':'.hp-photo-selection');if(area)panel.scrollTop=area.getBoundingClientRect().top-panel.getBoundingClientRect().top+panel.scrollTop-20;}}const host=document.getElementById('documentation-capture-controls');if(host){host.querySelector('select').value=id;host.querySelector('[data-note]').textContent=row[2];host.dataset.scene=id;}});return true;
   }
-  if(documentationMode&&typeof document!=='undefined'&&!(/^(detail-full-|parent-whole-submit$|hw-(?:grading-review|parent-feedback|parent-review-result|parent-review-corrections)$|hw-(?:parent|teacher)-correction-(?:first|repeat|classroom)$|hw-parent-correction$|hw-parent-whole-correction$)/.test(new URLSearchParams(location.search).get('demo')||'')))requestAnimationFrame(()=>{
+  if(documentationMode&&typeof document!=='undefined'&&!(/^(hw-notice-|detail-full-|parent-whole-submit$|hw-(?:grading-review|parent-feedback|parent-review-result|parent-review-corrections)$|hw-(?:parent|teacher)-correction-(?:first|repeat|classroom)$|hw-parent-correction$|hw-parent-whole-correction$)/.test(new URLSearchParams(location.search).get('demo')||'')))requestAnimationFrame(()=>{
     const host=document.createElement('section');host.id='documentation-capture-controls';host.style.cssText='position:fixed;left:12px;top:70px;width:260px;z-index:3000;background:#192838;color:#eaf5ff;border:1px solid #46657e;border-radius:12px;padding:14px;box-sizing:border-box;font:13px/1.6 sans-serif';
     host.innerHTML='<strong>需求截图 · 隔离演示会话</strong><p>画布使用当前原型组件。所有作业/草稿变动仅在内存；未接真实上传、通知或鉴权服务。</p><label>选择截图场景<select aria-label="文档截图场景" style="width:100%;margin:8px 0;padding:9px" onchange="homeworkPrototype.prepareDocumentationScene(this.value)"><option value="">请选择</option>'+documentationScenes.map(([id,label],i)=>'<option value="'+id+'">'+(i+1)+'. '+label+'</option>').join('')+'</select></label><p data-note></p>';document.body.append(host);
   });
@@ -2978,7 +3001,42 @@ window.homeworkPrototype = (() => {
       teacherTab='homework';go('teacherDesk');teacherRefresh(true);
     },
     openHomeworkDownload,
-    openHomeworkShare(id){
+    closeNoticeDemo(){
+      noticeDemo=noticeLanding=noticePrompt=noticeDeclined=shareNotice=false;
+      shareTaskId='';shareFeedback='';
+    },
+    openNoticeDemo(mode){
+      if(!documentationMode)return;
+      this.closeNoticeDemo();
+      window.parentPrototype.closeNoticeDemo();
+      noticeDemo=true;
+      if(mode==='teacher'){
+        prepareDocumentationScene('detail-full-grading-single');
+        const task=taskById(teacherTaskId);
+        publishedTaskId=task.id;
+        publishedNotice='已发布给 '+targetIds(task).length+' 名学生，接收名单已冻结；家长可在作业列表查看。';
+        teacherMode='success';teacherRefresh(true);
+      }else{
+        this.resetParentView();
+        noticeLanding=mode==='group';
+        window.parentPrototype.openNoticeDemo(mode);
+      }
+    },
+    guardianNotice,
+    askNotice(){noticePrompt=true;parentRefresh();},
+    answerNotice(allow){
+      if(!noticePrompt)return;
+      noticePrompt=false;noticeDeclined=!allow;
+      if(allow)window.parentPrototype.acceptGradingNotice();
+      parentRefresh();
+    },
+    leaveNotice(){
+      noticeLanding=false;noticePrompt=false;
+      const url=new URL(location.href);url.searchParams.delete('subscribe');history.replaceState(null,'',url);
+      parentRefresh(true);
+    },
+    openHomeworkShare(id,notice=false){
+      shareNotice=notice;
       const active=teacherMode==='detail'?teacherTaskId:teacherMode==='success'?publishedTaskId:'';
       if(id!==active||!mayShareTask(taskById(id)))return;
       shareTaskId=id;shareFeedback='';teacherRefresh();
@@ -2987,7 +3045,8 @@ window.homeworkPrototype = (() => {
     confirmHomeworkShare(classId){
       const task=taskById(shareTaskId), row=classes.find(value=>value.id===classId);
       if(!row||!mayShareTask(task))return;
-      shareFeedback={taskId:task.id,message:`已模拟分享至 ${row.name}家长群`};this.closeHomeworkShare();
+      shareFeedback={taskId:task.id,notice:shareNotice,message:`已模拟分享至 ${row.name}家长群`};this.closeHomeworkShare();
+      if(shareNotice)requestAnimationFrame(()=>document.querySelector(".hp-share-feedback a")?.scrollIntoView({block:"nearest"}));
     },
     openMaterialSource() { if (materialReading) return; materialSourceOpen = true; chatDemoOpen = false; materialMedia = null; teacherRefresh(); },
     closeMaterialSource() { materialSourceOpen = false; chatDemoOpen = false; teacherRefresh(); },
