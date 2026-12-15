@@ -72,7 +72,7 @@ export const PracticeShortageDialog: React.FC<PracticeShortageDialogProps> = ({
         ? '换个章节或知识点试试。'
         : variant === 'no_new'
           ? '返回修改难度或知识点。'
-          : `原选${requestedCount}题，是否改为${availableCount}题？`;
+          : `原选${requestedCount}题。`;
 
   return (
     <AnimatePresence>

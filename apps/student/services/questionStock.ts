@@ -8,7 +8,7 @@ export interface BookStock {
   counts: Record<string, DegreeTotals>;
 }
 export interface PracticeCoveragePoint {
-  /** Review-only inventory for distinguishing exhausted questions from an empty bank. */
+  /** Known inventory when counts is the student's unseen count; never infer it from practice times. */
   inventoryCounts?: DegreeTotals;
   id: string;
   title: string;

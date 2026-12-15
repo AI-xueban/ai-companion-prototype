@@ -88,7 +88,7 @@ interface PracticeSetupDialogProps {
   stock?: QuestionStockState;
   /** Per-point inventory in the currently selected textbook. */
   coveragePoints?: PracticeCoveragePoint[];
-  /** Opt-in review: stock.counts represents remaining unseen questions. */
+  /** If provided, stock.counts must be verified unseen counts; omit for inventory-only snapshots. */
   freshInventory?: DegreeTotals;
   coverageAction?: '练习' | '测试';
   /** Restore a returned group-paper draft instead of resetting the count. */
@@ -184,7 +184,7 @@ export const PracticeSetupDialog: React.FC<PracticeSetupDialogProps> = ({
     : '本难度无题';
   const canStart = !assembling && !dailyQuotaReached && validDifficulty && unknownCoverage.length === 0 && (!coveragePoints || coveredCount > 0) && questionCount >= limits.min && questionCount <= limits.max && questionCount > 0;
   const resolvedStartLabel = !isPrintMode && coveragePoints && validDifficulty && missingCoverage.length > 0
-    ? `只${coverageAction === '测试' ? '测' : '练'}${coveredCount}个知识点` : startLabel;
+    ? coveredCount > questionCount ? `从${coveredCount}个知识点出题` : `只${coverageAction === '测试' ? '测' : '练'}${coveredCount}个知识点` : startLabel;
   const dailyQuotaRemaining = dailyQuotaReached ? 0 : PRINT_DAILY_PAPER_REMAINING;
   const printQuestionLimit = Math.min(questionMax, 20);
   const selectedScopeKey = selectedScopeLabels.slice().sort().join('|');

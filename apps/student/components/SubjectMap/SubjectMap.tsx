@@ -82,6 +82,7 @@ import {
   markSyncPracticeDone,
   markSyncVideoPlayed,
   saveLastSyncLesson,
+  subscribeSyncBookProgress,
 } from '../../services/syncProgressStore';
 import { makeSectionVideoItemId } from '../../services/syncMicroLessonProgress';
 
@@ -496,6 +497,7 @@ export const SubjectMap: React.FC<SubjectMapProps> = ({
       if (assemblePaperTimerRef.current) window.clearTimeout(assemblePaperTimerRef.current);
     }, []);
     const [unitSetupDifficulty, setUnitSetupDifficulty] = useState<PracticeDifficulty>('中等');
+    const [unitSetupEpoch, setUnitSetupEpoch] = useState(0);
     const [unitSetupCount, setUnitSetupCount] = useState<number | undefined>();
     const [englishShortageKind, setEnglishShortageKind] = useState<PracticeShortageKind | null>(null);
     const [shortageOverlay, setShortageOverlay] = useState<{
@@ -515,6 +517,7 @@ export const SubjectMap: React.FC<SubjectMapProps> = ({
     const [catalogLessonFilterId, setCatalogLessonFilterId] = useState<string | null>(null);
     const [selectedCatalogLesson, setSelectedCatalogLesson] = useState<(CatalogLessonView & { id: string }) | null>(null);
     const [progressTick, setProgressTick] = useState(0);
+    useEffect(() => subscribeSyncBookProgress(() => setProgressTick(tick => tick + 1)), []);
     const [englishTextbookVersion, setEnglishTextbookVersion] = useState(() => resolveTextbookVersion('英语', ['沪教版', '人教版'], schoolSystem));
     const [catalogVersion, setCatalogVersion] = useState(() => resolveTextbookVersion(activeSubject, ['人教版'], schoolSystem));
     const chineseTextbookVersions = useMemo(
@@ -2287,8 +2290,9 @@ export const SubjectMap: React.FC<SubjectMapProps> = ({
       )}
 
       {isUnitTestSetupOpen && unitTestInfo && createPortal(
-        <div className="absolute inset-0 z-[600]">
+        <div className="absolute inset-0 z-[600]" inert={Boolean(shortageOverlay)} aria-hidden={shortageOverlay ? true : undefined}>
           <PracticeSetupDialog
+            key={unitSetupEpoch}
             open
             selectedCount={isCatalogSubject ? (catalogUnit?.lessons.length ?? 0) : currentChapterTopics.length}
             chapterCount={1}
@@ -2377,6 +2381,7 @@ export const SubjectMap: React.FC<SubjectMapProps> = ({
                 return;
               }
               setUnitSetupDifficulty(next);
+              setUnitSetupEpoch(epoch => epoch + 1);
               if (availableCount <= 0) {
                 setShortageOverlay({ ...shortageOverlay, difficulty: next, variant: 'no_new', availableCount: 0 });
                 setIsUnitTestSetupOpen(true);
@@ -2407,6 +2412,7 @@ export const SubjectMap: React.FC<SubjectMapProps> = ({
                 return;
               }
               setUnitSetupDifficulty(next);
+              setUnitSetupEpoch(epoch => epoch + 1);
               if (availableCount <= 0) {
                 setShortageOverlay({ ...shortageOverlay, difficulty: next, variant: 'no_new', availableCount: 0 });
                 setIsUnitTestSetupOpen(true);

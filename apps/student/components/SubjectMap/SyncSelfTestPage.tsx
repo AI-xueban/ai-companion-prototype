@@ -329,6 +329,7 @@ export const SyncSelfTestPage: React.FC<SyncSelfTestPageProps> = ({
     if (assembleTimerRef.current) window.clearTimeout(assembleTimerRef.current);
   }, []);
   const [setupDifficulty, setSetupDifficulty] = useState<PracticeDifficulty>('中等');
+  const [setupEpoch, setSetupEpoch] = useState(0);
   const [shortageOverlay, setShortageOverlay] = useState<{
     kind: PracticeShortageKind;
     variant: 'below_count' | 'no_new' | 'empty_bank' | 'daily_limit' | 'subject_daily_limit';
@@ -703,7 +704,8 @@ export const SyncSelfTestPage: React.FC<SyncSelfTestPageProps> = ({
             </div>
           </footer>
 
-          <PracticeSetupDialog
+          <div inert={Boolean(shortageOverlay)} aria-hidden={shortageOverlay ? true : undefined}><PracticeSetupDialog
+            key={setupEpoch}
             open={isSetupOpen}
             selectedCount={selectedCount}
             chapterCount={chapterCount}
@@ -738,7 +740,7 @@ export const SyncSelfTestPage: React.FC<SyncSelfTestPageProps> = ({
               setIsSetupOpen(false);
             }}
             onConfirm={(setup) => confirmStart(setup, false, setupMode)}
-          />
+          /></div>
           {shortageOverlay && (
             <PracticeShortageDialog
               open
@@ -764,6 +766,8 @@ export const SyncSelfTestPage: React.FC<SyncSelfTestPageProps> = ({
                 if (!next) return;
                 const availableCount = getDemoStock(shortageOverlay.kind, next);
                 setSetupDifficulty(next);
+                setSetupDraft(draft => draft ? { ...draft, difficulty: next } : null);
+                setSetupEpoch(epoch => epoch + 1);
                 if (availableCount <= 0) {
                   setShortageOverlay({ ...shortageOverlay, difficulty: next, variant: 'no_new', availableCount: 0, beforeSetup: false });
                   setIsSetupOpen(true);
@@ -778,6 +782,8 @@ export const SyncSelfTestPage: React.FC<SyncSelfTestPageProps> = ({
                 if (!next) return;
                 const availableCount = getDemoStock(shortageOverlay.kind, next);
                 setSetupDifficulty(next);
+                setSetupDraft(draft => draft ? { ...draft, difficulty: next } : null);
+                setSetupEpoch(epoch => epoch + 1);
                 if (availableCount <= 0) {
                   setShortageOverlay({ ...shortageOverlay, difficulty: next, variant: 'no_new', availableCount: 0, beforeSetup: false });
                   setIsSetupOpen(true);
