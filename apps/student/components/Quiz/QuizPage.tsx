@@ -4,7 +4,7 @@ import { isKgScopeMicroLessonTask, isSectionPracticeTask, SECTION_PRACTICE_DIFFI
 import { UniversalQuizView, UniversalQuizQuestion, normalizeQuizSubmitPayload } from './UniversalQuizView';
 import { UniversalQuizResult, QuizSessionResult, enrichQuizResultWithPracticeStates } from './UniversalQuizResult';
 import { getQuestionsBySubject, allQuestions } from '../../data/questionBank';
-import { pickUnseenQuestions, markQuestionsPracticed } from '../../services/practicedQuestionStore';
+import { pickUnseenQuestions, markQuestionsPracticed, getPracticedQuestionIds } from '../../services/practicedQuestionStore';
 import { markSyncPracticeDone, markSyncPracticeStarted } from '../../services/syncProgressStore';
 import { grantQuizSessionReward, grantTaskCompleteReward, mergeRewardResults } from '../../services/rewardService';
 import { RewardGrantResult } from '../../types/reward';
@@ -13,6 +13,9 @@ import { isExpeditionNodeId } from '../PersonalizedLearning/expeditionMapNodes';
 import type { LearningExitReason } from '../../types/learningReturn';
 import { resolveQuestionCorrectness } from '../../utils/manualGrade';
 import type { PracticeCoverageSnapshot } from '../../services/questionStock';
+import { PracticeShortageDialog } from '../SubjectMap/PracticeShortageDialog';
+import { KG_SCOPE_SELF_TEST, KG_SCOPE_UNIT_TEST } from '../../utils/kgMicroLesson';
+import { PRACTICE_DIFFICULTIES } from '../../data/juniorSyncAssessment';
 
 interface QuizPageProps {
   onSessionResult?: (result: QuizSessionResult) => void;
@@ -51,9 +54,15 @@ export const QuizPage: React.FC<QuizPageProps> = ({
   const [showResult, setShowResult] = useState(false);
   const [resultData, setResultData] = useState<QuizSessionResult | null>(null);
   const coverage = task?.practiceRequest?.coverage as PracticeCoverageSnapshot | undefined;
+  const isTextbookPractice = task?.aiReasoning === KG_SCOPE_SELF_TEST || task?.aiReasoning === KG_SCOPE_UNIT_TEST;
+  const [questionsReady, setQuestionsReady] = useState(false);
+  const [candidateCount, setCandidateCount] = useState(0);
+  const [acceptedShortage, setAcceptedShortage] = useState(false);
 
   // Load Data
   useEffect(() => {
+    setQuestionsReady(false);
+    setAcceptedShortage(false);
     if (overrideQuestions?.length) {
       setQuestions(overrideQuestions);
       return;
@@ -107,7 +116,7 @@ export const QuizPage: React.FC<QuizPageProps> = ({
       const nearby = pool
         .filter((q) => q.difficulty !== targetDifficulty)
         .sort((a, b) => Math.abs((a.difficulty || 3) - targetDifficulty) - Math.abs((b.difficulty || 3) - targetDifficulty));
-      pool = matched.length ? [...matched, ...nearby] : nearby;
+      pool = isTextbookPractice ? matched : matched.length ? [...matched, ...nearby] : nearby;
     }
 
     if (isChapterMiniQuiz || isSectionPractice) {
@@ -115,20 +124,26 @@ export const QuizPage: React.FC<QuizPageProps> = ({
       return;
     }
     if (requestedCount) {
-      const selected = pickUnseenQuestions(pool, requestedCount);
+      const repeatExplicitly = isTextbookPractice && task?.practiceRequest?.allowPracticed === true;
+      if (repeatExplicitly) { const seen = getPracticedQuestionIds(); pool = pool.filter(question => seen.has(question.id)); }
+      const selected = pickUnseenQuestions(pool, requestedCount, isTextbookPractice ? { allowRepeat: repeatExplicitly } : undefined);
+      setCandidateCount(pool.length);
       const request = task?.practiceRequest && {
         ...task.practiceRequest,
         requestId: crypto.randomUUID?.() ?? `pick-${Date.now()}-${Math.random().toString(36).slice(2)}`,
         sessionId: task.id,
         returnedQuestionIds: selected.map((question) => question.id),
+        requestedQuestionCount: requestedCount,
+        questionCount: selected.length,
       };
       setQuestions(request ? selected.map((question, index) => ({
         ...question, practiceRequest: { ...request, questionPosition: index + 1 },
       })) : selected);
+      setQuestionsReady(true);
       return;
     }
     setQuestions(pickUnseenQuestions(pool, pool.length));
-  }, [task, overrideQuestions, isChapterMiniQuiz, isSectionPractice]);
+  }, [task, overrideQuestions, isChapterMiniQuiz, isSectionPractice, isTextbookPractice]);
 
   const quizSetId = useMemo(
     () => task?.id ?? `set_${questions.map((q) => q.id).join('_')}`,
@@ -228,7 +243,7 @@ export const QuizPage: React.FC<QuizPageProps> = ({
 
       if (!grantResult.invalidLearning) {
         markQuestionsPracticed(processedQuestions.map(q => q.questionId));
-        if (isSectionPractice && task?.syncPracticeMark) markSyncPracticeDone(task.syncPracticeMark.bookKey, task.syncPracticeMark.practiceKey);
+        if ((isSectionPractice || isTextbookPractice) && task?.syncPracticeMark && (!isTextbookPractice || !coverage?.omitted.length && !acceptedShortage)) markSyncPracticeDone(task.syncPracticeMark.bookKey, task.syncPracticeMark.practiceKey);
       }
       if (grantResult.xp > 0 || grantResult.coins > 0 || grantResult.skippedReasons.length > 0) {
         onRewardGranted?.(grantResult);
@@ -265,7 +280,18 @@ export const QuizPage: React.FC<QuizPageProps> = ({
       setShowResult(true);
   };
 
-  if (questions.length === 0) return <div className="p-10 text-center">Loading...</div>;
+  if (isTextbookPractice && questionsReady && (questions.length === 0 || !acceptedShortage && questions.length < (task?.questionCount ?? 0))) {
+    return <div className="absolute inset-0 z-50 bg-slate-100"><PracticeShortageDialog
+      open variant={questions.length ? 'below_count' : candidateCount ? 'no_new' : 'empty_bank'}
+      scopeLabel="所选范围" difficulty={PRACTICE_DIFFICULTIES.find(item => item.level === task?.practiceDifficulty)?.label ?? '中等'} scenarioLabel=""
+      availableCount={questions.length} requestedCount={task?.questionCount ?? 0}
+      canLower={false} canRaise={false} cancelLabel="返回选题"
+      onLower={() => {}} onRaise={() => {}}
+      onUseAvailable={questions.length ? () => setAcceptedShortage(true) : undefined}
+      onCancel={() => onExit('abort')}
+    /></div>;
+  }
+  if (questions.length === 0) return <div className="p-10 text-center">正在准备题目…</div>;
 
   return (
     <div className="absolute inset-0 z-50 bg-white">

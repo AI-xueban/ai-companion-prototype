@@ -52,6 +52,7 @@ interface SyncSelfTestPageProps {
   layerClassName?: string;
   onBack: () => void;
   onStart: (payload: {
+    allowPracticed?: boolean;
     selectedIds: string[];
     originalSelectedIds: string[];
     pointNos?: string[];
@@ -412,6 +413,7 @@ export const SyncSelfTestPage: React.FC<SyncSelfTestPageProps> = ({
 
   const confirmStart = (
     setup: {
+      allowPracticed?: boolean;
       questionCount: number;
       difficulty: PracticeDifficulty;
       difficultyLevel: 1 | 2 | 3 | 4 | 5;
@@ -502,6 +504,7 @@ export const SyncSelfTestPage: React.FC<SyncSelfTestPageProps> = ({
       setIsSetupOpen(false);
       setShortageOverlay(null);
       const payload = {
+        allowPracticed: setup.allowPracticed === true,
         selectedIds: effectiveScope?.selectedIds ?? [...selectedLeaves],
         originalSelectedIds: [...selectedLeaves],
         pointNos: effectiveScope?.pointNos,
@@ -794,6 +797,7 @@ export const SyncSelfTestPage: React.FC<SyncSelfTestPageProps> = ({
               } : undefined}
               onRetryDone={() => {
                 confirmStart({
+                  allowPracticed: true,
                   questionCount: shortageOverlay.requestedCount || recommendedCount || 5,
                   difficulty: shortageOverlay.difficulty,
                   difficultyLevel: difficultyLevelOf(shortageOverlay.difficulty),

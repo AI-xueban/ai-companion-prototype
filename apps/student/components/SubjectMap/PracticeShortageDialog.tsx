@@ -56,23 +56,23 @@ export const PracticeShortageDialog: React.FC<PracticeShortageDialogProps> = ({
     ?? (isHardBlock ? '知道了' : '先不练了');
   const conditionLabel = scenarioLabel ? `${difficulty} · ${scenarioLabel}` : difficulty;
   const title = variant === 'daily_limit'
-    ? '今日练习次数已经达到上限啦'
+    ? '今日练习已达上限'
     : variant === 'subject_daily_limit'
-      ? '今日本学科练习次数已经达到上限啦'
+      ? '本学科今日已达上限'
       : variant === 'empty_bank'
-        ? '抱歉，当前章节下没有题目'
+        ? '当前范围暂无题目'
         : variant === 'no_new'
-          ? `${scopeLabel}没有新题了`
-          : `目前只能出 ${availableCount} 题`;
+          ? `${difficulty}题已练完`
+          : `可出${availableCount}道新题`;
   const body = variant === 'daily_limit'
-    ? '今天已经练习很久啦，要不休息一下？明天再来继续加油吧。'
+    ? '明天再来练习。'
     : variant === 'subject_daily_limit'
-      ? '这门学科今天已经练得很认真啦，要不先休息一下，或者换一门试试？明天再来继续加油吧。'
+      ? '换个学科，或明天再来。'
       : variant === 'empty_bank'
-        ? `${scopeLabel === '当前小节' ? '当前章节' : scopeLabel}还没有可练的题，请先换其他内容再试。`
+        ? '换个章节或知识点试试。'
         : variant === 'no_new'
-          ? `${scopeLabel}「${conditionLabel}」的题你都做过了。可以换一档难度继续做新题。`
-          : `${scopeLabel}「${conditionLabel}」还剩 ${availableCount} 道新题，不够 ${requestedCount} 道。可以先做，或换难度试试。`;
+          ? '返回修改难度或知识点。'
+          : `原选${requestedCount}题，是否改为${availableCount}题？`;
 
   return (
     <AnimatePresence>
@@ -116,7 +116,7 @@ export const PracticeShortageDialog: React.FC<PracticeShortageDialogProps> = ({
 
             {!isHardBlock && (
               <div className="space-y-2 px-5 pb-2 pt-3">
-                <div className="grid grid-cols-2 gap-2">
+                {canLower || canRaise ? <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
                     disabled={!canLower}
@@ -124,7 +124,7 @@ export const PracticeShortageDialog: React.FC<PracticeShortageDialogProps> = ({
                     className="flex h-11 items-center justify-center gap-1.5 rounded-2xl border border-slate-200 text-[13px] font-semibold text-slate-700 transition hover:border-violet-200 hover:bg-violet-50 hover:text-violet-700 disabled:cursor-not-allowed disabled:opacity-30"
                   >
                     <ArrowDown size={14} />
-                    {variant === 'below_count' ? '降低难度再看看' : '降一档出新题'}
+                    降低难度
                   </button>
                   <button
                     type="button"
@@ -133,16 +133,16 @@ export const PracticeShortageDialog: React.FC<PracticeShortageDialogProps> = ({
                     className="flex h-11 items-center justify-center gap-1.5 rounded-2xl border border-slate-200 text-[13px] font-semibold text-slate-700 transition hover:border-violet-200 hover:bg-violet-50 hover:text-violet-700 disabled:cursor-not-allowed disabled:opacity-30"
                   >
                     <ArrowUp size={14} />
-                    {variant === 'below_count' ? '提高难度再看看' : '升一档出新题'}
+                    提高难度
                   </button>
-                </div>
+                </div> : null}
                 {variant === 'below_count' && onUseAvailable && (
                   <button
                     type="button"
                     onClick={onUseAvailable}
                     className="flex h-11 w-full items-center justify-center rounded-2xl bg-violet-600 text-[13px] font-semibold text-white transition hover:bg-violet-700"
                   >
-                    确认按 {availableCount} 题开始
+                    做这{availableCount}题
                   </button>
                 )}
                 {variant === 'no_new' && showRetryDone && onRetryDone && (

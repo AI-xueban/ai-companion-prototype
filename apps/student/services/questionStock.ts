@@ -8,6 +8,8 @@ export interface BookStock {
   counts: Record<string, DegreeTotals>;
 }
 export interface PracticeCoveragePoint {
+  /** Review-only inventory for distinguishing exhausted questions from an empty bank. */
+  inventoryCounts?: DegreeTotals;
   id: string;
   title: string;
   chapter?: string;

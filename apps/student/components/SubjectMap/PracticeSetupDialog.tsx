@@ -15,7 +15,7 @@ import { DEFAULT_PRINT_REGION, getPrintCities, getPrintQuestionTypeAvailability,
 import { PRINT_DAILY_PAPER_REMAINING } from '../../data/practiceShortageDemo';
 import { questionLimits } from '../../services/questionStock';
 import type { QuestionStockState } from '../../hooks/useQuestionStock';
-import type { PracticeCoveragePoint } from '../../services/questionStock';
+import type { PracticeCoveragePoint, DegreeTotals } from '../../services/questionStock';
 export type { PracticeCoveragePoint } from '../../services/questionStock';
 
 export interface PracticeSetupResult {
@@ -88,6 +88,8 @@ interface PracticeSetupDialogProps {
   stock?: QuestionStockState;
   /** Per-point inventory in the currently selected textbook. */
   coveragePoints?: PracticeCoveragePoint[];
+  /** Opt-in review: stock.counts represents remaining unseen questions. */
+  freshInventory?: DegreeTotals;
   coverageAction?: '练习' | '测试';
   /** Restore a returned group-paper draft instead of resetting the count. */
   initialQuestionCount?: number;
@@ -126,6 +128,7 @@ export const PracticeSetupDialog: React.FC<PracticeSetupDialogProps> = ({
   recommendedCount,
   stock,
   coveragePoints,
+  freshInventory,
   coverageAction = '练习',
   initialQuestionCount,
   questionMax = PRACTICE_QUESTION_MAX,
@@ -164,7 +167,7 @@ export const PracticeSetupDialog: React.FC<PracticeSetupDialogProps> = ({
   const limits = isStockMode ? questionLimits(available, questionMax) : { min: PRACTICE_QUESTION_MIN, max: questionMax };
   const validDifficulty = !isStockMode || (difficultyChosen && stock?.status === 'ready' && (available ?? 0) > 0);
   const visibleDifficulties = PRACTICE_DIFFICULTIES.filter(item =>
-    !isStockMode || stock?.status !== 'ready' || (stock.counts?.[item.level - 1] ?? 0) > 0);
+    !isStockMode || stock?.status !== 'ready' || ((freshInventory ?? stock.counts)?.[item.level - 1] ?? 0) > 0);
   const boundedCount = (n: number) => limits.max ? Math.min(limits.max, Math.max(limits.min, Math.trunc(n))) : 0;
   const effectiveRecommended = boundedCount(recommendedCount);
   const unknownCoverage = coveragePoints?.filter(point => !point.counts) ?? [];
@@ -175,9 +178,13 @@ export const PracticeSetupDialog: React.FC<PracticeSetupDialogProps> = ({
     return groups;
   }, new Map<string, PracticeCoveragePoint[]>())];
   const coveredCount = (coveragePoints?.length ?? 0) - missingCoverage.length - unknownCoverage.length;
+  const showCoverage = validDifficulty || Boolean(freshInventory && stock?.status === 'ready' && freshInventory[difficultyItem.level - 1] > 0);
+  const missingReason = (point: PracticeCoveragePoint) => freshInventory
+    ? (point.inventoryCounts?.[difficultyItem.level - 1] ?? 0) > 0 ? '本难度已练完' : '本难度无题'
+    : '本难度无题';
   const canStart = !assembling && !dailyQuotaReached && validDifficulty && unknownCoverage.length === 0 && (!coveragePoints || coveredCount > 0) && questionCount >= limits.min && questionCount <= limits.max && questionCount > 0;
   const resolvedStartLabel = !isPrintMode && coveragePoints && validDifficulty && missingCoverage.length > 0
-    ? `${coverageAction}其余${coveredCount}个知识点` : startLabel;
+    ? `只${coverageAction === '测试' ? '测' : '练'}${coveredCount}个知识点` : startLabel;
   const dailyQuotaRemaining = dailyQuotaReached ? 0 : PRINT_DAILY_PAPER_REMAINING;
   const printQuestionLimit = Math.min(questionMax, 20);
   const selectedScopeKey = selectedScopeLabels.slice().sort().join('|');
@@ -363,13 +370,9 @@ export const PracticeSetupDialog: React.FC<PracticeSetupDialogProps> = ({
             <div className={isPrintMode ? 'mx-auto flex min-h-0 w-full max-w-[900px] flex-1 flex-col gap-3 overflow-hidden px-6 py-4' : 'flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-4 pb-1'}>
               {isStockMode && stock?.status === 'loading' ? <p role="status" className="py-2 text-[12px] text-slate-500">正在加载题量…</p> : null}
               {isStockMode && stock?.status === 'error' ? <div role="alert" className="flex items-center justify-between gap-2 rounded-xl bg-amber-50 p-2 text-[12px] text-amber-800"><span>当前范围题量暂不可用</span><button type="button" onClick={stock.retry} className="shrink-0 font-semibold underline">重新加载</button></div> : null}
-              {isStockMode && stock?.status === 'ready' && stock.counts?.every(n => n === 0) ? <p role="status" className="rounded-xl bg-slate-50 p-2 text-[12px] text-slate-500">当前范围暂无题目，请修改范围。</p> : null}
+              {isStockMode && stock?.status === 'ready' && stock.counts?.every(n => n === 0) ? <p role="status" className="rounded-xl bg-slate-50 p-2 text-[12px] text-slate-500">{freshInventory ? '所选知识点已无新题，请修改范围。' : '当前范围暂无题目，请修改范围。'}</p> : null}
               {!isPrintMode ? (
-              <section>
-                <div className="mb-1.5 flex items-center justify-between">
-                  <p className="text-[12px] font-semibold text-slate-700" aria-live="polite">题量{validDifficulty && questionCount > 0 ? ` · ${questionCount}题` : ''}</p>
-                  <p className="text-[11px] text-slate-400">{validDifficulty ? `最多 ${limits.max} 题` : '请选择有题的难度'}</p>
-                </div>
+              <section aria-label="题量">
                 <div className="flex items-center gap-1.5">
                   <button
                     type="button"
@@ -418,7 +421,7 @@ export const PracticeSetupDialog: React.FC<PracticeSetupDialogProps> = ({
 
               {!isPrintMode && visibleDifficulties.length > 0 ? <section>
                 <div className="flex items-center gap-2">
-                  <p className="shrink-0 text-[12px] font-semibold text-slate-700">难度{isStockMode ? <span className="block text-[10px] font-normal text-slate-400">参考</span> : null}</p>
+                  <p className="shrink-0 text-[12px] font-semibold text-slate-700">难度{isStockMode ? <span className="block text-[10px] font-normal text-slate-400">{freshInventory ? '新题' : '参考'}</span> : null}</p>
                   <div className="grid flex-1 gap-1.5" style={{ gridTemplateColumns: `repeat(${visibleDifficulties.length}, minmax(0, 1fr))` }}>
                   {visibleDifficulties.map((item) => {
                     const active = validDifficulty && difficulty === item.label;
@@ -428,7 +431,7 @@ export const PracticeSetupDialog: React.FC<PracticeSetupDialogProps> = ({
                         key={item.label}
                         type="button"
                         aria-pressed={active}
-                        aria-label={`${item.label}${isStockMode ? count === undefined ? '，题量未加载' : count === 0 ? '，暂无题目' : `，参考${count}题` : ''}`}
+                        aria-label={`${item.label}${isStockMode ? count === undefined ? '，题量未加载' : count === 0 ? freshInventory ? '，已练完' : '，暂无题目' : `，${freshInventory ? '新题' : '参考'}${count}题` : ''}`}
                         disabled={assembling || (isStockMode && (stock?.status !== 'ready' || !count))}
                         onClick={() => chooseDifficulty(item.label)}
                         className={`rounded-xl border px-1 py-1.5 text-[12px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-40 ${
@@ -438,7 +441,7 @@ export const PracticeSetupDialog: React.FC<PracticeSetupDialogProps> = ({
                         }`}
                       >
                         {item.label}
-                        {isStockMode ? <span className="mt-0.5 block whitespace-nowrap text-[10px] font-normal" title={count === undefined ? '' : `${count}题`}>{count === undefined ? '—' : count === 0 ? '暂无题目' : count >= 10000 ? `约${(count / 10000).toFixed(1).replace(/\.0$/, '')}万题` : `${count}题`}</span> : null}
+                        {isStockMode ? <span className="mt-0.5 block whitespace-nowrap text-[10px] font-normal" title={count === undefined ? '' : `${count}题`}>{count === undefined ? '—' : count === 0 ? freshInventory ? '已练完' : '暂无题目' : count >= 10000 ? `约${(count / 10000).toFixed(1).replace(/\.0$/, '')}万题` : `${count}题`}</span> : null}
                       </button>
                     );
                   })}
@@ -446,20 +449,18 @@ export const PracticeSetupDialog: React.FC<PracticeSetupDialogProps> = ({
                 </div>
               </section> : null}
 
-              {!isPrintMode && coveragePoints && validDifficulty && unknownCoverage.length === 0 ? (
+              {!isPrintMode && coveragePoints && showCoverage && unknownCoverage.length === 0 && missingCoverage.length > 0 ? (
                 <section className={`rounded-xl px-3 py-2 ${missingCoverage.length ? 'bg-amber-50 text-amber-900' : 'bg-slate-50 text-slate-600'}`} aria-label="知识点覆盖">
                   <p role="status" className="text-[12px] font-medium leading-5">
-                    {missingCoverage.length > 0 ? `以下${missingCoverage.length}个知识点暂无${difficulty}题` : `所选知识点均有${difficulty}题`}
+                    {freshInventory && coveredCount === 0 && missingCoverage.every(point => (point.inventoryCounts?.[difficultyItem.level - 1] ?? 0) > 0) ? `${difficulty}题已练完` : `本次跳过${missingCoverage.length}个知识点`}
                   </p>
                   {missingCoverage.length > 0 ? <div key={`${selectedScopeKey}|${difficulty}`} role="region" aria-label="缺题知识点名单" tabIndex={0} className="mt-2 max-h-32 space-y-2 overflow-y-auto overscroll-contain border-t border-amber-200 pt-2 pr-1 outline-violet-400" style={{ scrollbarGutter: 'stable' }}>
                     {missingGroups.map(([chapter, points]) => <div key={chapter} className="space-y-1.5">
                       {chapter && missingGroups.length > 1 ? <h3 className="py-0.5 text-[11px] font-semibold text-amber-700">{chapter} · {points.length}个</h3> : null}
                       {points.map(point => {
-                        const alternatives = PRACTICE_DIFFICULTIES.filter(item => (point.counts?.[item.level - 1] ?? 0) > 0).map(item => item.label);
-                        return missingCoverage.length > 3 ? <div key={point.id} className="flex items-start justify-between gap-3 text-[12px] leading-5"><p className="min-w-0 font-medium">{point.title}</p><p className="shrink-0 text-right text-[11px] text-amber-800">{alternatives.length ? `${alternatives.join('、')}有题` : '各难度均暂无题目'}</p></div> : <div key={point.id} className="text-[12px] leading-5"><p className="font-semibold">{point.title}</p><p className="text-amber-800">暂无{difficulty}题{alternatives.length ? `，${alternatives.join('、')}有题` : '，其他难度也暂无题目'}</p></div>;
+                        return <div key={point.id} className="flex items-start justify-between gap-4 text-[12px] leading-5"><p className="min-w-0 font-medium">{point.title}</p><p className="shrink-0 text-amber-800">{missingReason(point)}</p></div>;
                       })}
                     </div>)}
-                    {coveragePoints.every(point => point.counts?.some(n => n > 0)) && !PRACTICE_DIFFICULTIES.some(item => coveragePoints.every(point => (point.counts?.[item.level - 1] ?? 0) > 0)) ? <p className="text-[11px] leading-5 text-amber-800">所选知识点没有共同难度，可以分次练习。</p> : null}
                   </div> : null}
                 </section>
               ) : null}

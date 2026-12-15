@@ -928,6 +928,7 @@ export const SubjectMap: React.FC<SubjectMapProps> = ({
     };
     const startUnitTest = (
       setup: {
+        allowPracticed?: boolean;
         questionCount: number;
         difficulty: string;
         difficultyLevel: 1 | 2 | 3 | 4 | 5;
@@ -1017,7 +1018,9 @@ export const SubjectMap: React.FC<SubjectMapProps> = ({
           practiceScenario: setup.scenario,
           practiceScenarioLabel: setup.scenarioLabel,
           aiReasoning: KG_SCOPE_UNIT_TEST,
+          syncPracticeMark: !effectiveScope?.coverage.omitted.length ? { bookKey: syncBookKey, practiceKey: `unit:${unitTestInfo.scopeTitle}` } : undefined,
           practiceRequest: {
+            allowPracticed: setup.allowPracticed === true,
             subject: activeSubject, grade: userGrade, term: activeTerm, textbookEdition: syncTextbookVersion,
             originalSelectedIds: unitStockScope ? [unitStockScope] : [],
             selectedIds: effectiveScope?.selectedIds ?? (unitStockScope ? [unitStockScope] : []),
@@ -1032,10 +1035,6 @@ export const SubjectMap: React.FC<SubjectMapProps> = ({
           return;
         }
         onStartLevel?.(task);
-        if (!effectiveScope?.coverage.omitted.length) {
-          markSyncPracticeDone(syncBookKey, `unit:${unitTestInfo.scopeTitle}`);
-          setProgressTick((tick) => tick + 1);
-        }
       };
       if (options?.ignoreStock || options?.mode === 'print') {
         finishStart();
@@ -2445,6 +2444,7 @@ export const SubjectMap: React.FC<SubjectMapProps> = ({
               }
               startUnitTest({
                 questionCount,
+                allowPracticed: true,
                 difficulty: shortageOverlay.difficulty,
                 difficultyLevel: difficultyLevelOf(shortageOverlay.difficulty),
                 scenario: shortageOverlay.scenario,
