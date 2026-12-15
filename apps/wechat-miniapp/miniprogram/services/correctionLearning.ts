@@ -84,7 +84,7 @@ export function correctionPersonalView(report:LearningReport,studentId:string,ra
 }
 type Row = {title:string;detail?:string;value?:string;route?:CorrectionRoute;state?:string;correctionTime?:string};
 type CorrectionTime = {id:string;date:string;time:string;subject:string};
-type Card = {title:string;action?:string;route?:CorrectionRoute;summary?:ReturnType<typeof correctionSummary>;rows:Row[];note?:string;states?:{id:string;label:string;value:number;active:boolean;route:CorrectionRoute}[];text?:string;browseModes?:{id:'source'|'knowledge';label:string;active:boolean}[];layout?:'entries'|'questions';correctionTimes?:CorrectionTime[];disclosure?:boolean;expanded?:boolean};
+type Card = {title:string;action?:string;route?:CorrectionRoute;summary?:ReturnType<typeof correctionSummary>;rows:Row[];note?:string;states?:{id:string;label:string;value:number;active:boolean;route:CorrectionRoute}[];text?:string;browseModes?:{id:'source'|'knowledge';label:string;active:boolean}[];layout?:'entries'|'questions';correctionTimes?:CorrectionTime[]};
 export type CorrectionPage = {title:string;home:boolean;scope:string;days:number;date:string;compactDate:string;snapshot:string;periods:number[];cards:Card[];search:boolean;query:string;filters:{id:string;label:string;active:boolean;route:CorrectionRoute}[];footer:Row[];blocked?:boolean;week?:{label:string;previous:CorrectionRoute;next:CorrectionRoute|null}};
 const matches=(p:ReturnType<typeof correctionPeople>[number],f:string)=>f==='all'||(f==='open'?p.state!=='fixed':f==='submitted'?p.submitted>0:p.state===f);
 export function correctionPage(report:LearningReport,ctx:CorrectionContext,route:CorrectionRoute={page:'home'}):CorrectionPage {
@@ -120,10 +120,10 @@ export function correctionPage(report:LearningReport,ctx:CorrectionContext,route
     return vm;}
   if(route.page==='explain'){
     vm.title='统计说明';vm.periods=[];
-    add("错题和人数",[],{text:"同一道来源题目多人答错只计1道，同一学生只计1人。改对后仍计入原错题；未关联知识点的题也计入。"});
-    add("订正人数",[],{text:"“有订正”指所选错答中，至少一条已成功提交关联订正的学生人数，含待确认。“全部改对”要求每条所选错答的最新订正均已判对。全部改对 ≤ 有订正 ≤ 涉及学生，不能相加。"});
-    add("时间与重复作答",[],{text:"按原作答时间选取错题，订正结果截至数据更新日。同题多次答错分别跟进；订正记录按提交时间查询，可包含更早的错题。"});
-    add("数据范围",[],{text:"待复核的原答不计入错题。每人只归一种状态；任一所选错答的最新订正待确认，优先归入“待确认”。"});
+    add("错题和人数",[],{text:"同题只计1道，同一学生只计1人。改对不扣减，无知识点也计入。"});
+    add("订正人数",[],{text:"有订正：所选错答有提交成功的关联订正，含待确认。全部改对：每条错答的最新订正都已判对。人数有包含关系，不相加。"});
+    add("统计时间",[],{text:"按原作答日期选错题，订正看截至日最新结果。同题多次答错分别跟进；订正记录按提交日期查，可关联早期错题。"});
+    add("待确认",[],{text:"待复核原答不计入错题。学生按最新结果归类，任一错答的最新订正待确认，则归待确认。"});
     return vm;
   }
   if(route.page==='week'){
