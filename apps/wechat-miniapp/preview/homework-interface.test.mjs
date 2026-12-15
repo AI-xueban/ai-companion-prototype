@@ -31,13 +31,13 @@ assert.equal(g.gradingStatistics([{...first,state:'failed'},{...first,state:'una
 const legacy={gradingPolicyVersion:2,answerStandards:task.answerStandards};const old=[{questions:[{...first,reviewReason:'answer-changed',decisionSource:'ai',aiState:'confirmed',aiCorrect:false,aiAnswer:'C',answer:'A',standardVersion:1}]}];g.initializeAnswerStandards(legacy,old);assert.equal(old[0].questions[0].answer,'C');assert.equal(old[0].questions[0].state,'confirmed');
 let failWrites=false;
 const storage=new Map();const source=readFileSync(new URL('./homework-prototype.js',import.meta.url),'utf8').replace('    renderTeacher() {','    inspect:()=>store, renderTeacher() {');
-function browser(){const c={setTimeout:()=>1,clearTimeout(){},window:{homeworkGrading:g,homeworkFilters:load('homeworkFilters'),homeworkLearning:load('homeworkLearning'),prompt:()=>'',confirm:()=>true},schoolDemoRoster:roster,location:{search:'?review=1'},URLSearchParams,localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>{if(failWrites)throw new Error("quota");storage.set(k,v)},removeItem:k=>storage.delete(k)},teacherDesk(){},alert(){}};vm.runInNewContext(source,c);const p=c.window.homeworkPrototype;p.setScope({view:'subject',classIds:['c1','c2'],teacherId:'teacher-demo-001'});return p;}
+function browser(){const c={header:title=>`<header><h2>${title}</h2></header>`,setTimeout:()=>1,clearTimeout(){},window:{homeworkGrading:g,homeworkFilters:load('homeworkFilters'),homeworkLearning:load('homeworkLearning'),prompt:()=>'',confirm:()=>true},schoolDemoRoster:roster,location:{search:'?review=1'},URLSearchParams,localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>{if(failWrites)throw new Error("quota");storage.set(k,v)},removeItem:k=>storage.delete(k)},teacherDesk(){},alert(){}};vm.runInNewContext(source,c);const p=c.window.homeworkPrototype;p.setScope({view:'subject',classIds:['c1','c2'],teacherId:'teacher-demo-001'});return p;}
 let p=browser();p.openTeacher('grading-demo-v1');
 assert.equal((p.renderTeacher().match(/查看批改 ›/g)||[]).length,2,'Each graded item has its own result entry');
 assert.doesNotMatch(p.renderTeacher(),/AI 批改统计|查看逐题结果 ›|核对统计并开放|确认一致答案/);
 const gradedDemo=p.inspect().tasks.find(t=>t.id==='grading-demo-v1');
-p.openQuestionResults('grading-page-2');assert.match(p.renderTeacher(),/作业提交项/);assert.match(p.renderTeacher(),/第 2 页练习/);p.openTeacher('grading-demo-v1');
-p.openItemStudents('grading-page-2');p.openStudent(roster.GUARDIAN_STUDENT_ID);const submissionOnly=p.renderTeacher();assert.doesNotMatch(submissionOnly,/hp-question-results|正确答案|改判记录：/,'Submission records must not render grading summaries');assert.match(submissionOnly,/hp-record-overview/);assert.doesNotMatch(submissionOnly,/查看批改 ›/);p.openStudentGrade('grading-page-2');assert.equal(p.getTeacherMode(),'student');assert.match(p.renderTeacher(),/第 2 页练习/,'Legacy grade entry stays in the matching submission item');p.openTeacher('grading-demo-v1');
+p.openQuestionResults('grading-page-2');assert.match(p.renderTeacher(),/aria-label="批改作业范围"/);assert.match(p.renderTeacher(),/完成分数应用题练习/);p.openTeacher('grading-demo-v1');
+p.openItemStudents('grading-page-2');p.openStudent(roster.GUARDIAN_STUDENT_ID);const submissionOnly=p.renderTeacher();assert.doesNotMatch(submissionOnly,/hp-question-results|正确答案|改判记录：/,'Submission records must not render grading summaries');assert.match(submissionOnly,/hp-record-overview/);assert.doesNotMatch(submissionOnly,/查看批改 ›/);p.openStudentGrade('grading-page-2');assert.equal(p.getTeacherMode(),'student');assert.match(p.renderTeacher(),/完成分数应用题练习/,'Legacy grade entry stays in the matching submission item');p.openTeacher('grading-demo-v1');
 gradedDemo.items[0].gradingEnabled=false;
 assert.equal((p.renderTeacher().match(/查看批改 ›/g)||[]).length,1,'An image-only item does not inherit another item’s grade entry');
 assert.match(p.renderTeacher(),/仅收集，不批改/);p.openQuestionResults('grading-page-2');assert.doesNotMatch(p.renderTeacher(),/hp-result-item-picker/,'A single eligible item has no redundant switcher');p.openTeacher('grading-demo-v1');
@@ -50,7 +50,7 @@ assert.doesNotMatch(p.renderTeacher(),/第 21 题 · 线段图/,'Question result
 p.openTeacher('grading-demo-v1');
 const child=roster.GUARDIAN_STUDENT_ID;const record=p.inspect().submissions.find(r=>r.taskId==='grading-demo-v1'&&r.studentId===child&&r.questions.some(q=>q.state==='confirmed'));assert.ok(record);
 const q=record.questions.find(q=>q.state==='confirmed');const original=q.correct;
-p.openGradeQuestion(q.id);assert.doesNotMatch(p.renderTeacher(),/hp-inline-verdict/);assert.match(p.renderTeacher(),/查看本题作答/);p.openQuestionAnswer(child);p.reviewCurrentAnswer();assert.match(p.renderTeacher(),/aria-label="核对判定"/);p.closeGradeReview();p.backToQuestionList();
+p.openGradeQuestion(q.id);assert.doesNotMatch(p.renderTeacher(),/hp-inline-verdict/);assert.match(p.renderTeacher(),/hp-roster-card/);p.openQuestionAnswer(child);p.reviewCurrentAnswer();assert.match(p.renderTeacher(),/aria-label="批改复核"/);p.closeGradeReview();p.backToQuestionList();
 p.chooseInlineGrade('grading-demo-v1',q.id,child,original?'wrong':'right');
 assert.equal(q.correct,original,'Selecting a verdict does not save it');
 assert.doesNotMatch(p.renderTeacher(),/role="dialog"/);
@@ -95,7 +95,7 @@ batchRows.forEach(r=>p.toggleBatchStudent(r.studentId));p.chooseBatch('right');
 const oldVerdicts=batchRows.map(r=>r.questions[0].correct);assert.deepEqual(batchRows.map(r=>r.questions[0].correct),oldVerdicts);
 p.saveBatch();assert.ok(batchRows.every(r=>r.questions[0].correct&&r.questions[0].decisionSource==='teacher'));
 const childRow=demoRows.find(r=>r.studentId===child&&r.itemId===demo.items[0].id),childQuestion=childRow.questions[0];
-assert.equal(childQuestion.explanationInvalidated,true);assert.equal(childQuestion.parentFeedback.status,'resolved');
+assert.equal(childQuestion.explanationInvalidated,true);assert.equal(childQuestion.parentFeedback.status,'pending','Backend/batch review must not resolve an independent parent message');
 p.openParent(demo.id);p.openParentGrade();
 let parentHTML=p.renderParent('李涵');assert.match(parentHTML,/教师已改判，当前暂无匹配解析/);assert.doesNotMatch(parentHTML,/onclick="homeworkPrototype.openHomeworkTutor/);
 p.openHomeworkTutor();assert.doesNotMatch(p.renderParent('李涵'),/hp-homework-tutor/);

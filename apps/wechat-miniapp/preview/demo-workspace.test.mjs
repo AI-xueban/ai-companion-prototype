@@ -17,7 +17,12 @@ const errors=[],results=[];
 page.on('pageerror',error=>errors.push(error.message));
 const url=(name='index.html',search='?review=1')=>new URL(name+search,base).href;
 async function open(name='index.html',search='?review=1'){await page.goto(url(name,search));await page.waitForFunction(()=>window.demoWorkspace?.enabled);}
-async function choose(id){await page.evaluate(id=>demoWorkspace.select(id),id);await page.waitForTimeout(15);}
+async function choose(id){
+  const navigates=await page.evaluate(id=>['homeworkDetail','correctionJourney','gradingReviewJourney'].includes(demoWorkspace.entries.find(e=>e.id===id)?.kind)&&new URL(performance.getEntriesByType('navigation')[0]?.name||location.href).searchParams.get('documentation')!=='1',id);
+  if(navigates){await Promise.all([page.waitForURL(url=>url.searchParams.get('documentation')==='1'&&url.searchParams.get('demo')===id),page.evaluate(id=>demoWorkspace.select(id),id)]);await page.waitForFunction(()=>window.demoWorkspace?.enabled);}
+  else await page.evaluate(id=>demoWorkspace.select(id),id);
+  await page.locator('#app .screen').first().waitFor();
+}
 async function externalState(){assert.equal(await page.locator('#app .parent-demo-toolbar,#app .parent-exception-mask,#app #page-demo-tools-host').count(),0,'Demo controls must stay outside the product canvas');if(await page.locator('#dw-state').isVisible()){const canvas=await page.locator('.device').boundingBox(),dock=await page.locator('#dw-state').boundingBox();assert.ok(dock.y>=canvas.y+canvas.height,'The state toolbar is below the complete product canvas');}}
 try{
   await open();
@@ -25,8 +30,9 @@ try{
   for(const scenario of baseline.parentScenarios)assert.ok(entries.some(e=>e.kind==='parent'&&e.value===scenario),'Missing parent scenario '+scenario);
   for(const flow of baseline.teacherFlows)assert.ok(entries.some(e=>e.kind==='teacher'&&e.value===flow),'Missing teacher flow '+flow);
   for(const state of baseline.availability)assert.equal(await page.locator('[data-availability="'+state+'"]').count(),1);
-  for(const e of entries.filter(e=>!['control','controlModule','reference'].includes(e.kind))){await choose(e.id);assert.ok((await page.locator('#app .screen').count())>0,e.id);await externalState();if(e.id==='hw-parent-tutor'){assert.equal(await page.locator('#dw-state-toggle').isVisible(),false,'AI 解题不应显示批改结果状态');assert.equal(await page.locator('#page-demo-tools-host').count(),0,'AI 解题不应挂载批改状态面板');}results.push({entry:e.id,title:await page.locator('#app .wx-title').textContent()});}
+  for(const e of entries.filter(e=>!['control','controlModule','reference'].includes(e.kind))){await choose(e.id);assert.ok((await page.locator('#app .screen').count())>0,e.id);await externalState();if(e.id==='hw-parent-tutor'){assert.equal(await page.locator('#dw-state-toggle').isVisible(),false,'AI 解题不应显示批改结果状态');assert.equal(await page.locator('#page-demo-tools-host').count(),0,'AI 解题不应挂载批改状态面板');}results.push({entry:e.id,title:await page.locator('#app .wx-title').last().textContent()});}
   // Actual directory clicks, independent role groups and search results.
+  await choose('p-first'); // Open this entry's ancestors before testing collapse/expand.
   const homeworkGroups=await page.locator('[data-dw-group="homework"]>.dw-role>summary').allTextContents();
   assert.deepEqual(homeworkGroups,['教师','家长'],'Homework entries are grouped by role');
   for(const removed of ['hw-new-flow','hw-new-teacher','hw-new-parent','hw-answer-review','hw-lab'])assert.equal(await page.locator('[data-dw-entry="'+removed+'"]').count(),0,'Removed low-value homework entry '+removed);
@@ -95,7 +101,7 @@ try{
   // The dedicated control page uses the same chrome, its original business controller remains intact.
   for(const e of entries.filter(e=>['control','controlModule'].includes(e.kind))){
     await open('control-prototype.html','?review=1&page=teacherDesk&tab=control&demo='+e.id);
-    assert.equal(await page.locator('#app .screen').count(),1,e.id);await externalState();results.push({entry:e.id,title:await page.locator('#app .wx-title').textContent()});
+    assert.equal(await page.locator('#app .screen').count(),1,e.id);await externalState();results.push({entry:e.id,title:await page.locator('#app .wx-title').last().textContent()});
   }
   await open('homework-preview.html','?review=1&demo=hw-list');await externalState();
   await open('index.html','?review=1&demo=p-first&demoState=loginFailed');

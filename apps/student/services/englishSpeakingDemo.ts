@@ -1,5 +1,5 @@
 import type { Session } from '../components/EnglishSpeaking/speakingHistory';
-import { speakingScenes } from '../components/EnglishSpeaking/speakingScenes';
+import { speakingScenes, type SpeakingScene } from '../components/EnglishSpeaking/speakingScenes';
 
 // Local presentation fixtures only. This module deliberately has no network client.
 export type SpeakingEvaluation = {
@@ -27,8 +27,8 @@ export function demoSpeakingReportTranslation(text: string): string {
   if (!prompt) return '';
   return text.endsWith(suffix) ? prompt[3].replace(/[。！？.!?]$/, '') + '，而且我想分享更多相关内容。' : prompt[3];
 }
-export function speakingSceneSnapshot(topic: number, scene: number) {
-  const item = speakingScenes[topic][scene];
+export function speakingSceneSnapshot(topic: number, scene: number, customScene?: SpeakingScene) {
+  const item = customScene ?? speakingScenes[topic][scene];
   return {
     content: item.en, emoji: '💬', botRole: 'Conversation partner', botGender: 'Female', userRole: 'Student',
     mainTask: `Talk about ${item.en.toLowerCase()}`,
@@ -37,8 +37,8 @@ export function speakingSceneSnapshot(topic: number, scene: number) {
 }
 // Read-only Chinese examples for the local scene introduction; formal translation belongs to the translation Agent.
 // Keep translations separate from the vendor scene passed back to subsequent APIs.
-export function demoSpeakingSceneTranslations(scene?: ReturnType<typeof speakingSceneSnapshot>) {
-  const source = speakingScenes.flat().find(item => item.en === scene?.content);
+export function demoSpeakingSceneTranslations(scene?: ReturnType<typeof speakingSceneSnapshot>, customScene?: SpeakingScene) {
+  const source = customScene ?? speakingScenes.flat().find(item => item.en === scene?.content);
   const roles: Record<string, string> = { 'Conversation partner': '对话伙伴', Student: '学生' };
   const tasks: Record<string, string> = {
     'Answer the questions about this topic': '回答与这个话题有关的问题',
@@ -46,7 +46,7 @@ export function demoSpeakingSceneTranslations(scene?: ReturnType<typeof speaking
     'Give a reason for your answer': '为你的回答补充一个理由',
   };
   return {
-    content: source?.title ?? '',
+    content: source && source.title !== source.en ? source.title : '',
     botRole: roles[scene?.botRole ?? ''] ?? '',
     userRole: roles[scene?.userRole ?? ''] ?? '',
     mainTask: source && scene?.mainTask === `Talk about ${source.en.toLowerCase()}` ? `围绕“${source.title}”展开交流` : '',
