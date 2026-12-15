@@ -88,24 +88,25 @@ type Card = {title:string;action?:string;route?:CorrectionRoute;summary?:ReturnT
 export type CorrectionPage = {title:string;home:boolean;scope:string;days:number;date:string;compactDate:string;snapshot:string;periods:number[];cards:Card[];search:boolean;query:string;filters:{id:string;label:string;active:boolean;route:CorrectionRoute}[];footer:Row[];blocked?:boolean;week?:{label:string;previous:CorrectionRoute;next:CorrectionRoute|null}};
 const matches=(p:ReturnType<typeof correctionPeople>[number],f:string)=>f==='all'||(f==='open'?p.state!=='fixed':f==='submitted'?p.submitted>0:p.state===f);
 export function correctionExplanation() {
+  const cutoff = Number(REPORT_END.slice(5,7))+'月'+Number(REPORT_END.slice(8,10))+'日';
   return [
   {
     "title": "错题和人数",
-    "text": "同题只计1道，同一学生只计1人。改对不扣减，无知识点也计入。"
+    "text": "同一道题多人答错，只算1道；同一学生只计1人。订正改对后，仍计入原错题。"
   },
   {
     "title": "订正人数",
-    "text": "有订正：所选错答有提交成功的关联订正，含待确认。全部改对：每条错答的最新订正都已判对。人数有包含关系，不相加。"
+    "text": "“有订正”指至少提交过一道所选错题的订正，结果待确认也计入。“全部改对”要求该学生在所选范围内，每次错误作答的最新订正都已判对。全部改对的人数已包含在有订正人数中。"
   },
   {
-    "title": "统计时间",
-    "text": "按原作答日期选错题，订正看截至日最新结果。同题多次答错分别跟进；订正记录按提交日期查，可关联早期错题。"
+    "title": "时间与重复作答",
+    "text": "按原作答日期筛选错题，订正结果更新至{cutoff}。同题多次答错，分别查看每次的订正结果。订正记录按提交日期查询，可包含更早的错题。"
   },
   {
-    "title": "待确认",
-    "text": "待复核原答不计入错题。学生按最新结果归类，任一错答的最新订正待确认，则归待确认。"
+    "title": "数据范围",
+    "text": "待复核的原作答不计入错题；未标知识点的题仍计入。所选错题中，只要有一次作答的最新订正待确认，该学生就归入“待确认”。"
   }
-];
+].map(c=>({...c,text:c.text.replace('{cutoff}',cutoff)}));
 }
 
 export function correctionPage(report:LearningReport,ctx:CorrectionContext,route:CorrectionRoute={page:'home'}):CorrectionPage {
