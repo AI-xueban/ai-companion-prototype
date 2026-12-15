@@ -379,5 +379,11 @@ document.addEventListener('change',e=>{
 });
 document.addEventListener('toggle',e=>{if(!e.target.isConnected||!e.target.closest?.('.gl-main'))return;if(e.target.matches('.gl-reference'))state.referenceOpen=e.target.open;if(e.target.matches('.gl-stat-explain'))state.statExplainOpen=e.target.open;},true);
 document.addEventListener('scroll',e=>{if(e.target.matches?.('.parent-main')&&e.target.querySelector('.gl-main'))state.scroll=e.target.scrollTop;},true);
-return {render,back,reset,home(){state=stack[0]||{...state,page:'home',scroll:0};stack=[];redraw();},getNavigation:index=>index===0?navigation():{detail:false},getContext:()=>({...state}),scenario(name){if(!['current','ordinary','pending','quiet','empty','full','subjects'].includes(name))return;reset(name);redraw();}};
+return {render,back,reset,takeGrowthOrigin(){
+ const origin=state.growthOrigin;delete state.growthOrigin;return origin;
+},openTimeline(origin){
+ if(window.parentPrototype?.getDemoContext().childIndex!==0||state.page!=='home')return;
+ state.growthOrigin=origin;
+ go({page:'ledger',start:'2026-11-27',end:observation().slice(0,10),subject:'全部',contentType:null});
+},home(){state=stack[0]||{...state,page:'home',scroll:0};stack=[];redraw();},getNavigation:index=>index===0?navigation():{detail:false},getContext:()=>({...state}),scenario(name){if(!['current','ordinary','pending','quiet','empty','full','subjects'].includes(name))return;reset(name);redraw();}};
 })();

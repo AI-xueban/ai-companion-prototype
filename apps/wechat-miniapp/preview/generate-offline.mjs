@@ -57,7 +57,7 @@ for (const name of ['parent-prototype.css', 'homework-prototype.css', 'learning-
   if (!marker || !offline.includes(marker)) throw new Error(`无法定位样式文件：${name}`);
   offline = offline.replace(marker, `<style data-offline-source="${name}">\n${await readFile(join(root, name), 'utf8')}\n</style>`);
 }
-for (const name of ['learning-data.js', 'learning-prototype.js', 'workbench-prototype.js', 'homework-tutor.js', 'homework-prototype.js', 'page-demo-tools.js', 'homework-console.js', 'parent-prototype.js', 'student-accounts.js', 'learning-demo.js', 'homework-tutor-walkthrough.js', 'demo-workspace.js']) {
+for (const name of ['learning-data.js', 'guardian-growth.js', 'learning-prototype.js', 'workbench-prototype.js', 'homework-tutor.js', 'homework-prototype.js', 'page-demo-tools.js', 'homework-console.js', 'parent-prototype.js', 'student-accounts.js', 'learning-demo.js', 'homework-tutor-walkthrough.js', 'demo-workspace.js']) {
   const marker = offline.match(new RegExp(`<script src="${name.replaceAll(".", "\\.")}(?:\\?[^"]*)?"></script>`))?.[0];
   if (!marker || !offline.includes(marker)) throw new Error(`无法定位脚本文件：${name}`);
   const source = (name === 'learning-data.js' ? dataScript : await readFile(join(root, name), 'utf8')).replace(/<\/script/gi, '<\\/script');
@@ -69,8 +69,9 @@ await saveOrCheck('homework-preview.html', offline);
 // blocks, so a UI revision does not silently keep stale login or family logic.
 const specialistName = '教师发布任务-新版预览.html';
 let specialist = await readFile(join(root, specialistName), 'utf8');
-const sharedNames = ['parent-prototype.css', 'homework-prototype.css', 'learning-prototype.css', 'learning-data.js', 'learning-prototype.js', 'workbench-prototype.js', 'homework-tutor.js', 'homework-prototype.js', 'page-demo-tools.js', 'homework-console.js', 'parent-prototype.js'];
+const sharedNames = ['guardian-growth.js', 'parent-prototype.css', 'homework-prototype.css', 'learning-prototype.css', 'learning-data.js', 'learning-prototype.js', 'workbench-prototype.js', 'homework-tutor.js', 'homework-prototype.js', 'page-demo-tools.js', 'homework-console.js', 'parent-prototype.js'];
 for (const name of sharedNames) {
+  if (name === 'guardian-growth.js' && !specialist.includes('data-offline-source="guardian-growth.js"')) specialist = specialist.replace('<script data-offline-source="learning-prototype.js">','<script data-offline-source="guardian-growth.js"></script>\n<script data-offline-source="learning-prototype.js">');
   const tag = name.endsWith('.css') ? 'style' : 'script';
   const escapedName = name.replaceAll('.', '\\.');
   if (name === 'homework-tutor.js' && !specialist.includes('data-offline-source="homework-tutor.js"')) specialist = specialist.replace('<script data-offline-source="homework-prototype.js">', '<script data-offline-source="homework-tutor.js"></script>\n<script data-offline-source="homework-prototype.js">');
