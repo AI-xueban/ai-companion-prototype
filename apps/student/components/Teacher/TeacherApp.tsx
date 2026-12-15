@@ -249,7 +249,7 @@ export const TeacherApp: React.FC<TeacherAppProps> = ({ onSwitchBack, initialRol
             user={teacherUser}
             currentClassId={currentClassId}
             onClassChange={setCurrentClassId}
-            showClassSelector={!['profile', 'inbox'].includes(activePage) && !isReportPage && !isSchoolReport && !['school-device-control', 'school-device-usage', 'device-overview', 'cabinet', 'tablet', 'device-usage', 'device-alert', 'face-library'].includes(activePage)}
+            showClassSelector={!['profile', 'inbox', 'school', 'classes', 'teachers', 'students'].includes(activePage) && !isReportPage && !isSchoolReport && !['school-device-control', 'school-device-usage', 'device-overview', 'cabinet', 'tablet', 'device-usage', 'device-alert', 'face-library'].includes(activePage)}
             showMessages={!['profile', 'inbox'].includes(activePage) && !isReportPage && !isSchoolReport}
           />
         )}

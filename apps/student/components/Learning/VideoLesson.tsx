@@ -40,6 +40,8 @@ interface VideoLessonProps {
   knowledgePreview?: { title: string; steps: string[]; playlistSteps?: string[][] };
   onWatched?: () => void;
   onPractice?: () => void;
+  /** Query prototype playback: reuse controls without writing progress or granting rewards. */
+  preview?: { title: string; initialSeconds: number; onProgress: (seconds: number) => void };
   onComplete: (action?: 'lesson-practice') => void;
   onExit: () => void;
   task?: Task | null;
@@ -167,7 +169,7 @@ const LESSON_DB: Record<string, LessonData> = {
   }
 };
 
-export const VideoLesson: React.FC<VideoLessonProps> = ({ embedded: embeddedMode, initialFullscreen = false, onTitleChange, onComplete, onExit: exitVideo, task, onRewardGranted, knowledgePreview, onWatched, onPractice }) => {
+export const VideoLesson: React.FC<VideoLessonProps> = ({ embedded: embeddedMode, initialFullscreen = false, onTitleChange, onComplete, onExit: exitVideo, task, onRewardGranted, knowledgePreview, onWatched, onPractice, preview }) => {
   const [fullscreen, setFullscreen] = useState(initialFullscreen);
   const embedded = Boolean(embeddedMode && !fullscreen);
   const onExit = () => { if (fullscreen) setFullscreen(false); else exitVideo(); };
@@ -200,11 +202,11 @@ export const VideoLesson: React.FC<VideoLessonProps> = ({ embedded: embeddedMode
   const [retryFlash, setRetryFlash] = useState(false);
   const sectionPlaylist = task?.sectionVideoPlaylist;
 
-  const displayTitle = isScopeSyncLesson && activeSyncLesson?.title
+  const displayTitle = preview?.title ?? (isScopeSyncLesson && activeSyncLesson?.title
     ? activeSyncLesson.title
     : isKgMicroLessonTask(task) && task?.title
       ? task.title
-      : data.title;
+      : data.title);
   useEffect(() => { if (displayTitle) onTitleChange?.(displayTitle); }, [displayTitle, onTitleChange]);
   const syncKpoints = activeSyncLesson
     ? activeSyncLesson.kpoint_list.map((k) => k.title)
@@ -214,9 +216,12 @@ export const VideoLesson: React.FC<VideoLessonProps> = ({ embedded: embeddedMode
     : data.duration;
 
   // 2. Player State
-  const [isPlaying, setIsPlaying] = useState(() => isKgMicroLessonTask(task));
+  const [isPlaying, setIsPlaying] = useState(() => Boolean(preview) || isKgMicroLessonTask(task));
   const [progress, setProgress] = useState(0); // 0-100
-  const [currentTime, setCurrentTime] = useState(0); // seconds
+  const [currentTime, setCurrentTime] = useState(preview?.initialSeconds ?? 0); // seconds
+  const previewProgressRef = useRef(preview?.onProgress);
+  previewProgressRef.current = preview?.onProgress;
+  useEffect(() => { previewProgressRef.current?.(currentTime); }, [currentTime]);
   const [playbackSpeed, setPlaybackSpeed] = useState(1.0);
   const [videoQuality, setVideoQuality] = useState<'hd' | 'uhd'>('hd');
   const [effectiveWatchedSec, setEffectiveWatchedSec] = useState(0);
@@ -225,7 +230,7 @@ export const VideoLesson: React.FC<VideoLessonProps> = ({ embedded: embeddedMode
   
   // 3. UI State
   const [activeTabId, setActiveTabId] = useState(data.tabs[0].id);
-  const [sidePanelOpen, setSidePanelOpen] = useState(() => !isKgMicroLessonTask(task));
+  const [sidePanelOpen, setSidePanelOpen] = useState(() => !preview && !isKgMicroLessonTask(task));
   
   // Ref for auto-scrolling dialogue
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -255,6 +260,7 @@ export const VideoLesson: React.FC<VideoLessonProps> = ({ embedded: embeddedMode
   }, [isScopeSyncLesson, task?.id]);
 
   useEffect(() => {
+    if (preview) return;
     setSidePanelOpen(!isKgMicroLessonTask(task));
   }, [task?.id, task?.aiReasoning]);
 
@@ -451,6 +457,7 @@ export const VideoLesson: React.FC<VideoLessonProps> = ({ embedded: embeddedMode
     : task?.id ?? `video_${activeSubject}_${data.title}`;
 
   const handleCompleteLesson = () => {
+    if (preview) { onComplete(); return; }
     if (knowledgePreview) {
       setIsPlaying(false);
       setShowEndPrompt(false);
@@ -555,6 +562,7 @@ export const VideoLesson: React.FC<VideoLessonProps> = ({ embedded: embeddedMode
   }, [activeSyncLesson?.id, isScopeSyncLesson, playbackError]);
 
   useEffect(() => {
+    if (preview) return;
     if (!thresholdReached && effectiveWatchRatio >= requiredWatchRatio) {
       setThresholdReached(true);
       const xpPreview = playbackDuration < 180 ? 15 : playbackDuration <= 480 ? 20 : 25;
@@ -1015,6 +1023,7 @@ export const VideoLesson: React.FC<VideoLessonProps> = ({ embedded: embeddedMode
                type="button"
                aria-label="返回"
                onClick={() => {
+                 if (preview) { onExit(); return; }
                  if (playbackError) {
                    onExit();
                    return;
@@ -1137,7 +1146,7 @@ export const VideoLesson: React.FC<VideoLessonProps> = ({ embedded: embeddedMode
              </AnimatePresence>
              
              {/* Top Overlay: Title */}
-             <div className="absolute top-0 left-0 right-0 p-4 flex justify-end items-start bg-gradient-to-b from-black/60 to-transparent opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity duration-300 z-20 pointer-events-none">
+             <div style={preview ? { paddingRight: '8rem', paddingLeft: '4rem' } : undefined} className="absolute top-0 left-0 right-0 p-4 flex justify-end items-start bg-gradient-to-b from-black/60 to-transparent opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity duration-300 z-20 pointer-events-none">
                  <div className={`text-right pointer-events-none ${!sidePanelOpen && isScopeSyncLesson ? 'mt-10' : ''}`}>
                      <h2 className="text-white font-bold text-sm md:text-base shadow-sm">{displayTitle}</h2>
                      <span className="text-white/60 text-xs font-mono">{knowledgePreview ? knowledgePreview.title : `${activeSubject}课堂`}</span>

@@ -10,9 +10,11 @@ import type { DemoLockType } from './DeviceLockDemo';
 import { PrinterConnectionScenario } from './PrinterConnectionScenario';
 import { printerDemoScenarios, type PrinterDemoScenarioId } from './printerDemoScenarios';
 
-import type { ControlExceptionDemo } from '../Teacher/data/controlExceptionDemo';
+import { controlExceptionScenarios, type ControlExceptionDemo } from '../Teacher/data/controlExceptionDemo';
+import { TOPIC_DEMO_SCENARIOS, getTopicDemoScenario, setTopicDemoScenario, subscribeTopicDemo, type TopicDemoScenario } from '../../services/lumiTopicRecommendations';
 
 interface DemoControlsProps {
+    onOpenCompositionScore?: () => void;
     onOpenComposition?: (language: 'chinese' | 'english', scenario?: CompositionDemoScenario) => void;
     onControlException?: (scenario: ControlExceptionDemo) => void;
     onSwitchPersona: (type: UserPersona, calibrated?: boolean, grade?: string) => void;
@@ -36,7 +38,9 @@ interface DemoControlsProps {
 }
 
 export const DemoControls: React.FC<DemoControlsProps> = ({ 
+    onOpenCompositionScore,
     onOpenComposition,
+    onControlException,
     onSwitchPersona, 
     onSwitchMode,
     onSwitchTeacherRole,
@@ -63,6 +67,8 @@ export const DemoControls: React.FC<DemoControlsProps> = ({
     const [printerDemoScenario, setPrinterDemoScenario] = useState<PrinterDemoScenarioId>('same-wifi');
     const [resetComplete, setResetComplete] = useState(false);
     const [selectedMode, setSelectedMode] = useState(currentMode);
+    const [topicScenario, setTopicScenario] = useState(getTopicDemoScenario);
+    useEffect(() => subscribeTopicDemo(() => setTopicScenario(getTopicDemoScenario())), []);
 
     useEffect(() => setSelectedMode(currentMode), [currentMode]);
 
@@ -117,6 +123,8 @@ export const DemoControls: React.FC<DemoControlsProps> = ({
                           <label className="block">场景<select aria-label="作文验收场景" className="mt-1 w-full rounded-lg bg-gray-800 p-2" value={essayScenario} onChange={event=>{setEssayScenario(event.target.value as CompositionDemoScenario);if(event.target.value==='feedback')setEssayLanguage('english');}}>{compositionDemoScenarios.map(item=><option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
                           <button type="button" className="w-full rounded-lg bg-brand py-3 text-white" onClick={()=>{onOpenComposition?.(essayLanguage,essayScenario);setIsOpen(false);}}>进入作文验收场景</button>
                         </fieldset>
+                            <button type="button" className="w-full py-2 px-3 rounded-lg bg-white/10 text-white text-xs" onClick={() => { onOpenCompositionScore?.(); setIsOpen(false); }}>作文分档激励动画</button>
+
                         <div className="p-1 bg-white/10 rounded-xl grid grid-cols-3 gap-1">
                             <button 
                                 type="button"
@@ -168,6 +176,11 @@ export const DemoControls: React.FC<DemoControlsProps> = ({
                         ) : (
                           <>
                         {/* Scenario Switcher */}
+                        <div className="space-y-2 border-t border-white/10 pt-3">
+                            <label htmlFor="lumi-topic-signals" className="block text-xs font-bold text-white">小晤 · 推荐可用记录</label>
+                            <select id="lumi-topic-signals" aria-label="小晤推荐记录演示" value={topicScenario} onChange={event => { setTopicDemoScenario(event.target.value as TopicDemoScenario); setIsOpen(false); }} className="w-full rounded-lg bg-gray-800 p-2 text-xs text-white">{TOPIC_DEMO_SCENARIOS.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}</select>
+                            <p className="text-xs leading-relaxed text-gray-400">进入小晤查看推荐变化。仅切换推荐样例，不修改学生资料或清空当前对话。</p>
+                        </div>
                         <div className="space-y-3 pt-2 border-t border-white/10">
                             <label className="block text-[10px] font-medium text-gray-300">
                                 打印机演示场景

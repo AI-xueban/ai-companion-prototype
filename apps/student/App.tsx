@@ -144,7 +144,7 @@ const DEMO_TOOL_RAIL_WIDTH = 96;
 
 const demoEntryParams = new URLSearchParams(window.location.search);
 const requestedCompositionDemo = demoEntryParams.get('composition-demo');
-const initialCompositionDemo: CompositionDemoScenario | undefined = APP_CONFIG.features.demoControls && ['photos','history-count','history-age','submission','feedback'].includes(requestedCompositionDemo || '') ? requestedCompositionDemo as CompositionDemoScenario : undefined;
+const initialCompositionDemo: CompositionDemoScenario | undefined = APP_CONFIG.features.demoControls && ['photos','history-count','history-age','submission','feedback','score'].includes(requestedCompositionDemo || '') ? requestedCompositionDemo as CompositionDemoScenario : undefined;
 const initialCompositionLanguage = initialCompositionDemo==='feedback'||demoEntryParams.get('language') === 'english' ? 'english' : 'chinese';
 const App: React.FC = () => {
   // --- Global Mode State ---
@@ -843,7 +843,7 @@ const App: React.FC = () => {
   };
 
   const demoControls = APP_CONFIG.features.demoControls ? (
-    <DemoControls onOpenComposition={(language,scenario) => { setAppMode('student'); setJourneyPhase('dashboard'); setCompositionDemo(scenario); setCompositionDemoRun(run=>run+1); setCompositionLanguage(language); }}
+    <DemoControls onOpenCompositionScore={() => { setAppMode('student'); setJourneyPhase('dashboard'); setCompositionDemo('score'); setCompositionDemoRun(run=>run+1); setCompositionLanguage('chinese'); }} onOpenComposition={(language,scenario) => { setAppMode('student'); setJourneyPhase('dashboard'); setCompositionDemo(scenario); setCompositionDemoRun(run=>run+1); setCompositionLanguage(language); }}
       onControlException={scenario => { setControlException(scenario); setTeacherEntryRole('school-admin'); setAppMode('teacher'); }}
       onSwitchPersona={handlePersonaSwitch}
       onSwitchMode={setAppMode}

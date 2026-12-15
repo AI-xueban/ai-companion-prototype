@@ -5,8 +5,9 @@ import { SAMPLES, newInput, type CompositionReport, type Language, type Photo } 
 import { compositionHistoryCutoff, visibleCompositionHistory } from './compositionPolicy';
 import './compositionBoundaryDemo.css';
 
-export type CompositionDemoScenario = 'photos' | 'history-count' | 'history-age' | 'submission' | 'feedback';
+export type CompositionDemoScenario = 'photos' | 'history-count' | 'history-age' | 'submission' | 'feedback' | 'score';
 export const compositionDemoScenarios = [
+  { id: 'score', label: '作文分档激励动画' },
   { id: 'feedback', label: '英文反馈生成与缺省' },
   { id: 'submission', label: '批改等待与异常' },
   { id: 'photos', label: '4张照片上限' },

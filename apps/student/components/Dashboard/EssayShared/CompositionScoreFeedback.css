@@ -1,0 +1,44 @@
+.composition-host .cmp-score-feedback{--score-ink:#5b5b6c;--score-wash:#f5f5f8;position:relative;display:flex;align-items:center;flex-shrink:0;width:calc(100% - 40px);max-width:760px;box-sizing:border-box;margin:0 auto 12px;padding:14px 40px 14px 24px;border:0;border-radius:14px;background:var(--score-wash);color:#283249;overflow:hidden}
+.composition-host .cmp-score-feedback.tier-polish{--score-ink:#7063a8;--score-wash:#f3f0fb}
+.composition-host .cmp-score-feedback.tier-good{--score-ink:#47758e;--score-wash:#edf5f9}
+.composition-host .cmp-score-feedback.tier-excellent{--score-ink:#9b7736;--score-wash:#fbf4e6}
+.composition-host .cmp-score-feedback-text{position:relative;z-index:1;display:flex;align-items:center;gap:22px;min-width:0}
+.composition-host .cmp-score-feedback .cmp-score-result{display:flex;align-items:baseline;flex-shrink:0;margin:0;padding-right:22px;border-right:1px solid color-mix(in srgb,var(--score-ink) 18%,transparent);font-size:12px;line-height:1.2;color:var(--score-ink);font-variant-numeric:tabular-nums}
+.composition-host .cmp-score-result>strong{font-size:32px;font-weight:700;letter-spacing:-1px;color:inherit;display:inline-block;animation:cmp-score-settle var(--score-motion) cubic-bezier(.2,.8,.2,1) both}
+.composition-host .cmp-score-result>span{font:inherit;color:inherit;opacity:.7;margin-left:5px}
+.composition-host .cmp-score-feedback .cmp-score-message{margin:0;font-size:17px;font-weight:600;line-height:1.6;color:#3b3c49;animation:cmp-score-reveal var(--score-motion) ease both}
+.composition-host .tier-start .cmp-score-message{font-weight:500}
+.composition-host .tier-good .cmp-score-result>strong,.composition-host .tier-excellent .cmp-score-result>strong{animation-name:cmp-score-soft-pop}
+.composition-host .cmp-score-dismiss{position:absolute;right:4px;top:50%;translate:0 -50%;width:32px;height:32px;border:0;background:none;color:#97939a;font-size:20px;line-height:32px;z-index:2}
+.composition-host .cmp-score-preview-stage{flex:none}
+.composition-host .cmp-score-preview-context{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);flex:1;min-height:0;gap:0;margin:0 20px 16px;border:1px solid #ebedf1;border-radius:20px;overflow:hidden;background:white}
+.composition-host .cmp-score-preview-paper{padding:14px 20px;overflow:auto;background:#f4f6f8;scrollbar-width:thin}
+.composition-host .cmp-score-preview-paper img{display:block;width:100%;height:auto;border-radius:2px}
+.composition-host .cmp-score-preview-notes{overflow:auto;padding:20px;scrollbar-width:thin}
+.composition-host .cmp-score-preview-notes>h2{margin:0 0 16px;font-size:15px;font-weight:650;color:#273247}
+.composition-host .cmp-score-preview-notes section{position:relative;padding:0 0 16px;margin:0 0 16px;border-bottom:1px solid #edf0f4}
+.composition-host .cmp-score-preview-notes h3{margin:0 0 10px;padding-left:26px;font-size:13px;color:#576477;font-weight:500;line-height:20px}
+.composition-host .cmp-score-preview-notes blockquote{margin:0 0 10px;padding:12px;border-radius:10px;background:#f7f9fb;font-size:13px;line-height:1.8;color:#334155}
+.composition-host .cmp-score-preview-notes p{margin:0;font-size:12px;line-height:1.8;color:#7a8495}
+.composition-host .cmp-score-preview-note-number{position:absolute;top:0;left:0;width:20px;height:20px;border-radius:50%;background:#edf5f1;color:#599078;text-align:center;font:12px/20px sans-serif}
+.composition-host .cmp-score-particles{position:absolute;inset:0;pointer-events:none}
+.composition-host .cmp-score-particles i{position:absolute;left:calc(64% + var(--particle-x)/3);top:var(--particle-y);width:5px;height:5px;background:#bacbd6;clip-path:polygon(50% 0,62% 35%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 35%);animation:cmp-score-star var(--score-motion) ease both}
+.composition-host .tier-excellent .cmp-score-particles i{width:3px;height:6px;clip-path:none;border-radius:1px;transform:rotate(var(--particle-turn));background:#ceb581;animation-name:cmp-score-confetti}
+.composition-host .tier-excellent .cmp-score-particles i:nth-child(2n){background:#cec3a6}
+@keyframes cmp-score-settle{0%{transform:translateY(4px)}35%,100%{transform:translateY(0)}}
+@keyframes cmp-score-reveal{0%{transform:translateY(2px)}45%,100%{transform:translateY(0)}}
+@keyframes cmp-score-soft-pop{0%{transform:scale(.96)}25%{transform:scale(1.06)}55%,100%{transform:scale(1)}}
+@keyframes cmp-score-star{0%,10%,100%{opacity:0;transform:scale(.2)}35%,65%{opacity:.7;transform:scale(1)}}
+@keyframes cmp-score-confetti{0%,15%{opacity:0;translate:0 -6px}40%{opacity:.7}100%{opacity:0;translate:0 18px;rotate:70deg}}
+.composition-host .cmp-score-feedback.is-quiet *{animation:none!important}.composition-host .cmp-score-feedback.is-quiet .cmp-score-particles{display:none}
+@media(prefers-reduced-motion:reduce){.composition-host .cmp-score-feedback *{animation:none!important}.composition-host .cmp-score-particles{display:none}}
+.cmp-score-review-panel{position:fixed;z-index:10000;bottom:76px;right:16px;width:260px;color:#f8fafc;background:#182131f5;border:1px solid #475569;border-radius:12px;font:13px/1.6 system-ui,sans-serif}
+.cmp-score-review-panel .cmp-score-panel-toggle{display:flex;justify-content:space-between;width:100%;padding:10px 12px;border:0;border-radius:12px;background:transparent;color:inherit;font:inherit}
+.cmp-score-panel-toggle span{color:#b8b3d8;font-size:12px}
+.cmp-score-review-panel .boundary-body{display:grid;gap:12px;padding:12px;max-height:55vh;overflow:auto}
+.cmp-score-review-panel .boundary-body>label{display:grid;gap:6px}
+.cmp-score-review-panel .boundary-body>.cmp-score-motion-toggle{display:flex;align-items:center;gap:6px}
+.cmp-score-review-panel .boundary-body button{min-height:36px;padding:6px 10px;border:1px solid #64748b;border-radius:8px;background:#334155;color:#fff}
+.cmp-score-review-panel .boundary-body select{width:100%;padding:8px;border:1px solid #64748b;border-radius:8px;background:#334155;color:#fff}
+.cmp-score-review-panel .boundary-body p{margin:0;color:#cbd5e1}
+@container(max-width:540px){.composition-host .cmp-score-feedback{padding-left:16px}.composition-host .cmp-score-feedback-text{gap:12px}.composition-host .cmp-score-feedback .cmp-score-result{padding-right:12px}.composition-host .cmp-score-feedback .cmp-score-message{font-size:15px}}

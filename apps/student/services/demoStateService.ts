@@ -1,6 +1,7 @@
 import { SPEAKING_DAILY_QUOTA_KEY } from './speakingDailyQuota';
 import { resetCompositionQuota } from './compositionQuota';
 import { clearPaperDocuments } from './printedFileService';
+import { resetTopicDemo } from './lumiTopicRecommendations';
 
 const LOCAL_STORAGE_KEYS = new Set([
   SPEAKING_DAILY_QUOTA_KEY,
@@ -64,6 +65,7 @@ function removeProjectEntries(
 
 export function resetDemoPersistentState(): number {
   if (typeof window === 'undefined') return 0;
+  resetTopicDemo();
   void resetCompositionQuota().catch(console.error);
   void clearPaperDocuments().catch(console.error);
 
