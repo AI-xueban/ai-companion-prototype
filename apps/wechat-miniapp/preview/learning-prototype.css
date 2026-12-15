@@ -528,11 +528,12 @@
 .cl-learning .cl-period-with-scope>.cl-period-picker>span{gap:3px}
 .cl-learning .cl-period-with-scope>.cl-period-date{flex-shrink:0;font-size:12px;margin-left:0}
 .cl-learning .cl-row .cl-row-time,.cl-learning p.cl-row-time{display:block;font-size:12px;line-height:20px;color:#71899b;margin:4px 0 0;white-space:normal;font-variant-numeric:tabular-nums}
-.cl-learning .cl-correction-times{margin-top:12px;border-top:1px solid #e3edf4;font-size:13px;line-height:1.6;color:#58788f}
-.cl-learning .cl-correction-times summary{display:flex;align-items:center;justify-content:space-between;min-height:44px;gap:10px;cursor:pointer;list-style:none}
+.cl-learning .cl-correction-times{margin-top:4px;font-size:12px;line-height:20px;color:#71899b}
+.cl-learning .cl-correction-times summary{display:flex;align-items:center;justify-content:space-between;min-height:36px;gap:10px;cursor:pointer;list-style:none}
 .cl-learning .cl-correction-times summary::-webkit-details-marker{display:none}
 .cl-learning .cl-correction-times summary:focus-visible{outline:2px solid #1687df;outline-offset:2px;border-radius:6px}
-.cl-learning .cl-correction-times .cl-times-open{display:none}
-.cl-learning .cl-correction-times[open] .cl-times-closed{display:none}
-.cl-learning .cl-correction-times[open] .cl-times-open{display:inline}
-.cl-learning .cl-correction-time-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:9px 0;border-top:1px solid #edf2f6;font-variant-numeric:tabular-nums}
+.cl-learning .cl-correction-time-row{padding:6px 0;font-variant-numeric:tabular-nums}
+.cl-learning .cl-correction-time-inline{margin:5px 0 0;font-size:12px;line-height:20px;color:#71899b;font-variant-numeric:tabular-nums}
+.cl-learning .cl-row.cl-subject-time-row{display:block}
+.cl-learning .cl-subject-time-row>strong{font-size:14px;color:#193d59}
+.cl-learning .cl-subject-time-row>p:not(.cl-correction-time-inline){margin:6px 0 0;font-size:13px;line-height:21px;color:#58788f}

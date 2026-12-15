@@ -60,7 +60,14 @@ window.workbenchPrototype = (() => {
     const compact=value=>String(value||'').replace(/有订正\s*(\d+)\s*道\s*·\s*已改对\s*(\d+)\s*道/g,'订正$1道：改对$2');
     if(correctionRoute?.page==='student'){
       cards=cards.map(c=>({...c,text:c.text?compact(c.text):c.text,rows:c.rows.map(r=>({...r,detail:r.detail?compact(r.detail):r.detail}))}));
-      if(state.view==='homeroom'&&cards.length===2&&cards[1].rows.length===1){const only=cards[1].rows[0];cards=[{...cards[0],text:only.title+' · '+only.detail}];}
+      if(state.view==='homeroom'&&cards.length===2){
+        const times=cards[0].correctionTimes||[],subjects=[...new Set(times.map(e=>e.subject))];
+        cards[0]={...cards[0],correctionTimes:undefined};
+        const rows=cards[1].rows.map(r=>({...r,correctionTimes:times.filter(e=>e.subject===r.title)}));
+        for(const subject of subjects)if(!rows.some(r=>r.title===subject))rows.push({title:subject,detail:'本期订正了此前的错题',correctionTimes:times.filter(e=>e.subject===subject)});
+        cards[1]={...cards[1],rows};
+        if(rows.length===1){const only=rows[0];cards=[{...cards[0],text:only.title+' · '+only.detail,correctionTimes:only.correctionTimes}];}
+      }
     }
     return cards;
   }
@@ -73,15 +80,15 @@ window.workbenchPrototype = (() => {
     return '<div class="cl-period cl-compact-period'+(!model.home?' cl-period-with-scope':'')+'">'+(!model.home?'<span class="cl-period-scope" title="'+esc(model.scope)+'" aria-label="'+esc(model.scope)+'">'+esc(model.scope.replace(/ · /g,'·'))+'</span>':'')+(model.periods.length?buttons:'')+'<span class="cl-period-date" title="'+esc(model.date)+'">'+(model.date.startsWith('订正提交区间')?'<small>订正提交区间</small>':'')+esc(dateText)+'</span></div>';
   }
   function correctionTimeRecords(times){
-    if(times===undefined)return '';
-    if(!times.length)return '<p class="cl-row-time">本期暂无订正</p>';
+    if(!times?.length)return '';
     const first=times[0],latest=first.date.slice(5).replace('-','/')+' '+first.time;
-    return '<details class="cl-correction-times"><summary><span class="cl-times-closed">最近订正 '+esc(latest)+'</span><span class="cl-times-open">订正时间记录</span><span aria-hidden="true">⌄</span></summary><div>'+times.map(e=>'<div class="cl-correction-time-row"><time datetime="'+esc(e.date+'T'+e.time)+'">'+esc(e.date.slice(5).replace('-','/')+' '+e.time)+'</time><span>'+esc(e.subject)+'</span></div>').join('')+'</div></details>';
+    if(times.length===1)return '<p class="cl-correction-time-inline">最近订正 '+esc(latest)+'</p>';
+    return '<details class="cl-correction-times"><summary><span>最近订正 '+esc(latest)+'</span><span aria-hidden="true">⌄</span></summary><div>'+times.slice(1).map(e=>'<div class="cl-correction-time-row"><time datetime="'+esc(e.date+'T'+e.time)+'">'+esc(e.date.slice(5).replace('-','/')+' '+e.time)+'</time></div>').join('')+'</div></details>';
   }
   function renderCorrection() {
     const m=correctionModel(), base=correctionRoute||{page:'home'};
     if(typeof requestAnimationFrame==='function')requestAnimationFrame(()=>{const panel=document.getElementById('dw-state');if(!panel)return;let note=document.getElementById('tl-demo-note');if(!note){note=document.createElement('span');note.id='tl-demo-note';panel.appendChild(note);}note.textContent='教师学情演示数据 · '+m.snapshot.replace(' · 演示数据','');});
-    const row=x=>`<${x.route?'button':'div'} class="cl-row" ${x.route?`onclick="${correctionAction(x.route)}"`:''}><span><strong>${esc(shortSourceLabel(x.title))}</strong>${x.detail?`<small>${esc(x.detail)}</small>`:''}${x.correctionTime!==undefined?`<small class="cl-row-time">${x.correctionTime?'最近订正 '+esc(x.correctionTime):'本期暂无订正'}</small>`:''}</span><span class="cl-value ${esc(x.state||'')}">${esc(x.value||'')}${x.route?' ›':''}</span></${x.route?'button':'div'}>`;
+    const row=x=>x.correctionTimes!==undefined?'<div class="cl-row cl-subject-time-row"><strong>'+esc(x.title)+'</strong>'+(x.detail?'<p>'+esc(x.detail)+'</p>':'')+correctionTimeRecords(x.correctionTimes)+'</div>':`<${x.route?'button':'div'} class="cl-row" ${x.route?`onclick="${correctionAction(x.route)}"`:''}><span><strong>${esc(shortSourceLabel(x.title))}</strong>${x.detail?`<small>${esc(x.detail)}</small>`:''}${x.correctionTime!==undefined?`<small class="cl-row-time">${x.correctionTime?'最近订正 '+esc(x.correctionTime):'本期暂无订正'}</small>`:''}</span><span class="cl-value ${esc(x.state||'')}">${esc(x.value||'')}${x.route?' ›':''}</span></${x.route?'button':'div'}>`;
     const updated=(m.home||correctionRoute?.page==='week')&&['subject','homeroom'].includes(state.view);
     if(correctionRoute?.page==='ranking')return '<div class="cl-learning tl-ranking">'+correctionPeriodToolbar(m)+teacherRankCard(m,true)+'</div>';
     const cards=teacherCards(m).map(c=>c.topRanking?teacherRankCard(m):c.summary?teacherSummary(c):`<section class="cl-card ${c.layout==='entries'?'cl-entries':c.layout==='questions'?'cl-question-list':''}">${c.title || c.action ? `<div class="cl-head"><h3>${esc(c.title)}</h3>${c.action?`<button onclick="${correctionAction(c.summary?{...base,page:'explain'}:c.route)}">${esc(c.action)}${c.summary?' ⓘ':' ›'}</button>`:''}</div>` : ''}${c.browseModes?`<div class="cl-browse-modes" role="group" aria-label="错题分组方式">${c.browseModes.map(mode=>`<button aria-pressed="${mode.active}" onclick="workbenchPrototype.correctionMode('${mode.id}')">${mode.label}</button>`).join('')}</div>`:''}${c.summary?`<button class="cl-summary" aria-label="查看学生订正情况" onclick="${correctionAction(c.route)}"><span><b>${c.summary.questions}<small>道</small></b>错题</span><span><b>${c.summary.people}<small>人</small></b>涉及学生</span><span><b>${c.summary.submitted}<small>人</small></b>有订正</span><span><b>${c.summary.fixed}<small>人</small></b>全部改对</span><i>›</i></button>`:''}${c.text?`<p class="cl-text">${esc(c.text)}</p>`:''}${correctionTimeRecords(c.correctionTimes)}${c.states?`<div class="cl-states">${c.states.map(s=>`<button class="${s.id} ${s.active?'active':''}" aria-pressed="${s.active}" onclick="${correctionAction(s.route)}"><b>${s.value}<small> 人</small></b><span>${s.label}</span></button>`).join('')}</div>`:''}${c.rows.map(row).join('')}${!c.rows.length&&!c.text&&!c.summary&&!c.states&&!c.note?'<p class="cl-muted">当前范围暂无记录</p>':''}${c.note?`<p class="cl-muted">${esc(c.note)}</p>`:''}</section>`);

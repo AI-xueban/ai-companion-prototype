@@ -28,3 +28,15 @@ const wrongSubject=page({page:'student',studentId:'c1-s01',subject:'英语'});as
 const noAccess={...report,roster:report.roster.filter(s=>s.id!=='c1-s01')},vm=c.correctionPage(noAccess,ctx,{page:'roster'});assert(!JSON.stringify(c.withCorrectionTimes(noAccess,ctx,{page:'roster'},vm)).includes('19:20'));
 assert.equal(JSON.stringify(report),original);
 console.log('PASS correction times: existing roster/progress/detail, 41-day original, pending latest, period/subject, dedup, no cohort mutation, school/roster authorization; no new entry or filter.');
+
+const vmRuntime=require('node:vm'),rosterApi=require('../miniprogram/services/schoolDemoRoster.ts');
+const renderer=fs.readFileSync(__dirname+'/workbench-prototype.js','utf8');
+function preview(api=c){const window={learningData:l,schoolDemoRoster:rosterApi,correctionLearning:api},panel={scrollTop:0,addEventListener(){}};const document={addEventListener(){},getElementById:id=>id==='teacher-tab-panel'?panel:null,querySelector:()=>null};vmRuntime.runInNewContext(renderer,{window,document,location:{search:''},URLSearchParams});window.workbenchPrototype.view('homeroom');return window.workbenchPrototype;}
+const browser=preview();browser.correctionGo({page:'student',studentId:'c1-s06'});let html=browser.renderLearning();
+assert(!html.includes('订正时间记录'));assert(!html.includes('<details class="cl-correction-times">'));
+const subjectSections=[...html.matchAll(/<div class="cl-row cl-subject-time-row">([\s\S]*?)<\/div>/g)].map(m=>m[1]);
+assert(subjectSections.some(s=>s.includes('数学')&&s.includes('10/12 17:20')));assert(subjectSections.some(s=>s.includes('语文')&&s.includes('10/09 16:13')));
+browser.correctionGo({page:'student',studentId:'c1-s01'});html=browser.renderLearning();assert.equal((html.match(/<section class="cl-card /g)||[]).length,1);assert(html.includes('10/12 17:20'));assert(!html.includes('<details class="cl-correction-times">'));
+const multiple=preview({...c,withCorrectionTimes(...args){const p=c.withCorrectionTimes(...args);if(args[2].page==='student')p.cards[0].correctionTimes=[{id:'first',date:'2026-10-12',time:'17:20',subject:'数学'},{id:'second',date:'2026-10-11',time:'18:15',subject:'数学'},{id:'archived',date:'2026-10-10',time:'16:30',subject:'历史'}];return p;}});
+multiple.correctionGo({page:'student',studentId:'c1-s01'});html=multiple.renderLearning();assert.equal((html.match(/<details class="cl-correction-times">/g)||[]).length,1);assert.equal((html.match(/10\/12 17:20/g)||[]).length,1);assert(html.includes('10/11 18:15'));assert(html.includes('历史'));assert(html.includes('10/10 16:30'));assert(html.includes('本期订正了此前的错题'));
+console.log('PASS time placement: each subject retains its own dates, one record is static, multiple dates expand without repeating latest, single-subject card remains merged, archived-only subject dates remain visible.');
