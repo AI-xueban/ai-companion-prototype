@@ -226,7 +226,7 @@ export function teacherListGradingStatus(progress: ReturnType<typeof teacherGrad
 export function canUseAIExplanation(q:GradingQuestion){return isFormalGrade(q)&&!q.explanationInvalidated&&!(q.decisionSource==='teacher'&&typeof q.aiCorrect==='boolean'&&q.aiCorrect!==q.correct);}
 export function releaseQuestion(q:GradingQuestion,at:string){if(!isFormalGrade(q))return false;q.releasedSignature=gradingSignature(q);q.releasedAt=at;return true;}
 export function gradeLabel(q:GradingQuestion):string {
-  return ({queued:'等待批改',processing:'正在批改',failed:'批改失败',review:'待核对',unreadable:'无法批改','no-answer':'暂无答案',unanswered:'未作答'} as Record<string,string>)[q.state]||(isFormalGrade(q)?q.correct?'答对':'答错':'待核对');
+  return ({queued:'等待批改',processing:'正在批改',failed:'批改失败',review:'待复核',unreadable:'无法批改','no-answer':'暂无答案',unanswered:'未作答'} as Record<string,string>)[q.state]||(isFormalGrade(q)?q.correct?'答对':'答错':'待核对');
 }
 export function parentGradeLabel(q:GradingQuestion){return gradeLabel(q);}
 export function gradingProgress(questions:GradingQuestion[],_parent=false){

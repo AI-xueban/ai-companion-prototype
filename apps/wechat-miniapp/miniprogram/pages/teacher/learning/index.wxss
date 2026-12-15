@@ -224,3 +224,7 @@
 .cl-browse-modes{display:flex;gap:8rpx;padding:8rpx;background:#edf3f7;border-radius:20rpx;margin:12rpx 0 20rpx}.cl-browse-modes button{flex:1;margin:0;min-height:88rpx;line-height:88rpx;padding:0 16rpx;border-radius:16rpx;background:transparent;font-size:28rpx;color:#688395}.cl-browse-modes button::after{border:0}.cl-browse-modes button.active{background:#fff;color:#247fa6;font-weight:700}
 
 .cl-learning .cl-question-list .cl-row{display:flex;flex-direction:column;align-items:stretch;gap:20rpx;min-height:184rpx}.cl-learning .cl-question-list .cl-row-title{display:block;font-size:30rpx;line-height:1.75;font-weight:500}.cl-learning .cl-question-list .cl-value{align-self:flex-end;font-size:26rpx}
+
+.cl-learning.cl-explanation .cl-card{margin:0;padding:28rpx 0;border:0;border-bottom:1rpx solid #dce8ef;border-radius:0;background:transparent;box-shadow:none}
+.cl-learning.cl-explanation .cl-head{margin-bottom:16rpx}
+.cl-learning.cl-explanation .cl-text{margin:0;line-height:1.7}

@@ -82,10 +82,33 @@ export function correctionPersonalView(report:LearningReport,studentId:string,ra
     ...(base.unknownCount?[{name:'知识点暂未明确',label:'未关联知识点',topicIndex:base.topicOptions.indexOf('知识点暂未明确')-1,...count(questions.filter(q=>!q.knowledge))}]:[])];
   return {...base,summary,topics,topicRows,visible,counts:count(selected),correctionAsOf:REPORT_END};
 }
-type Row = {title:string;detail?:string;value?:string;route?:CorrectionRoute;state?:string};
-type Card = {title:string;action?:string;route?:CorrectionRoute;summary?:ReturnType<typeof correctionSummary>;rows:Row[];note?:string;states?:{id:string;label:string;value:number;active:boolean;route:CorrectionRoute}[];text?:string;browseModes?:{id:'source'|'knowledge';label:string;active:boolean}[];layout?:'entries'|'questions'};
+type Row = {title:string;detail?:string;value?:string;route?:CorrectionRoute;state?:string;correctionTime?:string};
+type CorrectionTime = {id:string;date:string;time:string;subject:string};
+type Card = {title:string;action?:string;route?:CorrectionRoute;summary?:ReturnType<typeof correctionSummary>;rows:Row[];note?:string;states?:{id:string;label:string;value:number;active:boolean;route:CorrectionRoute}[];text?:string;browseModes?:{id:'source'|'knowledge';label:string;active:boolean}[];layout?:'entries'|'questions';correctionTimes?:CorrectionTime[]};
 export type CorrectionPage = {title:string;home:boolean;scope:string;days:number;date:string;compactDate:string;snapshot:string;periods:number[];cards:Card[];search:boolean;query:string;filters:{id:string;label:string;active:boolean;route:CorrectionRoute}[];footer:Row[];blocked?:boolean;week?:{label:string;previous:CorrectionRoute;next:CorrectionRoute|null}};
 const matches=(p:ReturnType<typeof correctionPeople>[number],f:string)=>f==='all'||(f==='open'?p.state!=='fixed':f==='submitted'?p.submitted>0:p.state===f);
+export function correctionExplanation() {
+  const cutoff = Number(REPORT_END.slice(5,7))+'月'+Number(REPORT_END.slice(8,10))+'日';
+  return [
+  {
+    "title": "错题和人数",
+    "text": "同一道题多人答错，只算1道；同一学生只计1人。订正改对后，仍计入原错题。"
+  },
+  {
+    "title": "订正人数",
+    "text": "“有订正”指至少提交过一道所选错题的订正，结果待确认也计入。“全部改对”要求该学生在所选范围内，每次错误作答的最新订正都已判对。全部改对的人数已包含在有订正人数中。"
+  },
+  {
+    "title": "时间与重复作答",
+    "text": "按原作答日期筛选错题，订正结果更新至{cutoff}。同题多次答错，分别查看每次的订正结果。订正记录按提交日期查询，可包含更早的错题。"
+  },
+  {
+    "title": "数据范围",
+    "text": "待复核的原作答不计入错题；未标知识点的题仍计入。所选错题中，只要有一次作答的最新订正待确认，该学生就归入“待确认”。"
+  }
+].map(c=>({...c,text:c.text.replace('{cutoff}',cutoff)}));
+}
+
 export function correctionPage(report:LearningReport,ctx:CorrectionContext,route:CorrectionRoute={page:'home'}):CorrectionPage {
   const days=[1,7,14,30].includes(route.days||ctx.days)?route.days||ctx.days:7;
   const weekOffset=Math.max(0,route.weekOffset||0),week=correctionWeek(weekOffset);
@@ -113,11 +136,15 @@ export function correctionPage(report:LearningReport,ctx:CorrectionContext,route
   const followRows=()=>followPeople().slice(0,2).map(p=>({...person(p),detail:unique(p.openGroups.map(g=>g.subject)).join('、')+'待跟进',value:unique(p.openGroups.map(g=>g.subject)).length+'科'}));
   const classRows=(target:'class'|'progress',filter='all')=>classIds.map(id=>{const gs=groups.filter(g=>g.classId===id),n=correctionSummary(gs);return{title:className(id),value:target==='class'?`${n.questions}道 · ${n.people}人`:correctionPeople(gs).filter(p=>matches(p,filter)).length+'人',route:to(target,{classId:id,filter})};});
   if(role==='school'&&['student','question','timeline','wrong','source','roster','week','activity-student','legacy-roster','legacy-student','legacy-stage'].includes(route.page)||role!=='subject'&&['question','timeline','wrong','source'].includes(route.page)||role!=='homeroom'&&route.page==='week') {vm.title='无权查看';vm.blocked=true;add('当前角色无权查看此类明细',[],{note:'请返回授权范围内查看汇总。'});return vm;}
-  if(home){summary(groups);if(role==='subject'){add('班级错题',browseRows(true),{browseModes:browseModes(),action:'查看全部',route:to('wrong')});add('',[{title:'阶段回顾',value:'',route:to('legacy-stage')},{title:'学生学情',value:'',route:to('legacy-roster')}]);}
+  if(home){summary(groups);if(role==='subject'){const allRows=browseRows(),preview=browseRows(true);add('班级错题',preview,{browseModes:browseModes(),...(allRows.length>preview.length?{action:browseMode==='source'?'全部来源':'全部知识点',route:to('wrong')}: {})});add('',[{title:'阶段回顾',value:'',route:to('legacy-stage')},{title:'学生学情',value:'',route:to('legacy-roster')}]);}
     if(role==='homeroom'){add('各科错题',subjectRows(groups,'progress'));add('需要关注的学生',followRows(),{action:'查看名单',route:to('progress',{filter:'open'})});add('',[{title:'学生学情',value:`${report.roster.length}人`,route:to('roster')},{title:'班级周报',route:to('week')}],{layout:'entries'});}
-    if(role==='school'){if(classIds.length===1)add('各科错题',subjectRows(groups,'aggregate').map(r=>({...r,route:{...r.route!,classId:classIds[0]}})));else add('各班错题',classRows('class'),{action:'查看全部',route:to('progress')});}
-    vm.footer.push({title:'期间订正活动与时间线',route:to('activity')});return vm;}
-  if(route.page==='explain'){vm.title='统计说明';vm.periods=[];add('错题和人数',[],{text:'错题数量：所选范围内至少有一次正式答错的来源题目ID去重数。同题多人答错只计一道，改对后不扣减。\n涉及学生：上述作答中的学生ID去重数。知识点不明的题目也计入。'});add('订正人数',[],{text:'有订正：涉及学生中，至少一道所选错题已有成功保存的关联订正的人数。\n全部改对：当前范围内每道错题、每条被选错误作答链的最新订正均已正式判对的人数。\n全部改对 ≤ 有订正 ≤ 涉及学生，三者不能相加。'});add('时间与重复作答',[],{text:'时间筛选选取原错误发生区间；订正状态读取至页面数据截至日，允许跨期订正。同题多次做错保留各次错误链，不能用一次改对覆盖其他未改对记录。\n“期间订正活动”按订正提交时间查询，可包含更早的错题。各科人数、各班来源题目数不能直接相加。'});add('数据边界',[],{note:'待复核原作答不算已确认错题。姓名不作为去重键；无稳定同题标识不自动合并。当前为本地模拟数据，无真实批改或上传服务。仅覆盖当前授权范围内已接入班级；管理员仅看汇总，班级按班序展示。学生按最新结果归入一种状态，任一结果待确认时优先归入待确认。'});return vm;}
+    if(role==='school'){if(classIds.length===1)add('各科错题',subjectRows(groups,'aggregate').map(r=>({...r,route:{...r.route!,classId:classIds[0]}})));else add('各班错题',classRows('class')); }
+    return vm;}
+  if(route.page==='explain'){
+    vm.title='统计说明';vm.periods=[];
+    correctionExplanation().forEach(c=>add(c.title,[],{text:c.text}));
+    return vm;
+  }
   if(route.page==='week'){
     vm.title='班级周报';vm.week={label:weekOffset?'往期完整周':'最近完整周',previous:to('week',{weekOffset:weekOffset+1,start:undefined,end:undefined}),next:weekOffset?to('week',{weekOffset:weekOffset-1,start:undefined,end:undefined}):null};
     if(start<learningReportDays[29]){add('该周数据不完整',[],{note:'当前演示未覆盖这一完整周，不以零错题或零订正代替缺失数据。'});vm.week.previous={...vm.week.previous,weekOffset};return vm;}
@@ -132,7 +159,7 @@ export function correctionPage(report:LearningReport,ctx:CorrectionContext,route
     vm.filters=[['all','全班'],['wrong','有错题'],['empty','暂无作答']].map(([id,label])=>({id,label,active:id===f,route:to('roster',{filter:id,search:route.search})}));
     add('学生名单',students.filter(s=>s.name.includes(route.search||'')&&(f==='all'||f==='wrong'&&people.some(p=>p.id===s.id)||f==='empty'&&!answered.has(s.id))).map(s=>{const p=people.find(p=>p.id===s.id);return{title:s.name,detail:p?(p.state==='fixed'?'本期错题已改对':unique(p.groups.filter(g=>correctionState([g])!=='fixed').map(g=>g.subject)).join('、')+'有待跟进记录'):answered.has(s.id)?'本期有作答，暂无已确认错题':'本期暂无作答',route:to('student',{studentId:s.id})};}));return vm;
   }
-  if(route.page==='progress'){vm.title=role==='subject'?'学生订正情况':role==='homeroom'?'班级订正情况':'订正情况汇总';const n=correctionSummary(groups),f=route.filter||'all';add('学生订正状态',[],{states:(['none','pending','follow','fixed'] as CorrectionState[]).map(id=>({id,label:correctionLabels[id],value:n[id],active:f===id,route:to('progress',{filter:id,search:route.search})}))});vm.filters=[['all','全部'],['submitted','已有订正'],['open','未全部改对']].map(([id,label])=>({id,label:label+' '+(id==='all'?n.people:id==='submitted'?n.submitted:n.people-n.fixed),active:f===id,route:to('progress',{filter:id,search:route.search})}));if(role==='school'){if(classIds.length>1)add('按班级查看',classRows('progress',f));else if(!route.subject)add('按学科查看',subjectRows(groups,'progress',f).map(r=>({...r,route:{...r.route!,classId:classIds[0]}})),{note:'学科人数按各科独立去重，不能相加作为班级人数。'});else add('当前学科',[],{text:`${subject} · ${correctionPeople(groups).filter(p=>matches(p,f)).length}人符合当前筛选`,note:'仅显示班级、学科汇总，不展示学生姓名。'});}else{vm.search=true;const people=role==='homeroom'&&f==='open'?followPeople():correctionPeople(groups);add('学生名单',people.filter(p=>matches(p,f)&&p.name.includes(route.search||'')).map(person));}vm.footer.push({title:'查看订正活动与时间线',route:to('activity')});return vm;}
+  if(route.page==='progress'){vm.title=role==='subject'?'学生订正情况':role==='homeroom'?'班级订正情况':'订正情况汇总';const n=correctionSummary(groups),f=route.filter||'all';add('学生订正状态',[],{states:(['none','pending','follow','fixed'] as CorrectionState[]).map(id=>({id,label:correctionLabels[id],value:n[id],active:f===id,route:to('progress',{filter:id,search:route.search})}))});vm.filters=[['all','全部'],['submitted','已有订正'],['open','未全部改对']].map(([id,label])=>({id,label:label+' '+(id==='all'?n.people:id==='submitted'?n.submitted:n.people-n.fixed),active:f===id,route:to('progress',{filter:id,search:route.search})}));if(role==='school'){if(classIds.length>1)add('按班级查看',classRows('progress',f));else if(!route.subject)add('按学科查看',subjectRows(groups,'progress',f).map(r=>({...r,route:{...r.route!,classId:classIds[0]}})),{note:'学科人数按各科独立去重，不能相加作为班级人数。'});else add('当前学科',[],{text:`${subject} · ${correctionPeople(groups).filter(p=>matches(p,f)).length}人符合当前筛选`,note:'仅显示班级、学科汇总，不展示学生姓名。'});}else{vm.search=true;const people=role==='homeroom'&&f==='open'?followPeople():correctionPeople(groups);add('学生名单',people.filter(p=>matches(p,f)&&p.name.includes(route.search||'')).map(person));}return vm;}
   if(route.page==='class'||route.page==='aggregate'){vm.title=route.page==='class'?'班级错题与订正':'学科错题与订正';summary(groups);if(route.page==='class')add('各科错题',subjectRows(groups,'aggregate'));return vm;}
   if(route.page==='wrong'){vm.title=route.knowledge==='__unknown'?'未关联知识点的题目':route.knowledge||'班级错题';if(!route.knowledge){add('班级错题',browseRows(),{browseModes:browseModes()});return vm;}groups=groups.filter(g=>g.knowledge===(route.knowledge==='__unknown'?'':route.knowledge));add('题目列表',unique(groups.map(g=>g.questionId)).map(id=>{const gs=groups.filter(g=>g.questionId===id),n=correctionSummary(gs);return{title:gs[0].stem,detail:gs[0].source,value:n.people+'人答错 · '+n.submitted+'人有订正',route:to('question',{questionId:id})};}));return vm;}
   if(route.page==='source'){const selected=groups.filter(g=>g.sourceId===route.sourceId);vm.title=selected[0]?.sourceName||'来源题目';add('错题列表',unique(selected.map(g=>g.questionId)).map(id=>{const gs=selected.filter(g=>g.questionId===id),g=gs[0],n=correctionSummary(gs);return{title:(g.sourceNumber?'第'+g.sourceNumber+'题 · ':'')+g.stem,detail:g.knowledge||undefined,value:n.people+'人答错 · '+n.submitted+'人有订正',number:g.sourceNumber,route:to('question',{questionId:id})};}).sort((a,b)=>a.number-b.number||a.route.questionId!.localeCompare(b.route.questionId!)),{layout:'questions'});return vm;}
@@ -142,7 +169,7 @@ export function correctionPage(report:LearningReport,ctx:CorrectionContext,route
     groups=(historical?full:groups).filter(g=>g.studentId===route.studentId&&g.questionId===route.questionId).map(g=>({...g,chains:g.chains.filter(c=>!historical||c.id===route.originalId&&c.corrections.some(e=>e.id===route.eventId&&e.date>=start&&e.date<=end))})).filter(g=>g.chains.length);
     const g=groups[0];if(g){vm.periods=[];if(historical){vm.date='订正提交区间：'+vm.date;vm.compactDate=vm.date;}add(g.name+' · '+(g.knowledge||'其他题目'),[],{text:g.stem,note:g.source+'\n参考答案：'+g.reference});g.chains.forEach((c,i)=>add(historical?'本次订正对应的原作答':'作答记录 '+(i+1),[{title:c.date+' '+c.time+' · 答错',detail:c.answer},...c.corrections.map(e=>({title:e.date+' '+e.time+' · 订正',detail:e.answer,value:e.result==='correct'?'答对':e.result==='pending'?'待确认':'仍错'}))],{note:c.corrections.length?'':'暂无关联订正记录'}));if(!historical)vm.footer.push({title:'查看学生错题与订正',route:to('student',{studentId:g.studentId})});}else add('暂未找到对应原作答',[],{note:'原作答缺失或不在当前授权范围内，不能用其他题目或其他时间记录代替。'});return vm;}
   if(route.page==='activity'||route.page==='activity-student'){
-    vm.title=route.page==='activity-student'?'学生订正进展':'订正活动与时间线';vm.snapshot='按订正提交时间查询 · 数据截至 '+REPORT_END+' · 演示数据';
+    vm.title=route.page==='activity-student'?'学生订正记录':'订正记录';vm.snapshot='按订正提交时间查询 · 数据截至 '+REPORT_END+' · 演示数据';
     const entries=full.filter(g=>route.page!=='activity-student'||g.studentId===route.studentId).flatMap(g=>g.chains.flatMap(c=>c.corrections.filter(e=>e.date>=start&&e.date<=end).map(e=>({g,c,e}))));
     const events=[...new Map(entries.map(x=>[x.e.id,x])).values()].sort((a,b)=>order(b.e,a.e));
     add(route.page==='activity-student'?(report.roster.find(s=>s.id===route.studentId)?.name||'学生'):'期间提交订正',[],{text:`${unique(events.map(x=>x.g.studentId)).length}人 · ${events.length}次提交`,note:'按订正提交时间统计，可能包含更早的错题；不与首页的错误发生区间混算。'});
@@ -155,4 +182,21 @@ export function correctionPage(report:LearningReport,ctx:CorrectionContext,route
     }else add('时间线',events.map(({g,c,e})=>({title:e.date+' '+e.time+' · '+g.name,detail:role==='subject'?g.source+' · '+(g.knowledge||'其他题目')+'\n原作答：'+c.date:g.subject+' · 提交订正',value:e.result==='correct'?'本次答对':e.result==='pending'?'待确认':'本次仍错',route:role==='subject'?to('timeline',{studentId:g.studentId,questionId:g.questionId,originalId:c.id,eventId:e.id}):to('activity-student',{studentId:g.studentId})})));return vm;
   }
   return vm;
+}
+
+// Add submission times to existing people views without changing their error cohort.
+// A recent submission can refer to an older original attempt.
+export function withCorrectionTimes(report:LearningReport,ctx:CorrectionContext,route:CorrectionRoute,vm:CorrectionPage):CorrectionPage {
+  if(vm.blocked||ctx.role==='school'||!['roster','progress','student'].includes(route.page))return vm;
+  const [start,end]=vm.date.split(' 至 ');
+  const events=correctionGroups(report,Infinity)
+    .filter(g=>(!route.classId||g.classId===route.classId)&&(!route.subject||g.subject===route.subject)&&(ctx.subject==='all'||g.subject===ctx.subject))
+    .flatMap(g=>g.chains.flatMap(chain=>chain.corrections.filter(e=>e.date>=start&&e.date<=end).map(e=>({...e,studentId:g.studentId,subject:g.subject}))));
+  const uniqueEvents=[...new Map(events.map(e=>[e.id,e])).values()].sort((a,b)=>order(b,a));
+  const latest=(studentId:string)=>{const e=uniqueEvents.find(e=>e.studentId===studentId);return e?e.date.slice(5).replace('-','/')+' '+e.time:'';};
+  if(route.page==='student'){
+    const times=uniqueEvents.filter(e=>e.studentId===route.studentId).map(({id,date,time,subject})=>({id,date,time,subject}));
+    return {...vm,cards:vm.cards.map((card,index)=>index===0?{...card,correctionTimes:times}:card)};
+  }
+  return {...vm,cards:vm.cards.map(card=>({...card,rows:card.rows.map(row=>row.route?.page==='student'&&row.route.studentId?{...row,correctionTime:latest(row.route.studentId)}:row)}))};
 }

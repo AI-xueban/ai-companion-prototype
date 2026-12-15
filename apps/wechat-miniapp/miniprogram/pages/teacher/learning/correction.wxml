@@ -2,7 +2,7 @@
   <view wx:for="{{rows}}" wx:for-item="row" wx:key="index" class="cl-row" data-route="{{row.route}}" bindtap="correctionGo"><view><text class="cl-row-title">{{row.title}}</text><text wx:if="{{row.detail}}" class="cl-row-detail">{{row.detail}}</text></view><text class="cl-value {{row.state}}">{{row.value}}{{row.route ? ' ›' : ''}}</text></view>
 </template>
 <template name="correctionPage">
-  <view class="cl-learning">
+  <view class="cl-learning {{m.title === '统计说明' ? 'cl-explanation' : ''}}">
     <view wx:if="{{!m.home}}" class="cl-muted">{{m.scope}}</view>
     <view wx:if="{{m.week}}" class="cl-week"><button data-route="{{m.week.previous}}" bindtap="correctionGo">‹</button><text>{{m.week.label}}</text><button disabled="{{!m.week.next}}" data-route="{{m.week.next}}" bindtap="correctionGo">›</button></view>
     <view class="cl-period"><text>{{m.compactDate}}</text><view class="cl-period-controls"><button wx:for="{{m.periods}}" wx:key="*this" class="{{item === m.days ? 'active' : ''}}" data-days="{{item}}" bindtap="correctionPeriod">{{item === 1 ? '今天' : '近'+item+'天'}}</button></view></view>
