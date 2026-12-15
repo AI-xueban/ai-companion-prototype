@@ -11,6 +11,7 @@ import { MistakeReasonKey } from '../../../data/mistakeReasons';
 type ReviewTab = 'analysis' | 'ai';
 
 interface QuizReviewPanelProps {
+  readOnly?: boolean;
   allowSimilarPractice?: boolean;
   question: UniversalQuizQuestion;
   userAnswer?: string | string[];
@@ -23,6 +24,7 @@ interface QuizReviewPanelProps {
 }
 
 export const QuizReviewPanel: React.FC<QuizReviewPanelProps> = ({
+  readOnly = false,
   allowSimilarPractice = true,
   question,
   userAnswer,
@@ -48,7 +50,7 @@ export const QuizReviewPanel: React.FC<QuizReviewPanelProps> = ({
   return (
     <div className="h-full flex flex-col gap-4">
       {allowSimilarPractice && <SimilarPracticeEntry key={question.id} question={question} />}
-      <div className="flex items-center gap-2 flex-wrap">
+      {!readOnly && <div className="flex items-center gap-2 flex-wrap">
         {tabs.map((tab) => (
           <button
             key={tab.id}
@@ -66,7 +68,7 @@ export const QuizReviewPanel: React.FC<QuizReviewPanelProps> = ({
             {tab.label}
           </button>
         ))}
-      </div>
+      </div>}
 
       <div className="flex-1 overflow-y-auto no-scrollbar space-y-4 pb-4">
         {activeTab === 'analysis' && (
@@ -76,7 +78,7 @@ export const QuizReviewPanel: React.FC<QuizReviewPanelProps> = ({
                 <div>
                   <div className="text-xs font-bold text-slate-400 mb-1">你的答案</div>
                   <div className={`font-semibold ${isCorrect ? 'text-emerald-600' : 'text-rose-600'}`}>
-                    {formatAnswer(userAnswer)} · {isCorrect ? '正确' : '错误'}
+                    {formatAnswer(userAnswer)} · {readOnly && (userAnswer == null || userAnswer === '') ? '未作答' : isCorrect ? '正确' : '错误'}
                   </div>
                 </div>
                 <div>
@@ -86,7 +88,7 @@ export const QuizReviewPanel: React.FC<QuizReviewPanelProps> = ({
                   </div>
                 </div>
               </div>
-              {showMistakeReason && !isCorrect && onMistakeReasonSelect ? (
+              {!readOnly && (showMistakeReason && !isCorrect && onMistakeReasonSelect ? (
                 <div className="flex items-center justify-between gap-3 pt-2 border-t border-slate-100">
                   <MistakeReasonPicker
                     selectedReasons={selectedMistakeReasons}
@@ -109,10 +111,10 @@ export const QuizReviewPanel: React.FC<QuizReviewPanelProps> = ({
                   scene={feedbackScene}
                   className="pt-2 border-t border-slate-100"
                 />
-              )}
+              ))}
             </div>
 
-            <div className="rounded-2xl border border-slate-200 bg-white overflow-hidden">
+            {!readOnly && <div className="rounded-2xl border border-slate-200 bg-white overflow-hidden">
               <div className="px-4 py-3 text-xs font-bold text-slate-500 border-b border-slate-100">原题讲解视频</div>
               <button
                 type="button"
@@ -121,7 +123,7 @@ export const QuizReviewPanel: React.FC<QuizReviewPanelProps> = ({
                 <PlayCircle size={48} className="opacity-90" />
                 <span className="absolute bottom-3 left-3 text-xs font-semibold text-white/80">点击播放</span>
               </button>
-            </div>
+            </div>}
 
             <div className="rounded-2xl border border-sky-100 bg-sky-50/70 p-4">
               <div className="text-xs font-bold text-sky-800 mb-2 flex items-center gap-1">
@@ -131,7 +133,7 @@ export const QuizReviewPanel: React.FC<QuizReviewPanelProps> = ({
               <p className="text-sm text-sky-900 leading-relaxed whitespace-pre-wrap">
                 {question.result?.explanation || '暂无解析内容'}
               </p>
-              {question.result?.explanation && <WrongReviewRewardMarker questionId={question.id} hasReason={!isCorrect && selectedMistakeReasons.length > 0} />}
+              {!readOnly && question.result?.explanation && <WrongReviewRewardMarker questionId={question.id} hasReason={!isCorrect && selectedMistakeReasons.length > 0} />}
             </div>
 
             {question.knowledgePoints && question.knowledgePoints.length > 0 && (
@@ -147,11 +149,11 @@ export const QuizReviewPanel: React.FC<QuizReviewPanelProps> = ({
                     </span>
                   ))}
                 </div>
-                <div className="text-xs text-slate-500 font-semibold">健康分 65</div>
+                {!readOnly && <div className="text-xs text-slate-500 font-semibold">健康分 65</div>}
               </div>
             )}
 
-            <div className="rounded-2xl border border-emerald-100 bg-emerald-50/60 p-4 flex items-center justify-between gap-3">
+            {!readOnly && <div className="rounded-2xl border border-emerald-100 bg-emerald-50/60 p-4 flex items-center justify-between gap-3">
               <div>
                 <div className="text-xs font-black text-emerald-700 mb-1">掌握度评估</div>
                 <div className="text-xs text-emerald-800/80">连续答对可提升该知识点掌握状态</div>
@@ -159,7 +161,7 @@ export const QuizReviewPanel: React.FC<QuizReviewPanelProps> = ({
               <div className="w-12 h-12 rounded-full border-4 border-emerald-400 flex items-center justify-center text-sm font-black text-emerald-700">
                 6
               </div>
-            </div>
+            </div>}
 
           </>
         )}

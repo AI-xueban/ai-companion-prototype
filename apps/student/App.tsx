@@ -1,3 +1,7 @@
+import {CompositionScorePreview} from './components/Dashboard/EssayShared/CompositionScoreFeedback';
+import { ChineseEssayFlow } from './components/Dashboard/ChineseEssay/ChineseEssayFlow';
+import { EnglishEssayFlow } from './components/Dashboard/EnglishEssay/EnglishEssayFlow';
+import './styles/composition-host.css';
 
 import React, { useEffect, useState, useRef } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -169,6 +173,8 @@ const App: React.FC = () => {
   const [mapMode, setMapMode] = useState<MapMode>('pro');
   const [personalizedScreen, setPersonalizedScreen] = useState<ExpeditionScreen>('main');
   const [personalizedLearningSignal, setPersonalizedLearningSignal] = useState(0);
+  const [compositionScoreDemo,setCompositionScoreDemo]=useState(()=>APP_CONFIG.features.demoControls && new URLSearchParams(window.location.search).get('composition-demo')==='score');
+  const [compositionLanguage, setCompositionLanguage] = useState<'chinese' | 'english' | null>(()=>APP_CONFIG.features.demoControls && new URLSearchParams(window.location.search).get('composition-demo')==='score'?'chinese':null);
   const [currentUserPersona, setCurrentUserPersona] = useState<UserPersona>('average');
   const [learningStrategy, setLearningStrategy] = useState<'sync-mode' | 'exam-mode'>('sync-mode');
   const [isStoreOpen, setIsStoreOpen] = useState(false);
@@ -441,6 +447,7 @@ const App: React.FC = () => {
   };
 
   const handleResetDemoData = () => {
+      setCompositionLanguage(null);
       setWorldLocked(false);
       resetDemoPersistentState();
       resetMockStateForDemo();
@@ -811,7 +818,7 @@ const App: React.FC = () => {
   };
 
   const demoControls = APP_CONFIG.features.demoControls ? (
-    <DemoControls
+    <DemoControls onOpenCompositionScore={() => {setAppMode('student');setJourneyPhase('dashboard');setCompositionLanguage('chinese');setCompositionScoreDemo(true);}} onOpenComposition={(language) => { setCompositionScoreDemo(false);setAppMode('student'); setJourneyPhase('dashboard'); setCompositionLanguage(language); }}
       onControlException={scenario => { setControlException(scenario); setTeacherEntryRole('school-admin'); setAppMode('teacher'); }}
       onSwitchPersona={handlePersonaSwitch}
       onSwitchMode={setAppMode}
@@ -905,6 +912,9 @@ const App: React.FC = () => {
           }}
         >
         
+        {compositionLanguage && <div className="composition-host" role="dialog" aria-modal="true" aria-label={compositionLanguage === 'chinese' ? '中文作文批改' : '英文作文批改'}>
+          {compositionScoreDemo ? <CompositionScorePreview language={compositionLanguage} onBack={()=>{setCompositionScoreDemo(false);setCompositionLanguage(null);}}/> : compositionLanguage === 'chinese' ? <ChineseEssayFlow studentId={currentUserPersona} onBack={() => setCompositionLanguage(null)} onScenarioChange={scenario => setCompositionLanguage(scenario === 'homework' ? null : scenario)} /> : <EnglishEssayFlow studentId={currentUserPersona} onBack={() => setCompositionLanguage(null)} onScenarioChange={scenario => setCompositionLanguage(scenario === 'homework' ? null : scenario)} />}
+        </div>}
         <AnimatePresence mode="popLayout" initial={false}>
             {journeyPhase === 'startup_animation' && (
                 <motion.div key="startup" variants={fadeVariants} initial="initial" animate="animate" exit="exit" transition={{ duration: 0.5 }} className="absolute inset-0">
@@ -968,7 +978,7 @@ const App: React.FC = () => {
             )}
 
             {journeyPhase === 'dashboard' && (
-                <motion.div key="dashboard" variants={pushVariants} initial="initial" animate="animate" exit="exit" transition={{ type: 'spring', damping: 25, stiffness: 200 }} className="absolute inset-0 flex flex-col">
+                <motion.div inert={!!compositionLanguage} aria-hidden={compositionLanguage ? true : undefined} key="dashboard" variants={pushVariants} initial="initial" animate="animate" exit="exit" transition={{ type: 'spring', damping: 25, stiffness: 200 }} className="absolute inset-0 flex flex-col">
                     {activeTab !== 'today' && activeTab !== 'me' && activeTab !== 'partner' && (
                         <TopStatusBar 
                             key={`status-${dataVersion}`} 
@@ -990,7 +1000,7 @@ const App: React.FC = () => {
                     {activeTab === 'today' ? (
                         <div className="flex-1 relative overflow-hidden">
                             <DashboardImmersive 
-                                showMoreAppsEntry={!demoLockScreen && !rewardAccount && !isDailyConquerActive && !isCharityPageOpen && !isTextbooksPageOpen && !isSettingsOpen && !isStoreOpen && !isReportOpen && !isMoodModalOpen && !isEssayLabOpen && !showQuestionBankModal && !isSelfPracticeOpen && !isLessonPracticeOpen && !isSyncStudyPickerOpen && !isSyncStudySubjectOpen && !showOnboardingOverlay && !showWelcomeGift}
+                                showMoreAppsEntry={!compositionLanguage && !demoLockScreen && !rewardAccount && !isDailyConquerActive && !isCharityPageOpen && !isTextbooksPageOpen && !isSettingsOpen && !isStoreOpen && !isReportOpen && !isMoodModalOpen && !isEssayLabOpen && !showQuestionBankModal && !isSelfPracticeOpen && !isLessonPracticeOpen && !isSyncStudyPickerOpen && !isSyncStudySubjectOpen && !showOnboardingOverlay && !showWelcomeGift}
                                 key={`immersive-${currentUserPersona}-${newbieLeagueOpenSignal}-${dataVersion}`}
                                 userName={userName}
                                 userLevel={personaProgress.level}
@@ -1152,7 +1162,7 @@ const App: React.FC = () => {
                     </div>
                     )}
                     <AnimatePresence initial={false}>
-                        {!demoLockScreen && !rewardAccount && !isDailyConquerActive && !isMistakeVaultDetailOpen && !isSyncSectionPageOpen && !(activeTab === 'subject' && mapMode === 'sync' && personalizedScreen !== 'main') && !isCharityPageOpen && !isTextbooksPageOpen && !isCameraFlowOpen && !isTutorLayerOpen && !isNotificationLayerOpen && !isDiscoveryFullPageOpen && !isSettingsOpen && !isStoreOpen && !isReportOpen && !isMoodModalOpen && !isEssayLabOpen && !showQuestionBankModal && !isSelfPracticeOpen && !isLessonPracticeOpen && !isSyncStudyPickerOpen && !isSyncStudySubjectOpen && !isLumiChromeHidden && (
+                        {!compositionLanguage && !demoLockScreen && !rewardAccount && !isDailyConquerActive && !isMistakeVaultDetailOpen && !isSyncSectionPageOpen && !(activeTab === 'subject' && mapMode === 'sync' && personalizedScreen !== 'main') && !isCharityPageOpen && !isTextbooksPageOpen && !isCameraFlowOpen && !isTutorLayerOpen && !isNotificationLayerOpen && !isDiscoveryFullPageOpen && !isSettingsOpen && !isStoreOpen && !isReportOpen && !isMoodModalOpen && !isEssayLabOpen && !showQuestionBankModal && !isSelfPracticeOpen && !isLessonPracticeOpen && !isSyncStudyPickerOpen && !isSyncStudySubjectOpen && !isLumiChromeHidden && (
                             <BottomNav activeTab={activeTab} onTabChange={setActiveTab} />
                         )}
                     </AnimatePresence>

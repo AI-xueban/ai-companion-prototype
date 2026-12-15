@@ -1,4 +1,6 @@
+import { resetCompositionQuota } from './compositionQuota';
 import { clearPaperDocuments } from './printedFileService';
+import { resetTopicDemo } from './lumiTopicRecommendations';
 
 const LOCAL_STORAGE_KEYS = new Set([
   'ai_friend_daily_word_check_ins',
@@ -24,6 +26,7 @@ const LOCAL_STORAGE_KEYS = new Set([
 ]);
 
 const LOCAL_STORAGE_PREFIXES = [
+  'ai-companion:composition:',
   'ai-companion-borrowing-v3:',
   'ai_friend_reward_stats_',
   'kg-last-scope-',
@@ -57,6 +60,8 @@ function removeProjectEntries(
 
 export function resetDemoPersistentState(): number {
   if (typeof window === 'undefined') return 0;
+  resetTopicDemo();
+  void resetCompositionQuota().catch(console.error);
   void clearPaperDocuments().catch(console.error);
 
   return removeProjectEntries(localStorage, LOCAL_STORAGE_KEYS, LOCAL_STORAGE_PREFIXES)
