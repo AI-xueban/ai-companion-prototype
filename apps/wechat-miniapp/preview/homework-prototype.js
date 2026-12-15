@@ -619,12 +619,35 @@ window.homeworkPrototype = (() => {
   function shareTaskButton(task, className='hp-secondary hp-homework-share') {
     return mayShareTask(task)?`<button type="button" class="${className}" onclick="homeworkPrototype.openHomeworkShare('${escape(task.id)}')">分享到班级群</button>`:'';
   }
+
+  let shareNotice=false;
+  const noticeLink='?review=1&documentation=1&page=teacherDesk&demo=hw-parent&subscribe=grading';
+  let noticeLanding=typeof location!=='undefined'&&new URLSearchParams(location.search).get('subscribe')==='grading';
+  let noticeDemo=false;
+  let noticePrompt=false, noticeDeclined=false;
+  function teacherNotice(task){
+    if(!mayShareTask(task))return '';
+    return '<div class="hp-notice-row"><span>请提醒家长订阅，否则微信收不到批改结果通知。</span><button type="button" onclick="homeworkPrototype.openHomeworkShare(\''+escape(task.id)+'\',true)">分享订阅入口</button></div>'+ (shareFeedback?.notice&&shareFeedback.taskId===task.id?'<p class="hp-share-feedback" role="status">'+escape(shareFeedback.message)+'<a href="'+(noticeDemo?'?review=1&documentation=1&page=teacherDesk&demo=hw-notice-group':noticeLink)+'">家长打开群卡片 · 订阅批改结果通知 ›</a></p>':'');
+  }
+  function guardianNotice(){
+    if(!noticeLanding)return '';
+    if(!noticeDemo&&typeof history!=='undefined'&&!location.search.includes('subscribe=grading'))history.replaceState(null,'',noticeLink);
+    const accepted=window.parentPrototype.subscribed();
+    const title=accepted?'订阅成功':noticePrompt?'允许接收一次批改结果通知？':noticeDeclined?'本次未订阅':'批改结果通知';
+    const message=accepted?'现在可以收到作业批改消息通知啦！':noticePrompt?'模拟微信订阅授权':'订阅后，微信会在作业批改完成时提醒你。';
+    const action=accepted?'<button class="parent-primary" onclick="homeworkPrototype.leaveNotice()">知道了</button>':noticePrompt?
+      '<div class="family-invite-confirm-actions"><button class="parent-secondary" onclick="homeworkPrototype.answerNotice(false)">暂不订阅</button><button class="parent-primary" onclick="homeworkPrototype.answerNotice(true)">允许</button></div>':
+      '<button class="parent-primary" onclick="homeworkPrototype.askNotice()">'+(noticeDeclined?'重新订阅':'订阅通知')+'</button>';
+    return `<div class="family-invite-confirm-mask"><section class="family-invite-confirm-dialog hp-notice-dialog" role="dialog" aria-modal="true" aria-label="${title}">
+      <button class="hp-notice-close" type="button" aria-label="关闭" onclick="homeworkPrototype.leaveNotice()">×</button>
+      <h2>${title}</h2><p>${message}</p>${action}</section></div>`;
+  }
   function renderHomeworkShare() {
     const currentId=teacherMode==='detail'?teacherTaskId:teacherMode==='success'?publishedTaskId:'';
-    const feedback=shareFeedback?.taskId===currentId?`<p class="hp-draft-feedback hp-share-feedback" role="status">${escape(shareFeedback.message)}</p>`:'';
+    const feedback=!shareFeedback?.notice&&shareFeedback?.taskId===currentId?`<p class="hp-draft-feedback hp-share-feedback" role="status">${escape(shareFeedback.message)}</p>`:'';
     const task=taskById(shareTaskId);
     if(!mayShareTask(task)||task.id!==currentId)return feedback;
-    return `${feedback}<div class="hp-source-mask" onclick="homeworkPrototype.closeHomeworkShare()"><section class="hp-source-sheet hp-attachment-source hp-share-sheet" role="dialog" aria-modal="true" aria-label="分享到班级群" onclick="event.stopPropagation()"><strong>分享到班级群</strong><p class="hp-muted">模拟微信转发 · 选择群聊</p><div class="hp-share-card"><strong>${escape(task.title)}</strong><small>${hasDeadline(task)?"截止 "+escape(task.deadline):"不限提交时间"}</small></div>${classes.map(row=>`<button type="button" onclick="homeworkPrototype.confirmHomeworkShare('${row.id}')">${escape(row.name)}家长群</button>`).join('')}<button type="button" class="hp-source-cancel" onclick="homeworkPrototype.closeHomeworkShare()">取消</button></section></div>`;
+    return `${feedback}<div class="hp-source-mask" onclick="homeworkPrototype.closeHomeworkShare()"><section class="hp-source-sheet hp-attachment-source hp-share-sheet" role="dialog" aria-modal="true" aria-label="分享到班级群" onclick="event.stopPropagation()"><strong>分享到班级群</strong><p class="hp-muted">模拟微信转发 · 选择群聊</p>${shareNotice?' <div class="hp-share-card"><strong>订阅批改结果通知</strong><small>打开小程序，订阅下一次批改提醒</small></div>':`<div class="hp-share-card"><strong>${escape(task.title)}</strong><small>${hasDeadline(task)?"截止 "+escape(task.deadline):"不限提交时间"}</small></div>`}${classes.map(row=>`<button type="button" onclick="homeworkPrototype.confirmHomeworkShare('${row.id}')">${escape(row.name)}家长群</button>`).join('')}<button type="button" class="hp-source-cancel" onclick="homeworkPrototype.closeHomeworkShare()">取消</button></section></div>`;
   }
   const syncDraftTitle = () => {
     const options = subjectOptions(), changed = !options.includes(draft.subject);
@@ -1284,13 +1307,21 @@ window.homeworkPrototype = (() => {
   const correctionDraftKey = d => [d.taskId,d.studentId,d.itemId,d.questionId,d.version,d.at].join('|');
   function correctionStudentPicker(task,row){
     const rows=correctionRows(task).filter(r=>r.entry&&r.record.itemId===row.record.itemId&&r.q.id===row.q.id);
+    if(rows.length<2)return '';
     return '<label class="hp-correction-student-picker">同题学生<select aria-label="切换订正学生" onchange="homeworkPrototype.switchCorrectionStudent(this.value)">'+rows.map(r=>'<option value="'+escape(r.studentId)+'" '+(r.studentId===row.studentId?'selected':'')+'>'+escape(r.name)+' · '+({pending:'待检查',todo:'还需订正',done:'已通过'}[r.status])+'</option>').join('')+'</select></label>';
   }
   function teacherCorrectionHistory(row){
     const entries=(row.q.parentCorrections||[]).filter(e=>(e.version||1)===(row.record.version||1));
     return '<div class="hp-teacher-correction-history"><h3>历次订正 · '+entries.length+' 次</h3>'+entries.map((e,i)=>({e,i})).reverse().map(({e,i})=>'<details><summary>第 '+(i+1)+' 次订正 · '+(!e.teacherFeedback?'待检查':e.teacherFeedback.result==='pass'?'已通过':'还需订正')+'</summary><small>'+escape(new Date(e.at).toLocaleString('zh-CN',{hour12:false}))+' · 第 '+(e.version||1)+' 版作答</small>'+correctionEntryBody(e)+correctionFeedback(e)+'</details>').join('')+'</div>';
   }
-  function correctionTeacherUI(){const task=teacherTaskById(teacherTaskId);if(!task)return '';if(correctionReview){const d=correctionReview,row=correctionRows(task).find(r=>r.record.itemId===d.itemId&&r.studentId===d.studentId&&r.q.id===d.questionId&&(r.record.version||1)===d.version);if(!row)return '<div class="hp-correction-mask"><section class="hp-correction-sheet"><p>提交版本已变化，请返回后查看最新订正。</p><button onclick="homeworkPrototype.closeCorrectionReview()">返回</button></section></div>';const src=photoPath(row.record,row.q),region=learning().questionRegion(row.q,row.record.questions.indexOf(row.q),row.record.mock);const original=src?'<button class="hp-paper-preview" onclick="homeworkPrototype.openPaper(this)">'+(region?'<span class="hp-question-photo-crop"><img src="'+escape(src)+'" alt="原作答" style="width:'+100/region.width+'%;height:'+100/region.height+'%;left:'+(-100*region.x/region.width)+'%;top:'+(-100*region.y/region.height)+'%" onload="this.parentElement.style.aspectRatio=(this.naturalWidth*'+region.width+')/(this.naturalHeight*'+region.height+')"></span>':'<img class="hp-original" src="'+escape(src)+'" alt="原作答">')+'<small>查看整页 ↗</small></button>':'<p>原图暂不可用</p>';return '<div class="hp-correction-mask"><section class="hp-correction-sheet hp-correction-review" role="dialog" aria-label="订正检查"><header><div><strong>订正检查</strong><small>'+escape(row.name)+' · '+escape(row.q.label)+'</small></div><button onclick="homeworkPrototype.closeCorrectionReview()">返回</button></header>'+correctionStudentPicker(task,row)+'<h3>原作答</h3><small>原作答判定：'+escape(grading.gradeLabel(row.q))+'</small>'+original+'<h3>本次订正内容</h3>'+correctionEntryBody(row.entry||{})+'<small>'+escape(row.entry?.at?new Date(row.entry.at).toLocaleString('zh-CN',{hour12:false}):'')+'</small>'+teacherCorrectionHistory(row)+'<h3>检查结果</h3><div class="hp-chips"><button class="'+(d.result==='pass'?'active':'')+'" onclick="homeworkPrototype.setCorrectionDecision(&quot;pass&quot;)">订正通过</button><button class="'+(d.result==='again'?'active':'')+'" onclick="homeworkPrototype.setCorrectionDecision(&quot;again&quot;)">还需订正</button></div><h3>鼓励 <small>选填</small></h3><div class="hp-encouragements">'+["👍 有进步","🌟 思路清楚","👏 认真订正","💪 继续加油","🎯 细心检查"].map((label,i)=>'<button class="hp-encouragement tone-'+i+'" aria-pressed="'+(d.liked&&d.encouragement===label)+'" onclick="homeworkPrototype.toggleCorrectionLike('+i+')">'+label+'</button>').join('')+'</div><h3>'+(d.result==='again'?'修改建议（必填）':'点评（选填）')+'</h3><textarea maxlength="1000" placeholder="填写鼓励或修改建议" oninput="homeworkPrototype.setCorrectionComment(this.value)">'+escape(d.comment)+'</textarea>'+(d.error?'<p class="hp-error" role="alert">'+escape(d.error)+'</p>':'')+'<button class="hp-primary" onclick="homeworkPrototype.sendCorrectionFeedback()">发送订正反馈</button></section></div>';}
+  function refreshCorrectionReview(forceFeedback=false){
+    const sheet=typeof document!=='undefined'&&typeof document.querySelector==='function'?document.querySelector('.hp-correction-review'):null;
+    const top=sheet?.querySelector('.hp-correction-review-body')?.scrollTop||0,opened=sheet?Array.from(sheet.querySelectorAll('details')).map(e=>e.open):[];
+    teacherRefresh();
+    const next=typeof document!=='undefined'&&typeof document.querySelector==='function'?document.querySelector('.hp-correction-review'):null;
+    if(next){next.querySelectorAll('details').forEach((e,i)=>e.open=forceFeedback&&e.classList.contains('hp-correction-options')?true:Boolean(opened[i]));const body=next.querySelector('.hp-correction-review-body');if(body)body.scrollTop=top;}
+  }
+  function correctionTeacherUI(){const task=teacherTaskById(teacherTaskId);if(!task)return '';if(correctionReview){const d=correctionReview,row=correctionRows(task).find(r=>r.record.itemId===d.itemId&&r.studentId===d.studentId&&r.q.id===d.questionId&&(r.record.version||1)===d.version);if(!row)return '<div class="hp-correction-mask"><section class="hp-correction-sheet"><p>提交版本已变化，请返回后查看最新订正。</p><button onclick="homeworkPrototype.closeCorrectionReview()">返回</button></section></div>';const src=photoPath(row.record,row.q),region=learning().questionRegion(row.q,row.record.questions.indexOf(row.q),row.record.mock);const original=src?'<button class="hp-paper-preview" onclick="homeworkPrototype.openPaper(this)">'+(region?'<span class="hp-question-photo-crop"><img src="'+escape(src)+'" alt="原作答" style="width:'+100/region.width+'%;height:'+100/region.height+'%;left:'+(-100*region.x/region.width)+'%;top:'+(-100*region.y/region.height)+'%" onload="this.parentElement.style.aspectRatio=(this.naturalWidth*'+region.width+')/(this.naturalHeight*'+region.height+')"></span>':'<img class="hp-original" src="'+escape(src)+'" alt="原作答">')+'<small>查看整页 ↗</small></button>':'<p>原图暂不可用</p>';return '<div class="hp-correction-mask"><section class="hp-correction-sheet hp-correction-review" role="dialog" aria-label="订正检查"><header><div><strong>订正检查</strong><small>'+escape(row.name)+' · '+escape(row.q.label)+'</small></div><button onclick="homeworkPrototype.closeCorrectionReview()">返回</button></header><div class="hp-correction-review-body">'+correctionStudentPicker(task,row)+'<section class="hp-correction-current"><div class="hp-correction-current-heading"><h3>本次订正</h3><small>第 '+Math.max(1,(row.q.parentCorrections||[]).findIndex(e=>e.at===row.entry?.at)+1)+' 次</small></div><div class="hp-correction-current-content">'+correctionEntryBody(row.entry||{})+'</div><small class="hp-correction-submitted-at">'+escape(row.entry?.at?new Date(row.entry.at).toLocaleString('zh-CN',{hour12:false}):'')+'</small></section><details class="hp-correction-reference"><summary>原作答<span>原作答判定：'+escape(grading.gradeLabel(row.q))+'</span></summary>'+original+'</details><details class="hp-correction-reference hp-correction-past"><summary>历次订正<span>'+((row.q.parentCorrections||[]).filter(e=>(e.version||1)===(row.record.version||1)).length)+' 次</span></summary>'+teacherCorrectionHistory(row)+'</details><h3>检查结果</h3><div class="hp-chips"><button class="'+(d.result==='pass'?'active':'')+'" onclick="homeworkPrototype.setCorrectionDecision(&quot;pass&quot;)">订正通过</button><button class="'+(d.result==='again'?'active':'')+'" onclick="homeworkPrototype.setCorrectionDecision(&quot;again&quot;)">还需订正</button></div><details class="hp-correction-options"'+(d.result==='again'||d.liked||d.comment?' open':'')+'><summary>鼓励与点评<span>'+(d.result==='again'?'请填写修改建议':'选填')+'</span></summary><h3>鼓励 <small>选填</small></h3><div class="hp-encouragements">'+["👍 有进步","🌟 思路清楚","👏 认真订正","💪 继续加油","🎯 细心检查"].map((label,i)=>'<button class="hp-encouragement tone-'+i+'" aria-pressed="'+(d.liked&&d.encouragement===label)+'" onclick="homeworkPrototype.toggleCorrectionLike('+i+')">'+label+'</button>').join('')+'</div><h3>'+(d.result==='again'?'修改建议（必填）':'点评（选填）')+'</h3><textarea maxlength="1000" placeholder="填写鼓励或修改建议" oninput="homeworkPrototype.setCorrectionComment(this.value)">'+escape(d.comment)+'</textarea></details></div><footer class="hp-correction-review-footer">'+(d.error?'<p class="hp-error" role="alert">'+escape(d.error)+'</p>':'')+'<button class="hp-primary" onclick="homeworkPrototype.sendCorrectionFeedback()">发送订正反馈</button></footer></section></div>';}
     if(!correctionListOpen)return '';const groups=correctionGroups(task);return '<div class="hp-correction-mask"><section class="hp-correction-sheet hp-correction-list" role="dialog" aria-label="订正学生名单"><header><strong>订正学生名单</strong><button onclick="homeworkPrototype.closeCorrectionList()">关闭</button></header><div class="hp-tabs">'+[['all','全部'],['todo','待订正'],['pending','待检查'],['done','已通过']].map(([key,label])=>'<button class="'+(key===correctionFilter?'active':'')+'" onclick="homeworkPrototype.openCorrectionList(&quot;'+key+'&quot;)">'+label+'</button>').join('')+'</div><div class="hp-correction-list-body">'+groups.filter(g=>correctionFilter==='all'||g.status===correctionFilter).map(g=>'<section class="hp-card"><strong>'+escape(g.name)+'</strong><p class="hp-muted">需订正 '+g.rows.length+' 题 · 已通过 '+g.rows.filter(r=>r.status==='done').length+' · 待检查 '+g.rows.filter(r=>r.status==='pending').length+' · 待订正 '+g.rows.filter(r=>r.status==='todo').length+'</p>'+g.rows.map(r=>'<div class="hp-line"><span>'+escape(r.q.label)+'</span>'+(r.entry?'<button class="hp-text-button" onclick="homeworkPrototype.openTeacherCorrection(&quot;'+r.studentId+'&quot;,&quot;'+r.record.itemId+'&quot;,&quot;'+r.q.id+'&quot;)">'+(r.status==='pending'?'检查订正':r.status==='done'?'查看检查结果':'查看订正反馈')+' ›</button>':'<small>尚未提交</small>')+'</div>').join('')+'</section>').join('')+(!groups.some(g=>correctionFilter==='all'||g.status===correctionFilter)?'<p class="hp-muted">暂无对应学生</p>':'')+'</div></section></div>';}
   function correctionHistory(q,expanded=false){const entries=q.parentCorrections||[];return '<details class="hp-correction-history"'+(expanded?' open':'')+'><summary>订正记录 · '+entries.length+' 次</summary>'+(entries.length?entries.map((entry,index)=>({entry,index})).reverse().map(({entry,index})=>'<article><small>第 '+(index+1)+' 次 · 第 '+escape(entry.version||1)+' 版作答</small><time>'+escape(new Date(entry.at).toLocaleString('zh-CN',{hour12:false}))+'</time>'+(entry.text?'<p>'+escape(entry.text)+'</p>':'')+(entry.images||[]).map(src=>'<img src="'+escape(src)+'" alt="订正图片">').join('')+(entry.audio?'<audio controls src="'+escape(entry.audio)+'"></audio>':'')+correctionFeedback(entry)+'</article>').join(''):'<small>还没有提交订正</small>')+'</details>';}
   function renderCorrectionDialog(){if(!correctionUI.open||!parentQuestionContext())return '';return '<div class="hp-correction-mask" onclick="homeworkPrototype.closeCorrection()"><section class="hp-correction-sheet" role="dialog" aria-modal="true" aria-label="提交订正" onclick="event.stopPropagation()"><header><strong>'+escape(parentQuestionContext().q.label)+' · 订正</strong><button aria-label="关闭" onclick="homeworkPrototype.closeCorrection()">×</button></header><textarea maxlength="1000" placeholder="填写订正内容，可附图片或语音" oninput="homeworkPrototype.changeCorrectionText(this.value)">'+escape(correctionUI.text)+'</textarea><div class="hp-correction-actions"><label>＋ 图片 '+correctionUI.images.length+'/3<input type="file" accept="image/*" multiple '+(correctionUI.images.length>=3?'disabled':'')+' onchange="homeworkPrototype.addCorrectionImages(this.files);this.value=\'\'"></label><button onclick="homeworkPrototype.'+(correctionUI.recording?'stopCorrectionVoice':'startCorrectionVoice')+'()">'+(correctionUI.recording?'■ 结束录音':'● 录语音')+'</button></div><div class="hp-correction-photos">'+correctionUI.images.map((src,index)=>'<span><img src="'+escape(src)+'" alt="订正图片 '+(index+1)+'"><button aria-label="删除图片" onclick="homeworkPrototype.removeCorrectionImage('+index+')">×</button></span>').join('')+'</div>'+(correctionUI.audio?'<div class="hp-correction-audio"><audio controls src="'+escape(correctionUI.audio)+'"></audio><button onclick="homeworkPrototype.clearCorrectionVoice()">删除语音</button></div>':'')+(correctionUI.recording?'<small>正在录音，最长 60 秒</small>':'')+(correctionUI.error?'<p class="hp-correction-error" role="alert">'+escape(correctionUI.error)+'</p>':'')+(correctionUI.conflict?'<button class="hp-secondary" onclick="homeworkPrototype.reviewCorrectionVersion()">查看新作答，保留输入</button>':'')+(correctionUI.corrected?'<button class="hp-secondary" onclick="homeworkPrototype.saveCorrectedRecord()">保存为订正记录</button>':'')+'<button class="hp-primary" '+(correctionUI.recording?'disabled':'')+' onclick="homeworkPrototype.submitCorrection()">提交订正</button></section></div>';}
@@ -1674,7 +1705,7 @@ window.homeworkPrototype = (() => {
   function teacherPreviewV2() { return teacherComposeV2(); }
 
   function renderTeacher() { releaseScheduledTasks(); return (teacherMode==='drafts' && workScope.view!=='school'?teacherDraftList():renderTeacherContent())+draftOverlays()+renderHomeworkShare(); }
-  function renderTeacherContent() { checkLocalDemo('teacher'); return teacherMode === 'success' ? `<button class="hp-success-back" onclick="homeworkPrototype.toTeacherList()" aria-label="返回作业首页">‹ 返回作业首页</button><section class="hp-card hp-publish-success"><div class="hp-publish-check">✓</div><h2>${schedulePending(taskById(publishedTaskId))?"定时发送已设置":"发布成功"}</h2><p>${escape(publishedNotice)}</p>${schedulePending(taskById(publishedTaskId))?"":shareTaskButton(taskById(publishedTaskId))}<button class="hp-primary" onclick="homeworkPrototype.toTeacherList()">${schedulePending(taskById(publishedTaskId))?"查看作业列表":"查看已发布任务"}</button></section>` : teacherMode === 'compose' ? teacherComposeV2() : teacherMode === 'preview' ? teacherPreviewV2() : teacherMode === 'series' ? teacherSeriesView() : teacherMode === 'questions' ? teacherQuestionResults() : teacherMode === 'answer' ? teacherQuestionAnswer() : teacherMode === 'question' ? teacherGradeQuestion() : teacherMode === 'result' ? teacherStudent() : teacherMode === 'detail' ? teacherDetailView() : teacherMode === 'students' ? teacherStudents() : teacherMode === 'student' ? teacherStudent() : teacherListV2(); }
+  function renderTeacherContent() { checkLocalDemo('teacher'); return teacherMode === 'success' ? `<button class="hp-success-back" onclick="homeworkPrototype.toTeacherList()" aria-label="返回作业首页">‹ 返回作业首页</button><section class="hp-card hp-publish-success"><div class="hp-publish-check">✓</div><h2>${schedulePending(taskById(publishedTaskId))?"定时发送已设置":"发布成功"}</h2><p>${escape(publishedNotice)}</p>${schedulePending(taskById(publishedTaskId))?"":shareTaskButton(taskById(publishedTaskId))}<button class="hp-primary" onclick="homeworkPrototype.toTeacherList()">${schedulePending(taskById(publishedTaskId))?"查看作业列表":"查看已发布任务"}</button></section>${teacherNotice(taskById(publishedTaskId))}` : teacherMode === 'compose' ? teacherComposeV2() : teacherMode === 'preview' ? teacherPreviewV2() : teacherMode === 'series' ? teacherSeriesView() : teacherMode === 'questions' ? teacherQuestionResults() : teacherMode === 'answer' ? teacherQuestionAnswer() : teacherMode === 'question' ? teacherGradeQuestion() : teacherMode === 'result' ? teacherStudent() : teacherMode === 'detail' ? teacherDetailView() : teacherMode === 'students' ? teacherStudents() : teacherMode === 'student' ? teacherStudent() : teacherListV2(); }
   function leavePending() {
     if(uploadBusy){alert('正在提交，请完成后再离开。');return false;}
     if(!pendingUpload)return true;
@@ -1739,6 +1770,7 @@ window.homeworkPrototype = (() => {
     const labels = { pending: '待完成', completed: '已完成', ended: '已结束' };
     const tabs = `<div class="hp-parent-task-tabs" role="tablist" aria-label="任务状态">${Object.keys(groups).map(key => `<button id="hp-tab-${key}" role="tab" aria-controls="hp-task-panel" aria-selected="${parentTaskTab === key}" class="${parentTaskTab === key ? 'active' : ''}" onclick="homeworkPrototype.changeParentTaskTab('${key}')">${labels[key]}<span>${groups[key].length}</span></button>`).join('')}</div>`;
     const rows = groups[parentTaskTab];
+
     return `${tabs}<div id="hp-task-panel" class="hp-parent-task-panel" role="tabpanel" aria-labelledby="hp-tab-${parentTaskTab}" onpointerdown="homeworkPrototype.taskSwipeStart(event)" onpointerup="homeworkPrototype.taskSwipeEnd(event)" onpointercancel="homeworkPrototype.taskSwipeCancel()">${rows.length ? cards(rows) : `<section class="hp-card hp-muted">暂无${labels[parentTaskTab]}任务。</section>`}</div>`;
   }
   function parentDetailV2(studentName) {
@@ -2142,7 +2174,7 @@ window.homeworkPrototype = (() => {
     if(typeof history!=='undefined'){const url=new URL(location.href);url.searchParams.set('documentation','1');history.replaceState(null,'',url);}
     const row=documentationScenes.find(row=>row[0]===id);requestAnimationFrame(()=>{const panel=document.querySelector('#teacher-tab-panel')||document.querySelector('.parent-main');if(panel){panel.scrollTop=row[3]==='bottom'?panel.scrollHeight:0;if(row[3]==='selection'||row[3]==='settings'){const area=panel.querySelector(row[3]==='settings'?'.hp-submit-settings':'.hp-photo-selection');if(area)panel.scrollTop=area.getBoundingClientRect().top-panel.getBoundingClientRect().top+panel.scrollTop-20;}}const host=document.getElementById('documentation-capture-controls');if(host){host.querySelector('select').value=id;host.querySelector('[data-note]').textContent=row[2];host.dataset.scene=id;}});return true;
   }
-  if(documentationMode&&typeof document!=='undefined'&&!(/^(detail-full-|parent-whole-submit$|hw-(?:grading-review|parent-feedback|parent-review-result|parent-review-corrections)$|hw-(?:parent|teacher)-correction-(?:first|repeat|classroom)$|hw-parent-correction$|hw-parent-whole-correction$)/.test(new URLSearchParams(location.search).get('demo')||'')))requestAnimationFrame(()=>{
+  if(documentationMode&&typeof document!=='undefined'&&!(/^(hw-notice-|detail-full-|parent-whole-submit$|hw-(?:grading-review|parent-feedback|parent-review-result|parent-review-corrections)$|hw-(?:parent|teacher)-correction-(?:first|repeat|classroom)$|hw-parent-correction$|hw-parent-whole-correction$)/.test(new URLSearchParams(location.search).get('demo')||'')))requestAnimationFrame(()=>{
     const host=document.createElement('section');host.id='documentation-capture-controls';host.style.cssText='position:fixed;left:12px;top:70px;width:260px;z-index:3000;background:#192838;color:#eaf5ff;border:1px solid #46657e;border-radius:12px;padding:14px;box-sizing:border-box;font:13px/1.6 sans-serif';
     host.innerHTML='<strong>需求截图 · 隔离演示会话</strong><p>画布使用当前原型组件。所有作业/草稿变动仅在内存；未接真实上传、通知或鉴权服务。</p><label>选择截图场景<select aria-label="文档截图场景" style="width:100%;margin:8px 0;padding:9px" onchange="homeworkPrototype.prepareDocumentationScene(this.value)"><option value="">请选择</option>'+documentationScenes.map(([id,label],i)=>'<option value="'+id+'">'+(i+1)+'. '+label+'</option>').join('')+'</select></label><p data-note></p>';document.body.append(host);
   });
@@ -2343,8 +2375,8 @@ window.homeworkPrototype = (() => {
     closeMyReviewHistory(){myReviewHistoryTaskId='';teacherRefresh();},
     openTeacherCorrection(studentId,itemId,questionId){const task=teacherTaskById(teacherTaskId),row=task&&correctionRows(task).find(r=>r.studentId===studentId&&r.record.itemId===itemId&&r.q.id===questionId);if(!row?.entry)return;correctionReview={taskId:task.id,studentId,itemId,questionId,version:row.record.version||1,at:row.entry.at,result:row.entry.teacherFeedback?.result||'',liked:row.entry.teacherFeedback?.liked||false,encouragement:row.entry.teacherFeedback?.encouragement||'👍 有进步',comment:row.entry.teacherFeedback?.comment||'',error:''};const cached=correctionFeedbackDrafts.get(correctionDraftKey(correctionReview));if(cached)correctionReview={...cached};teacherRefresh();},
     switchCorrectionStudent(studentId){const d=correctionReview,task=teacherTaskById(teacherTaskId);if(!d||!task)return;const row=correctionRows(task).find(r=>r.entry&&r.studentId===studentId&&r.record.itemId===d.itemId&&r.q.id===d.questionId);if(!row)return;correctionFeedbackDrafts.set(correctionDraftKey(d),{...d});this.openTeacherCorrection(studentId,d.itemId,d.questionId);},
-    setCorrectionDecision(value){if(correctionReview){correctionReview.result=value;teacherRefresh();}},
-    toggleCorrectionLike(index=0){if(correctionReview){const label=["👍 有进步","🌟 思路清楚","👏 认真订正","💪 继续加油","🎯 细心检查"][index];if(!label)return;correctionReview.liked=!(correctionReview.liked&&correctionReview.encouragement===label);correctionReview.encouragement=label;teacherRefresh();}},
+    setCorrectionDecision(value){if(correctionReview){correctionReview.result=value;refreshCorrectionReview(value==='again');}},
+    toggleCorrectionLike(index=0){if(correctionReview){const label=["👍 有进步","🌟 思路清楚","👏 认真订正","💪 继续加油","🎯 细心检查"][index];if(!label)return;correctionReview.liked=!(correctionReview.liked&&correctionReview.encouragement===label);correctionReview.encouragement=label;refreshCorrectionReview();}},
     setCorrectionComment(value){if(correctionReview)correctionReview.comment=value;},
     // 反馈绑定作答版本与最新订正时间，过期拒绝覆盖；鼓励独立于原题判定。
     sendCorrectionFeedback(){const d=correctionReview,task=teacherTaskById(teacherTaskId);if(!d||!task)return;if(!canRelease(task)){d.error='当前身份不能反馈本作业';teacherRefresh();return;}const row=correctionRows(task).find(r=>r.studentId===d.studentId&&r.record.itemId===d.itemId&&r.q.id===d.questionId&&(r.record.version||1)===d.version);if(task.id!==d.taskId||!row?.entry||row.entry.at!==d.at){d.error='订正已更新，请返回查看最新记录';teacherRefresh();return;}if(!d.result||(d.result==='again'&&!d.comment.trim())){d.error='请选择订正检查结果；还需订正时请填写修改建议';teacherRefresh();return;}const old=row.entry.teacherFeedback;row.entry.teacherFeedback={result:d.result,liked:d.liked,encouragement:d.liked?d.encouragement:"",comment:d.comment.trim(),teacherId:workScope.teacherId,teacherName:'老师',at:new Date().toISOString()};try{previewStorage.setItem(KEY,JSON.stringify(store));correctionFeedbackDrafts.delete(correctionDraftKey(d));correctionReview=null;teacherRefresh();}catch{if(old)row.entry.teacherFeedback=old;else delete row.entry.teacherFeedback;d.error='保存失败，反馈内容已保留，请重试';teacherRefresh();}},
@@ -2978,7 +3010,42 @@ window.homeworkPrototype = (() => {
       teacherTab='homework';go('teacherDesk');teacherRefresh(true);
     },
     openHomeworkDownload,
-    openHomeworkShare(id){
+    closeNoticeDemo(){
+      noticeDemo=noticeLanding=noticePrompt=noticeDeclined=shareNotice=false;
+      shareTaskId='';shareFeedback='';
+    },
+    openNoticeDemo(mode){
+      if(!documentationMode)return;
+      this.closeNoticeDemo();
+      window.parentPrototype.closeNoticeDemo();
+      noticeDemo=true;
+      if(mode==='teacher'){
+        prepareDocumentationScene('detail-full-grading-single');
+        const task=taskById(teacherTaskId);
+        publishedTaskId=task.id;
+        publishedNotice='已发布给 '+targetIds(task).length+' 名学生，接收名单已冻结；家长可在作业列表查看。';
+        teacherMode='success';teacherRefresh(true);
+      }else{
+        this.resetParentView();
+        noticeLanding=mode==='group';
+        window.parentPrototype.openNoticeDemo(mode);
+      }
+    },
+    guardianNotice,
+    askNotice(){noticePrompt=true;parentRefresh();},
+    answerNotice(allow){
+      if(!noticePrompt)return;
+      noticePrompt=false;noticeDeclined=!allow;
+      if(allow)window.parentPrototype.acceptGradingNotice();
+      parentRefresh();
+    },
+    leaveNotice(){
+      noticeLanding=false;noticePrompt=false;
+      const url=new URL(location.href);url.searchParams.delete('subscribe');history.replaceState(null,'',url);
+      parentRefresh(true);
+    },
+    openHomeworkShare(id,notice=false){
+      shareNotice=notice;
       const active=teacherMode==='detail'?teacherTaskId:teacherMode==='success'?publishedTaskId:'';
       if(id!==active||!mayShareTask(taskById(id)))return;
       shareTaskId=id;shareFeedback='';teacherRefresh();
@@ -2987,7 +3054,8 @@ window.homeworkPrototype = (() => {
     confirmHomeworkShare(classId){
       const task=taskById(shareTaskId), row=classes.find(value=>value.id===classId);
       if(!row||!mayShareTask(task))return;
-      shareFeedback={taskId:task.id,message:`已模拟分享至 ${row.name}家长群`};this.closeHomeworkShare();
+      shareFeedback={taskId:task.id,notice:shareNotice,message:`已模拟分享至 ${row.name}家长群`};this.closeHomeworkShare();
+      if(shareNotice)requestAnimationFrame(()=>document.querySelector(".hp-share-feedback a")?.scrollIntoView({block:"nearest"}));
     },
     openMaterialSource() { if (materialReading) return; materialSourceOpen = true; chatDemoOpen = false; materialMedia = null; teacherRefresh(); },
     closeMaterialSource() { materialSourceOpen = false; chatDemoOpen = false; teacherRefresh(); },
