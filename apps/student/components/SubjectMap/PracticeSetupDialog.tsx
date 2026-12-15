@@ -77,6 +77,7 @@ export const getDefaultPrintQuestionTypes = (subject?: string, selectedScopeLabe
 interface PracticeSetupDialogProps {
   open: boolean;
   selectedCount: number;
+  selectionSummary?: string;
   chapterCount: number;
   leafNoun: string;
   subject?: string;
@@ -120,6 +121,7 @@ interface PracticeSetupDialogProps {
 export const PracticeSetupDialog: React.FC<PracticeSetupDialogProps> = ({
   open,
   selectedCount,
+  selectionSummary,
   chapterCount,
   leafNoun,
   subject,
@@ -335,7 +337,7 @@ export const PracticeSetupDialog: React.FC<PracticeSetupDialogProps> = ({
                       <p className="mt-1 text-[12px] leading-5 text-slate-500">{guideText}</p>
                     ) : null}
                     <p title={selectedScopeLabels.join('、')} className={`truncate text-[12px] text-slate-400 ${guideText ? 'mt-0.5' : 'mt-1'}`}>
-                      {selectedScopeLabels.length === 1 ? selectedScopeLabels[0] : `已选 ${chapterCount} 章 · ${selectedCount} ${leafNoun}`}
+                      {selectionSummary ?? (selectedScopeLabels.length === 1 ? selectedScopeLabels[0] : `已选 ${chapterCount} 章 · ${selectedCount} ${leafNoun}`)}
                     </p>
                   </>
                 </div>

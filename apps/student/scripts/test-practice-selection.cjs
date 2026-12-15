@@ -1,0 +1,15 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),Module=require('node:module'),ts=require('typescript');
+const p=path.resolve(__dirname,'../services/practiceSelection.ts'),m=new Module(p,module);m._compile(ts.transpileModule(fs.readFileSync(p,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText,p);
+const {selectionSummary:summary,togglePracticeSelection:toggle}=m.exports;
+const points=Array.from({length:30},(_,i)=>({id:'n::p'+i,title:'知识点'+i,kind:'knowledge'}));
+const chapter={id:'chapter',title:'章',kind:'catalog',children:points};const outside=Array.from({length:21},(_,i)=>({id:'x::q'+i,title:'外部'+i,kind:'knowledge'}));const tree=[chapter,{id:'other',title:'另一章',kind:'catalog',children:outside}];
+let state={leaves:new Set(),catalogs:new Set()};for(const n of points.slice(0,20))state=toggle(tree,state,n).selection;
+assert.equal(summary(tree,state).manualCount,20);let result=toggle(tree,state,points[20]);assert.equal(result.blocked,true);assert.equal(result.selection.leaves.size,20);
+state=toggle(tree,state,points[0]).selection;assert.equal(summary(tree,state).manualCount,19);state=toggle(tree,state,points[20]).selection;assert.equal(summary(tree,state).manualCount,20);
+state=toggle(tree,state,chapter).selection;assert.equal(state.leaves.size,30);assert.equal(summary(tree,state).manualCount,0);assert.equal(summary(tree,state).text,'已选 1 个章节');
+state=toggle(tree,state,points[0]).selection;assert.equal(summary(tree,state).manualCount,0);assert.equal(summary(tree,state).catalogCount,1);
+for(const n of outside.slice(0,20))state=toggle(tree,state,n).selection;assert.equal(summary(tree,state).manualCount,20);assert.equal(toggle(tree,state,outside[20]).blocked,true);
+state=toggle(tree,state,chapter).selection;assert.equal(summary(tree,state).manualCount,20);assert.equal(summary(tree,state).catalogCount,1);
+state={leaves:new Set(points.slice(0,2).map(x=>x.id)),catalogs:new Set(['chapter'])};state=toggle(tree,state,points[0]).selection;state=toggle(tree,state,points[1]).selection;assert.equal(state.catalogs.size,0);state=toggle(tree,state,points[0]).selection;assert.equal(summary(tree,state).manualCount,1);
+const dup={id:'another::p0',title:'同一考点',kind:'knowledge'};const ds={leaves:new Set([points[0].id,dup.id]),catalogs:new Set()};assert.equal(summary([...tree,dup],ds).manualCount,1);
+console.log(JSON.stringify({passed:8,result:'20点边界、章节豁免、混选、取消恢复、重复考点通过'}));

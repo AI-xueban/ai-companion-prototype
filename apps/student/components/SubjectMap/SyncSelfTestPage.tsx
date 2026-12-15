@@ -15,6 +15,7 @@ import {
   type SelfTestTreeNode,
 } from '../../data/juniorSyncAssessment';
 import { PracticeSetupDialog, type PracticeSetupResult } from './PracticeSetupDialog';
+import { selectionSummary, togglePracticeSelection, MAX_MANUAL_POINTS, type PracticeSelection } from '../../services/practiceSelection';
 import { coveredPracticeScope, type PracticeCoverageSnapshot } from '../../services/questionStock';
 import { useQuestionStock } from '../../hooks/useQuestionStock';
 import { PracticeShortageDialog } from './PracticeShortageDialog';
@@ -182,6 +183,7 @@ function KnowledgeChips({
             key={node.id}
             type="button"
             onClick={() => onToggleNode(node)}
+            aria-pressed={selected}
             className={`max-w-full truncate rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
               selected
                 ? selectedClass
@@ -317,7 +319,10 @@ export const SyncSelfTestPage: React.FC<SyncSelfTestPageProps> = ({
   const viewport = typeof document !== 'undefined' ? document.getElementById('app-viewport') : null;
   const treeScrollRef = useRef<HTMLDivElement>(null);
   const leafById = useMemo(() => buildSelectionMaps(tree), [tree]);
-  const [selectedLeaves, setSelectedLeaves] = useState<Set<string>>(new Set());
+  const [selection, setSelection] = useState<PracticeSelection>({ leaves: new Set(), catalogs: new Set() });
+  const selectedLeaves = selection.leaves;
+  const selectionInfo = useMemo(() => selectionSummary(tree, selection), [tree, selection]);
+  const [selectionNotice, setSelectionNotice] = useState('');
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [isSetupOpen, setIsSetupOpen] = useState(false);
   const [isAssembling, setIsAssembling] = useState(false);
@@ -366,7 +371,8 @@ export const SyncSelfTestPage: React.FC<SyncSelfTestPageProps> = ({
       Object.assign(nextExpanded, defaultExpanded(tree));
     }
     setExpanded(nextExpanded);
-    setSelectedLeaves(new Set(initialSelectedIds ?? (initialScopeId ? leafById.get(initialScopeId) ?? [initialScopeId] : [])));
+    setSelection({ leaves: new Set(initialSelectedIds ?? (initialScopeId ? leafById.get(initialScopeId) ?? [initialScopeId] : [])), catalogs: new Set(initialScopeId && !initialSelectedIds?.length ? [initialScopeId] : []) });
+    setSelectionNotice('');
     setIsSetupOpen(Boolean(initialScopeId && initialSetup));
     setIsAssembling(false);
     setSetupMode('online');
@@ -552,6 +558,7 @@ export const SyncSelfTestPage: React.FC<SyncSelfTestPageProps> = ({
   };
 
   const openSetup = (mode: 'online' | 'print') => () => {
+    if (selectionInfo.manualCount > MAX_MANUAL_POINTS) { setSelectionNotice('最多选择20个知识点'); return; }
     if (isDailyQuotaShortageKind(shortageKind)) {
       setShortageOverlay({
         kind: shortageKind,
@@ -580,17 +587,9 @@ export const SyncSelfTestPage: React.FC<SyncSelfTestPageProps> = ({
   };
 
   const toggleNode = (node: SelfTestTreeNode) => {
-    const leaves = leafById.get(node.id) ?? (node.kind === 'knowledge' ? [node.id] : []);
-    if (!leaves.length) return;
-    setSelectedLeaves((prev) => {
-      const next = new Set(prev);
-      const allSelected = leaves.every((id) => next.has(id));
-      leaves.forEach((id) => {
-        if (allSelected) next.delete(id);
-        else next.add(id);
-      });
-      return next;
-    });
+    const result = togglePracticeSelection(tree, selection, node);
+    setSelectionNotice(result.blocked ? '最多选择20个知识点' : '');
+    if (!result.blocked) setSelection(result.selection);
   };
 
   if (!viewport) return null;
@@ -679,6 +678,7 @@ export const SyncSelfTestPage: React.FC<SyncSelfTestPageProps> = ({
           </div>
 
           <footer className="shrink-0 border-t border-indigo-100 bg-white px-4 py-3">
+            {selectionNotice ? <p role="status" className="mx-auto mb-1 max-w-5xl text-[12px] text-amber-700">{selectionNotice}</p> : null}
             <div className="mx-auto flex max-w-5xl items-center gap-3">
               <div className="min-w-0 flex-1">
                 {selectedCount === 0 ? (
@@ -686,13 +686,12 @@ export const SyncSelfTestPage: React.FC<SyncSelfTestPageProps> = ({
                 ) : (
                   <>
                     <p className="text-[13px] font-semibold text-slate-800">
-                      已选 {selectedCount} {leafNoun}
-                      {chapterCount > 0 ? ` · ${chapterCount} 章` : ''}
+                      {selectionInfo.text}
                       {` · 推荐 ${recommendedCount} 题`}
                     </p>
                     <button
                       type="button"
-                      onClick={() => setSelectedLeaves(new Set())}
+                      onClick={() => { setSelection({ leaves: new Set(), catalogs: new Set() }); setSelectionNotice(''); }}
                       className="text-[11px] text-slate-400 transition hover:text-slate-600"
                     >
                       清空选择
@@ -708,6 +707,7 @@ export const SyncSelfTestPage: React.FC<SyncSelfTestPageProps> = ({
             key={setupEpoch}
             open={isSetupOpen}
             selectedCount={selectedCount}
+            selectionSummary={selectionInfo.text}
             chapterCount={chapterCount}
             leafNoun={leafNoun}
             subject={subject}
