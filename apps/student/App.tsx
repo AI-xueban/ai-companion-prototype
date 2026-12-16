@@ -1001,7 +1001,6 @@ const App: React.FC = () => {
                     {activeTab === 'today' ? (
                         <div className="flex-1 relative overflow-hidden">
                             <DashboardImmersive 
-                                onOpenCommunity={() => setCommunityPage('gallery')}
                                 showMoreAppsEntry={!demoLockScreen && !rewardAccount && !isDailyConquerActive && !isCharityPageOpen && !isTextbooksPageOpen && !isSettingsOpen && !isStoreOpen && !isReportOpen && !isMoodModalOpen && !isEssayLabOpen && !showQuestionBankModal && !isSelfPracticeOpen && !isLessonPracticeOpen && !isSyncStudyPickerOpen && !isSyncStudySubjectOpen && !showOnboardingOverlay && !showWelcomeGift}
                                 key={`immersive-${currentUserPersona}-${newbieLeagueOpenSignal}-${dataVersion}`}
                                 userName={userName}
@@ -1035,6 +1034,7 @@ const App: React.FC = () => {
                                 worldLocked={worldLocked}
                                 worldLockNotifications={worldLockNotifications}
                                 onOpenHomeTool={handleOpenHomeTool}
+                                onOpenEssayLab={() => setIsEssayLabOpen(true)}
                                 onGoStudy={() => {
                                     if (isJuniorGrade(userGrade, schoolSystem)) {
                                         setIsSyncStudyPickerOpen(true);

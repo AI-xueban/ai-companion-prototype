@@ -12,8 +12,8 @@ export const BottomNav: React.FC<BottomNavProps> = ({ activeTab, onTabChange }) 
   const navItems = [
     { id: 'today', icon: Home, label: '首页' },
     { id: 'subject', icon: Map, label: '学科远征' },
-    { id: 'mistake', icon: BookX, label: '克漏空间' },
     { id: 'partner', icon: Sparkles, label: '小晤同学' },
+    { id: 'mistake', icon: BookX, label: '克漏空间' },
     { id: 'me', icon: User, label: '我的星迹' },
   ];
 
