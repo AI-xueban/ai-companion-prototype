@@ -371,9 +371,23 @@ export const SyncSelfTestPage: React.FC<SyncSelfTestPageProps> = ({
       Object.assign(nextExpanded, defaultExpanded(tree));
     }
     setExpanded(nextExpanded);
-    setSelection({ leaves: new Set(initialSelectedIds ?? (initialScopeId ? leafById.get(initialScopeId) ?? [initialScopeId] : [])), catalogs: new Set(initialScopeId && !initialSelectedIds?.length ? [initialScopeId] : []) });
-    setSelectionNotice('');
-    setIsSetupOpen(Boolean(initialScopeId && initialSetup));
+    const initialSelection = {
+      leaves: new Set(initialSelectedIds ?? (initialScopeId ? leafById.get(initialScopeId) ?? [initialScopeId] : [])),
+      catalogs: new Set(initialScopeId && !initialSelectedIds?.length ? [initialScopeId] : []),
+    };
+    const overLimit = selectionSummary(tree, initialSelection).manualCount > MAX_MANUAL_POINTS;
+    if (overLimit) {
+      // A saved link can predate the limit. Keep the first 20 unique points for review.
+      const allowed = new Set<string>();
+      initialSelection.leaves.forEach(id => {
+        const point = id.split('::').pop()!;
+        if (allowed.size < MAX_MANUAL_POINTS || allowed.has(point)) allowed.add(point);
+        else initialSelection.leaves.delete(id);
+      });
+    }
+    setSelection(initialSelection);
+    setSelectionNotice(overLimit ? '最多单独选择20个知识点，已保留前20个' : '');
+    setIsSetupOpen(Boolean(initialScopeId && initialSetup && !overLimit));
     setIsAssembling(false);
     setSetupMode('online');
     setSetupDraft(null);
@@ -434,6 +448,7 @@ export const SyncSelfTestPage: React.FC<SyncSelfTestPageProps> = ({
     ignoreStock = false,
     mode: 'online' | 'print' = 'online',
   ) => {
+    if (selectionInfo.manualCount > MAX_MANUAL_POINTS) return;
     const effectiveScope = mode === 'online' && stock.coveragePoints
       ? coveredPracticeScope(stock.coveragePoints, setup.difficultyLevel) : undefined;
     if (mode === 'online' && stock.coveragePoints && !effectiveScope) return;
@@ -558,7 +573,7 @@ export const SyncSelfTestPage: React.FC<SyncSelfTestPageProps> = ({
   };
 
   const openSetup = (mode: 'online' | 'print') => () => {
-    if (selectionInfo.manualCount > MAX_MANUAL_POINTS) { setSelectionNotice('最多选择20个知识点'); return; }
+    if (selectionInfo.manualCount > MAX_MANUAL_POINTS) { setSelectionNotice('最多单独选择20个知识点'); return; }
     if (isDailyQuotaShortageKind(shortageKind)) {
       setShortageOverlay({
         kind: shortageKind,
@@ -588,7 +603,7 @@ export const SyncSelfTestPage: React.FC<SyncSelfTestPageProps> = ({
 
   const toggleNode = (node: SelfTestTreeNode) => {
     const result = togglePracticeSelection(tree, selection, node);
-    setSelectionNotice(result.blocked ? '最多选择20个知识点' : '');
+    setSelectionNotice(result.blocked ? '最多单独选择20个知识点' : '');
     if (!result.blocked) setSelection(result.selection);
   };
 
@@ -708,6 +723,7 @@ export const SyncSelfTestPage: React.FC<SyncSelfTestPageProps> = ({
             open={isSetupOpen}
             selectedCount={selectedCount}
             selectionSummary={selectionInfo.text}
+            includesCatalog={selectionInfo.catalogCount > 0}
             chapterCount={chapterCount}
             leafNoun={leafNoun}
             subject={subject}

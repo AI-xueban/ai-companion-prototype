@@ -2293,6 +2293,7 @@ export const SubjectMap: React.FC<SubjectMapProps> = ({
         <div className="absolute inset-0 z-[600]" inert={Boolean(shortageOverlay)} aria-hidden={shortageOverlay ? true : undefined}>
           <PracticeSetupDialog
             key={unitSetupEpoch}
+            includesCatalog
             open
             selectedCount={isCatalogSubject ? (catalogUnit?.lessons.length ?? 0) : currentChapterTopics.length}
             chapterCount={1}

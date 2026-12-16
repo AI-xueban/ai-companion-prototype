@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { BookOpen, ChevronLeft, Minus, Plus, X } from 'lucide-react';
+import { BookOpen, ChevronDown, ChevronLeft, Minus, Plus, X } from 'lucide-react';
 import {
   DEFAULT_PRACTICE_SCENARIO,
   PRACTICE_DIFFICULTIES,
@@ -78,6 +78,7 @@ interface PracticeSetupDialogProps {
   open: boolean;
   selectedCount: number;
   selectionSummary?: string;
+  includesCatalog?: boolean;
   chapterCount: number;
   leafNoun: string;
   subject?: string;
@@ -122,6 +123,7 @@ export const PracticeSetupDialog: React.FC<PracticeSetupDialogProps> = ({
   open,
   selectedCount,
   selectionSummary,
+  includesCatalog = false,
   chapterCount,
   leafNoun,
   subject,
@@ -181,12 +183,20 @@ export const PracticeSetupDialog: React.FC<PracticeSetupDialogProps> = ({
   }, new Map<string, PracticeCoveragePoint[]>())];
   const coveredCount = (coveragePoints?.length ?? 0) - missingCoverage.length - unknownCoverage.length;
   const showCoverage = validDifficulty || Boolean(freshInventory && stock?.status === 'ready' && freshInventory[difficultyItem.level - 1] > 0);
-  const missingReason = (point: PracticeCoveragePoint) => freshInventory
-    ? (point.inventoryCounts?.[difficultyItem.level - 1] ?? 0) > 0 ? '本难度已练完' : '本难度无题'
-    : '本难度无题';
+  const isExhausted = (point: PracticeCoveragePoint) =>
+    Boolean(freshInventory && (point.inventoryCounts?.[difficultyItem.level - 1] ?? 0) > 0);
+  const exhaustedCount = missingCoverage.filter(isExhausted).length;
+  const reason = !exhaustedCount ? '无题' : exhaustedCount === missingCoverage.length ? '已练完' : '无新题';
+  const skipSummary = coveredCount > 0
+    ? `${missingCoverage.length} 个知识点在此难度下${reason}，本次跳过`
+    : `${difficulty}题${reason === '已练完' ? '已练完' : '暂无新题'}`;
   const canStart = !assembling && !dailyQuotaReached && validDifficulty && unknownCoverage.length === 0 && (!coveragePoints || coveredCount > 0) && questionCount >= limits.min && questionCount <= limits.max && questionCount > 0;
-  const resolvedStartLabel = !isPrintMode && coveragePoints && validDifficulty && missingCoverage.length > 0
-    ? coveredCount > questionCount ? `从${coveredCount}个知识点出题` : `只${coverageAction === '测试' ? '测' : '练'}${coveredCount}个知识点` : startLabel;
+  let resolvedStartLabel = startLabel;
+  if (!isPrintMode && validDifficulty && missingCoverage.length && coveredCount > 0 && !unknownCoverage.length) {
+    const verb = coverageAction === '测试' ? '测' : '练';
+    resolvedStartLabel = includesCatalog ? `跳过并开始${coverageAction}`
+      : coveredCount > questionCount ? `从${coveredCount}个知识点出题` : `只${verb}${coveredCount}个知识点`;
+  }
   const dailyQuotaRemaining = dailyQuotaReached ? 0 : PRINT_DAILY_PAPER_REMAINING;
   const printQuestionLimit = Math.min(questionMax, 20);
   const selectedScopeKey = selectedScopeLabels.slice().sort().join('|');
@@ -452,19 +462,24 @@ export const PracticeSetupDialog: React.FC<PracticeSetupDialogProps> = ({
               </section> : null}
 
               {!isPrintMode && coveragePoints && showCoverage && unknownCoverage.length === 0 && missingCoverage.length > 0 ? (
-                <section className={`rounded-xl px-3 py-2 ${missingCoverage.length ? 'bg-amber-50 text-amber-900' : 'bg-slate-50 text-slate-600'}`} aria-label="知识点覆盖">
-                  <p role="status" className="text-[12px] font-medium leading-5">
-                    {freshInventory && coveredCount === 0 && missingCoverage.every(point => (point.inventoryCounts?.[difficultyItem.level - 1] ?? 0) > 0) ? `${difficulty}题已练完` : `本次跳过${missingCoverage.length}个知识点`}
-                  </p>
-                  {missingCoverage.length > 0 ? <div key={`${selectedScopeKey}|${difficulty}`} role="region" aria-label="缺题知识点名单" tabIndex={0} className="mt-2 max-h-32 space-y-2 overflow-y-auto overscroll-contain border-t border-amber-200 pt-2 pr-1 outline-violet-400" style={{ scrollbarGutter: 'stable' }}>
+                <details key={`${resetKey}|${difficulty}|${open}`} className="group shrink-0 rounded-xl bg-amber-50 text-amber-900">
+                  <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-2 rounded-xl px-3 py-2 text-[12px] font-medium leading-5 outline-violet-400 [&::-webkit-details-marker]:hidden">
+                    <span aria-live="polite">{skipSummary}</span>
+                    <span className="flex shrink-0 items-center gap-0.5 font-semibold">
+                      <span className="group-open:hidden">展开</span>
+                      <span className="hidden group-open:inline">收起</span>
+                      <ChevronDown aria-hidden="true" size={14} className="group-open:rotate-180" />
+                    </span>
+                  </summary>
+                  <div role="region" aria-label="缺题知识点名单" tabIndex={0} className="mx-3 max-h-32 space-y-2 overflow-y-auto overscroll-contain border-t border-amber-200 py-2 pr-1 outline-violet-400" style={{ scrollbarGutter: 'stable' }}>
                     {missingGroups.map(([chapter, points]) => <div key={chapter} className="space-y-1.5">
                       {chapter && missingGroups.length > 1 ? <h3 className="py-0.5 text-[11px] font-semibold text-amber-700">{chapter} · {points.length}个</h3> : null}
                       {points.map(point => {
-                        return <div key={point.id} className="flex items-start justify-between gap-4 text-[12px] leading-5"><p className="min-w-0 font-medium">{point.title}</p><p className="shrink-0 text-amber-800">{missingReason(point)}</p></div>;
+                        return <div key={point.id} className="flex items-start justify-between gap-4 text-[12px] leading-5"><p className="min-w-0 font-medium">{point.title}</p><p className="shrink-0 text-amber-800">{isExhausted(point) ? '本难度已练完' : '本难度无题'}</p></div>;
                       })}
                     </div>)}
-                  </div> : null}
-                </section>
+                  </div>
+                </details>
               ) : null}
               {!isPrintMode && unknownCoverage.length > 0 ? <div className="flex items-start gap-2 rounded-xl bg-amber-50 px-3 py-2 text-[12px] leading-5 text-amber-800"><p className="max-h-24 min-w-0 flex-1 overflow-y-auto">{unknownCoverage.map(point => point.title).join('、')}：题量尚未确认</p>{stock?.status === 'ready' ? <button type="button" onClick={stock.retry} className="shrink-0 font-semibold underline">重新加载</button> : null}</div> : null}
 
