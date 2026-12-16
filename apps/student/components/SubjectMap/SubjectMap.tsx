@@ -2293,18 +2293,17 @@ export const SubjectMap: React.FC<SubjectMapProps> = ({
         <div className="absolute inset-0 z-[600]" inert={Boolean(shortageOverlay)} aria-hidden={shortageOverlay ? true : undefined}>
           <PracticeSetupDialog
             key={unitSetupEpoch}
-            includesCatalog
             open
             selectedCount={isCatalogSubject ? (catalogUnit?.lessons.length ?? 0) : currentChapterTopics.length}
             chapterCount={1}
             leafNoun={activeSubject === '语文' ? '篇课文' : activeSubject === '英语' ? '个课时' : '个小节'}
             subject={activeSubject}
+            selectionSummary="已选 1 个章节"
             selectedScopeLabels={[unitTestInfo.scopeTitle]}
             paperTitleContext={{ version: syncTextbookVersion, grade: userGrade, term: activeTerm }}
             recommendedCount={unitTestInfo.questionCount}
             stock={unitTestMode === 'online' ? unitStock : undefined}
             coveragePoints={unitTestMode === 'online' ? unitStock.coveragePoints : undefined}
-            coverageAction="测试"
             questionMax={unitTestMode === 'print' ? 20 : UNIT_TEST_QUESTION_MAX}
             startLabel={unitTestMode === 'print' ? '生成并打印' : '开始测试'}
             cancelLabel="暂不测试"

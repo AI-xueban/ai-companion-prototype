@@ -78,7 +78,6 @@ interface PracticeSetupDialogProps {
   open: boolean;
   selectedCount: number;
   selectionSummary?: string;
-  includesCatalog?: boolean;
   chapterCount: number;
   leafNoun: string;
   subject?: string;
@@ -92,7 +91,6 @@ interface PracticeSetupDialogProps {
   coveragePoints?: PracticeCoveragePoint[];
   /** If provided, stock.counts must be verified unseen counts; omit for inventory-only snapshots. */
   freshInventory?: DegreeTotals;
-  coverageAction?: '练习' | '测试';
   /** Restore a returned group-paper draft instead of resetting the count. */
   initialQuestionCount?: number;
   /** 单元测试等短练习可传入更严格的上限。 */
@@ -123,7 +121,6 @@ export const PracticeSetupDialog: React.FC<PracticeSetupDialogProps> = ({
   open,
   selectedCount,
   selectionSummary,
-  includesCatalog = false,
   chapterCount,
   leafNoun,
   subject,
@@ -133,7 +130,6 @@ export const PracticeSetupDialog: React.FC<PracticeSetupDialogProps> = ({
   stock,
   coveragePoints,
   freshInventory,
-  coverageAction = '练习',
   initialQuestionCount,
   questionMax = PRACTICE_QUESTION_MAX,
   startLabel,
@@ -187,16 +183,11 @@ export const PracticeSetupDialog: React.FC<PracticeSetupDialogProps> = ({
     Boolean(freshInventory && (point.inventoryCounts?.[difficultyItem.level - 1] ?? 0) > 0);
   const exhaustedCount = missingCoverage.filter(isExhausted).length;
   const reason = !exhaustedCount ? '无题' : exhaustedCount === missingCoverage.length ? '已练完' : '无新题';
+  const skippedLabel = reason === '已练完' ? '已练完，本次跳过' : reason + '已跳过';
   const skipSummary = coveredCount > 0
-    ? `${missingCoverage.length} 个知识点在此难度下${reason}，本次跳过`
+    ? `${coveredCount} 个知识点可出题，${missingCoverage.length} 个${skippedLabel}`
     : `${difficulty}题${reason === '已练完' ? '已练完' : '暂无新题'}`;
   const canStart = !assembling && !dailyQuotaReached && validDifficulty && unknownCoverage.length === 0 && (!coveragePoints || coveredCount > 0) && questionCount >= limits.min && questionCount <= limits.max && questionCount > 0;
-  let resolvedStartLabel = startLabel;
-  if (!isPrintMode && validDifficulty && missingCoverage.length && coveredCount > 0 && !unknownCoverage.length) {
-    const verb = coverageAction === '测试' ? '测' : '练';
-    resolvedStartLabel = includesCatalog ? `跳过并开始${coverageAction}`
-      : coveredCount > questionCount ? `从${coveredCount}个知识点出题` : `只${verb}${coveredCount}个知识点`;
-  }
   const dailyQuotaRemaining = dailyQuotaReached ? 0 : PRINT_DAILY_PAPER_REMAINING;
   const printQuestionLimit = Math.min(questionMax, 20);
   const selectedScopeKey = selectedScopeLabels.slice().sort().join('|');
@@ -384,7 +375,7 @@ export const PracticeSetupDialog: React.FC<PracticeSetupDialogProps> = ({
               {isStockMode && stock?.status === 'error' ? <div role="alert" className="flex items-center justify-between gap-2 rounded-xl bg-amber-50 p-2 text-[12px] text-amber-800"><span>当前范围题量暂不可用</span><button type="button" onClick={stock.retry} className="shrink-0 font-semibold underline">重新加载</button></div> : null}
               {isStockMode && stock?.status === 'ready' && stock.counts?.every(n => n === 0) ? <p role="status" className="rounded-xl bg-slate-50 p-2 text-[12px] text-slate-500">{freshInventory ? '所选知识点已无新题，请修改范围。' : '当前范围暂无题目，请修改范围。'}</p> : null}
               {!isPrintMode ? (
-              <section aria-label="题量">
+              <section aria-label="题量" className="pt-2">
                 <div className="flex items-center gap-1.5">
                   <button
                     type="button"
@@ -534,7 +525,7 @@ export const PracticeSetupDialog: React.FC<PracticeSetupDialogProps> = ({
                 disabled={!canStart}
                 className="h-9 flex-[1.4] rounded-2xl bg-violet-600 text-[13px] font-semibold text-white transition hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-40"
               >
-                {assembling ? '正在出题…' : resolvedStartLabel}
+                {assembling ? '正在出题…' : startLabel}
               </button>
             </div> : null}
           </motion.div>

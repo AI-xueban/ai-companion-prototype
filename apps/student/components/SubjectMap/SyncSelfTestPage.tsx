@@ -723,7 +723,6 @@ export const SyncSelfTestPage: React.FC<SyncSelfTestPageProps> = ({
             open={isSetupOpen}
             selectedCount={selectedCount}
             selectionSummary={selectionInfo.text}
-            includesCatalog={selectionInfo.catalogCount > 0}
             chapterCount={chapterCount}
             leafNoun={leafNoun}
             subject={subject}
@@ -732,7 +731,6 @@ export const SyncSelfTestPage: React.FC<SyncSelfTestPageProps> = ({
             recommendedCount={setupMode === 'print' ? Math.max(20, recommendedCount) : recommendedCount}
             stock={setupMode === 'online' ? stock : undefined}
             coveragePoints={setupMode === 'online' ? stock.coveragePoints : undefined}
-            coverageAction={practiceKind === 'unit' ? '测试' : '练习'}
             initialQuestionCount={setupDraft?.questionCount}
             questionMax={setupMode === 'print' ? 20 : undefined}
             questionPresets={setupMode === 'print' ? [10, 15, 20] : undefined}
