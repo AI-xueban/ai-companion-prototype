@@ -28,6 +28,7 @@ import { CoinStoreModal } from './components/Store/CoinStoreModal';
 import type { ControlExceptionDemo } from './components/Teacher/data/controlExceptionDemo';
 import { DemoControls } from './components/Demo/DemoControls'; 
 import { DeviceLockDemo, type DemoLockType } from './components/Demo/DeviceLockDemo';
+import { EssayLanguageDialog } from './components/EssayLab/EssayLanguageDialog';
 import { EssayLabContainer } from './components/EssayLab/EssayLabContainer';  
 import { LumiSpace } from './components/LumiSpace/LumiSpace';
 import { generateDailyPlan, setMockPersona, getUserGrowthData, completeMockAssessment, setMockNewbieCalibrated, resetMockStateForDemo } from './services/geminiService';
@@ -187,7 +188,7 @@ const App: React.FC = () => {
   useEffect(() => {
     if (activeSubject === '语文' || activeSubject === '英语') setPersonalizedView('map');
   }, [activeSubject]);
-  const [compositionLanguage, setCompositionLanguage] = useState<'chinese' | 'english' | null>(initialCompositionDemo ? initialCompositionLanguage : null);
+  const [compositionLanguage, setCompositionLanguage] = useState<'chinese' | 'english' | 'choose' | null>(initialCompositionDemo ? initialCompositionLanguage : null);
   const [compositionDemo,setCompositionDemo]=useState<CompositionDemoScenario|undefined>(initialCompositionDemo);
   const [compositionDemoRun,setCompositionDemoRun]=useState(0);
   const [currentUserPersona, setCurrentUserPersona] = useState<UserPersona>('average');
@@ -937,7 +938,9 @@ const App: React.FC = () => {
           }}
         >
         
-        {compositionLanguage && <div className="composition-host" role="dialog" aria-modal="true" aria-label={compositionLanguage === 'chinese' ? '中文作文批改' : '英文作文批改'}>
+        {compositionLanguage === 'choose' ? (
+          <EssayLanguageDialog onClose={() => setCompositionLanguage(null)} onSelect={setCompositionLanguage} />
+        ) : compositionLanguage && <div className="composition-host" role="dialog" aria-modal="true" aria-label={compositionLanguage === 'chinese' ? '中文作文批改' : '英文作文批改'}>
           {compositionDemo ? <CompositionFlow key={compositionLanguage+':'+compositionDemo+':'+compositionDemoRun} language={compositionLanguage} demoScenario={compositionDemo} studentId={currentUserPersona} onBack={()=>setCompositionLanguage(null)} onScenarioChange={()=>setCompositionLanguage(null)}/> : compositionLanguage === 'chinese' ? <ChineseEssayFlow studentId={currentUserPersona} onBack={() => setCompositionLanguage(null)} onScenarioChange={scenario => setCompositionLanguage(scenario === 'homework' ? null : scenario)} /> : <EnglishEssayFlow studentId={currentUserPersona} onBack={() => setCompositionLanguage(null)} onScenarioChange={scenario => setCompositionLanguage(scenario === 'homework' ? null : scenario)} />}
         </div>}
         <AnimatePresence mode="popLayout" initial={false}>
@@ -1058,6 +1061,7 @@ const App: React.FC = () => {
                                 onDiscoveryFullPageOpenChange={setIsDiscoveryFullPageOpen}
                                 worldLocked={worldLocked}
                                 onOpenHomeTool={handleOpenHomeTool}
+                                onOpenEssayLab={() => { setCompositionDemo(undefined); setCompositionLanguage('choose'); }}
                                 onGoStudy={() => {
                                     if (isJuniorGrade(userGrade, schoolSystem)) {
                                         setIsSyncStudyPickerOpen(true);

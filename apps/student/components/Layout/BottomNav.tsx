@@ -12,8 +12,8 @@ export const BottomNav: React.FC<BottomNavProps> = ({ activeTab, onTabChange }) 
   const navItems = [
     { id: 'today', icon: Home, label: '首页' },
     { id: 'subject', icon: Map, label: '学科远征' },
-    { id: 'mistake', icon: BookX, label: '克漏空间' },
     { id: 'partner', icon: Sparkles, label: '小晤同学' },
+    { id: 'mistake', icon: BookX, label: '克漏空间' },
     { id: 'me', icon: User, label: '我的星迹' },
   ];
 
@@ -28,6 +28,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ activeTab, onTabChange }) 
       <div className="flex justify-around items-center max-w-2xl mx-auto">
         {navItems.map((item) => {
           const isActive = activeTab === item.id;
+          const isPartner = item.id === 'partner';
           
           return (
             <button 
@@ -39,10 +40,14 @@ export const BottomNav: React.FC<BottomNavProps> = ({ activeTab, onTabChange }) 
               aria-current={isActive ? 'page' : undefined}
               className={`flex h-11 w-12 flex-col items-center justify-center gap-0.5 transition-colors duration-300 ${isActive ? 'text-brand' : 'text-gray-400 hover:text-gray-600'}`}
             >
-              <div className={`flex h-7 w-7 items-center justify-center rounded-xl transition-colors duration-300 ${isActive ? 'bg-brand/10 text-brand' : ''}`}>
-                  <item.icon size={20} strokeWidth={isActive ? 2.5 : 2} />
+              <div className={`flex shrink-0 items-center justify-center transition-colors duration-300 ${isPartner
+                ? `-mt-3 h-10 w-10 rounded-full ring-[3px] ring-white ${isActive
+                  ? 'bg-gradient-to-br from-indigo-400 to-violet-600 text-white shadow-lg shadow-violet-300/60'
+                  : 'bg-violet-100 text-slate-500 shadow-md shadow-violet-200/70'}`
+                : `h-7 w-7 rounded-xl ${isActive ? 'bg-brand/10 text-brand' : ''}`}`}>
+                  <item.icon size={isPartner ? 25 : 20} strokeWidth={isActive ? 2.5 : 2} />
               </div>
-              <span className={`h-3.5 text-[10px] font-bold leading-none transition-opacity duration-300 ${isActive ? 'opacity-100' : 'opacity-0'}`}>
+              <span className={`h-3.5 whitespace-nowrap text-[10px] font-bold leading-none transition-opacity duration-300 ${isActive ? 'opacity-100' : 'opacity-0'}`}>
                   {item.label}
               </span>
             </button>
