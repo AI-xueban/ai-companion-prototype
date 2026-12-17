@@ -115,7 +115,7 @@ export function SubjectMap(props: Props) {
       const unifiedSubject = ['语文', '历史', '道德与法治'].includes(props.activeSubject);
       const graphPublisher = unifiedSubject && version === '人教版' ? '统编版' : publisher(version);
       const candidates = books.filter(b => b.grade === academic.grade && b.term.includes(term) && (
-        grade7FirstTerm ? publisher(b.edition) === graphPublisher : b.edition.replace(/（.*?）|\(.*?\)/g, '') === version
+        grade7FirstTerm ? publisher(b.edition) === graphPublisher : b.edition === version || b.edition.replace(/（.*?）|\(.*?\)/g, '') === version
       ));
       // The shared textbook setting identifies the publisher; use its 2024 edition for this graph preview.
       const match = candidates.find(b => b.edition === version && /2024/.test(version))
@@ -334,6 +334,7 @@ export function SubjectMap(props: Props) {
             <BookChapterPicker chapters={[...book.children, createKnowledgeExceptionDemo(book.id)]} selectedId={leaf?.id} onSelect={selectSection}
               onClearChapter={chapterTrainingMode ? undefined : chapter => setChapterDemoMode(chapter, 'unknown')}
               onSimulateChapter={!chapterTrainingMode && APP_CONFIG.features.demoControls ? chapter => setChapterDemoMode(chapter, 'simulated') : undefined} /> : <span>暂无教材目录</span>}
+            {!chapterTrainingMode && leaf && !loading && !error && <span className="bkl-graph-count">{noKnowledge ? '当前章节' : `共 ${points.length} 个知识点，已掌握 ${masteredCount} 个`}</span>}
         </div>
       {!chapterTrainingMode && <button type="button" className="bkl-personalized-entry" onClick={() => { setView('theme'); setThemeVisited(true); props.onLearningViewChange?.('theme'); }}>
         <span className="bkl-personalized-entry-art" aria-hidden="true"><Compass size={30} strokeWidth={1.7} /></span>
@@ -349,7 +350,6 @@ export function SubjectMap(props: Props) {
         if (!chapterTrainingMode && !(event.target as HTMLElement).closest('button,dialog,.bkl-branch-viewport')) setPoint(null);
       }}>
 
-        {!chapterTrainingMode && leaf && !loading && !error && <div className="bkl-canvas-heading"><p>{noKnowledge ? '当前章节' : `共 ${points.length} 个知识点，已掌握 ${masteredCount} 个`}</p></div>}
         {loading ? <div className="bkl-graph-empty">{chapterTrainingMode ? '正在加载课文…' : '正在加载知识点…'}</div> : error ? <div className="bkl-graph-empty" role="alert"><h3>教材数据加载失败</h3><p>请检查本地预览服务是否运行，然后重试</p><button onClick={() => setRetry(n => n + 1)}>重新加载</button></div> : !book ? <div className="bkl-graph-empty">暂无与当前教材匹配的目录，请在「我的课本」核对教材信息</div> : chapterTrainingMode ? (leaf ? <ChapterTrainingPanel key={`${context}|${leaf.id}`} context={context} chapterId={leaf.id} knowledgeTitle={leaf.name} subject={props.activeSubject} videos={getBookTextVideos(props.activeSubject, leaf.id, leaf.name)} onVideo={openChapterVideo} onTraining={openTextTraining} /> : <div className="bkl-graph-empty">暂无可训练的课文</div>) : !points.length ? <div className="bkl-graph-empty bkl-knowledge-empty" role="status">
             <div className="bkl-knowledge-empty-art" aria-hidden="true"><svg width="40" height="36" viewBox="0 0 40 36" fill="none"><rect x="4" y="6" width="32" height="24" rx="6" fill="#EEF2FF" stroke="#C7D2FE" strokeWidth="1.4" /><path d="M10 13h12.5M10 18h8" stroke="#A5B4FC" strokeWidth="1.6" strokeLinecap="round" /><circle cx="28.5" cy="24.5" r="6.5" fill="#EEF2FF" stroke="#A5B4FC" strokeWidth="1.4" /><path d="M26.2 24.5h4.6" stroke="#818CF8" strokeWidth="1.5" strokeLinecap="round" /></svg></div>
             <h3>本节暂无知识点</h3><p>内容即将开放，可切换其他章节</p>

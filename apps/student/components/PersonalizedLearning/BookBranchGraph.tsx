@@ -2,6 +2,10 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { layoutBookGraph, bookGraphFocus, knowledgeEdgePath, type GraphGroup, type Point } from './bookLearningGraph';
 import type { GraphCamera } from './bookGraphCamera';
 
+// Fixed chapter controls and legend share the draggable surface.
+const headerSpace = 52;
+const legendSpace = 44;
+
 export function BookBranchGraph({ groups, selected, onSelect, onBackgroundClick, statuses = {}, recommendedId }: { groups: GraphGroup[]; selected: string | undefined; onSelect: (point: Point) => void; onBackgroundClick?: () => void; statuses?: Record<string, string>; recommendedId?: string }) {
   const { nodes: pointNodes, edges, layout } = useMemo(() => layoutBookGraph(groups), [groups]);
   const statusNames: Record<string, string> = { unknown: '未知', new: '未知', exploring: '探索中', weak: '待攻克', reviewing: '待复习', mastered: '已掌握' };
@@ -24,26 +28,36 @@ export function BookBranchGraph({ groups, selected, onSelect, onBackgroundClick,
   const bounds = (items: typeof pointNodes) => ({
     left: Math.min(...items.map(n => n.x)) - 100,
     right: Math.max(...items.map(n => n.x)) + 100,
-    top: Math.min(...items.map(n => n.y)) - 66,
+    top: Math.min(...items.map(n => n.y - (n.labelAbove ? 104 : 66))),
     bottom: Math.max(...items.map(n => n.y)) + 104,
   });
-  const { left, right, top, bottom } = bounds(pointNodes);
+  // Pan limits follow the visible nodes, without the label padding used for initial fit.
+  const { right, bottom } = bounds(pointNodes);
+  const radius = (n: typeof pointNodes[number]) => n.depth === 0 ? 20 : 10;
+  const panLeft = Math.min(...pointNodes.map(n => n.x - radius(n)));
+  const panRight = Math.max(...pointNodes.map(n => n.x + radius(n)));
+  const panTop = Math.min(...pointNodes.map(n => n.y - radius(n)));
+  const panBottom = Math.max(...pointNodes.map(n => n.y + radius(n)));
   const constrain = useCallback((next: GraphCamera, previous?: GraphCamera) => {
     const el = viewport.current;
     if (!el?.clientWidth || !el.clientHeight) return next;
     const scale = Math.max(.3, Math.min(1, next.scale));
-    function axis(offset: number, size: number, start: number, end: number, old?: number) {
-      const min = size - end * scale, max = -start * scale;
-      if (min >= max) return (min + max) / 2;
+    function axis(offset: number, start: number, end: number, viewportSize: number, old?: number) {
+      const size = (end - start) * scale;
+      // Allow 30% beyond either edge, even when zoomed out. For oversized
+      // graphs keep the entire scroll range plus 30% of the viewport.
+      const extra = .3 * Math.min(size, viewportSize);
+      const min = Math.min(0, viewportSize - size) - start * scale - extra;
+      const max = Math.max(0, viewportSize - size) - start * scale + extra;
       if (old !== undefined) {
         const distance = offset < old ? old - min : max - old;
-        offset = old + (offset - old) * Math.min(1, .35 + distance / 60);
+        offset = old + (offset - old) * Math.min(1, .35 + Math.max(0, distance) / 60);
       }
       return Math.max(min, Math.min(max, offset));
     }
-    return { scale, x: axis(next.x, el.clientWidth, left, right, previous?.x),
-      y: axis(next.y, el.clientHeight, top, bottom, previous?.y) };
-  }, [left, right, top, bottom]);
+    return { scale, x: axis(next.x, panLeft, panRight, el.clientWidth, previous?.x),
+      y: axis(next.y, panTop, panBottom, el.clientHeight, previous?.y) };
+  }, [panLeft, panRight, panTop, panBottom]);
   const pan = useCallback((dx: number, dy = 0) => {
     setCamera(old => constrain({ ...old, x: old.x + dx, y: old.y + dy }, old));
   }, [constrain, setCamera]);
@@ -56,11 +70,32 @@ export function BookBranchGraph({ groups, selected, onSelect, onBackgroundClick,
     const target = pointNodes.find(n => n.point.id === id) ?? pointNodes[0];
     const focus = layout === 'ring' ? pointNodes : bookGraphFocus(pointNodes, edges, id);
     const box = bounds(focus);
-    const scale = Math.max(.3, Math.min(1, el.clientWidth / (box.right - box.left), el.clientHeight / (box.bottom - box.top)));
+    // Fit between fixed controls on entry. Manual gestures use the full pane.
+    const availableHeight = el.clientHeight - headerSpace - legendSpace;
+    const button = el.querySelector<HTMLButtonElement>('.bkl-branch-point.is-selected');
+    const above = button && target.labelAbove ? button.offsetHeight - 10 : 24;
+    const below = button && !target.labelAbove ? button.offsetTop + button.offsetHeight - target.y : 24;
+    const captionHeight = above + below;
+    const scale = Math.max(.3, Math.min(1, el.clientWidth / (box.right - box.left),
+      availableHeight / Math.max(box.bottom - box.top, captionHeight)));
+    // At minimum zoom a large ring can use the space behind the floating
+    // controls. Keep the hub steady when tapping different points on it.
+    const radialFocus = edges.some(e => e.radial && e.from === focus[0] && (e.from === target || e.to === target));
     const center = (start: number, end: number, size: number, pos: number) =>
       size / 2 - ((end - start) * scale > size + .1 ? pos : (start + end) / 2) * scale;
-    setCamera(constrain({ scale, x: center(box.left, box.right, el.clientWidth, target.x),
-      y: center(box.top, box.bottom, el.clientHeight, target.y) }));
+    const next = constrain({ scale, x: center(box.left, box.right, el.clientWidth, target.x),
+      y: radialFocus && (box.bottom - box.top) * scale <= el.clientHeight
+        ? center(box.top, box.bottom, el.clientHeight, target.y)
+        : headerSpace + center(box.top, box.bottom, availableHeight, target.y) });
+    // Measure the expanded caption in world coordinates, independent of the zoom transition.
+    if (button) {
+      const halfWidth = button.offsetWidth * scale / 2 + 6;
+      const x = Math.max(halfWidth, Math.min(el.clientWidth - halfWidth, next.x + target.x * scale));
+      const y = Math.max(headerSpace + above * scale, Math.min(el.clientHeight - legendSpace - below * scale, next.y + target.y * scale));
+      next.x = x - target.x * scale;
+      next.y = y - target.y * scale;
+    }
+    setCamera(next);
     hasFocused.current = true;
   };
   const fitRef = useRef(fit);
@@ -107,7 +142,10 @@ export function BookBranchGraph({ groups, selected, onSelect, onBackgroundClick,
     if (!pointers.current.has(event.pointerId)) return;
     if (!cancelled && pointers.current.size === 1 && !gesture.current.moved) {
       const node = pointNodes.find(n => n.point.id === gesture.current.pointId);
-      if (node) onSelect(node.point);
+      if (node) {
+        if (node.point.id === selected) fitRef.current(true);
+        onSelect(node.point);
+      }
       else onBackgroundClick?.();
     }
     pointers.current.delete(event.pointerId);
@@ -130,7 +168,8 @@ export function BookBranchGraph({ groups, selected, onSelect, onBackgroundClick,
     gesture.current.distance = 0;
     if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
   };
-  const flowEdge = edges.find(edge => edge.to.point.id === selected) ?? edges.find(edge => edge.from.point.id === selected);
+  const flowEdge = edges.find(edge => edge.kind === 'order' && edge.to.point.id === selected)
+    ?? edges.find(edge => edge.kind === 'order' && edge.from.point.id === selected);
   const fontSize = Math.min(18, Math.max(12, 11 / camera.scale));
   return <div ref={viewport} className="bkl-branch-viewport" data-layout={layout} aria-label="可拖动和缩放的知识点图谱" tabIndex={0}
     onKeyDown={event => {
@@ -183,25 +222,26 @@ export function BookBranchGraph({ groups, selected, onSelect, onBackgroundClick,
     onLostPointerCapture={event => { pointers.current.delete(event.pointerId); }}>
     <div className={`bkl-branch-world${animateCamera ? ' is-focusing' : ''}`} style={{ width: right, height: bottom, transform: `translate(${camera.x}px, ${camera.y}px) scale(${camera.scale})` }}>
       <svg width={right} height={bottom} aria-hidden="true" className="bkl-branch-lines">
-        <defs><marker id={arrow} markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse">
-          <path d="M1 1 L9 5 L1 9" stroke="#9376c8" strokeWidth="1.6" strokeLinecap="round" fill="none" />
-        </marker></defs>
+        <defs>{['order', 'child'].map(kind => <marker key={kind} id={arrow + kind} markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse">
+          <path d="M1 1 L9 5 L1 9" stroke={kind === 'child' ? '#c4b8e2' : '#9376c8'} strokeWidth="1.6" strokeLinecap="round" fill="none" />
+        </marker>)}</defs>
         {edges.map(edge => {
           const { from: previous, to: node, kind } = edge;
           return <path key={`${kind}-${previous.point.id}-${node.point.id}`} data-edge-kind={kind} data-order-from={previous.point.id} data-order-to={node.point.id}
-            markerEnd={'url(#' + arrow + ')'} d={knowledgeEdgePath(edge, layout === 'ring', recommendedId)}
+            markerEnd={'url(#' + arrow + edge.kind + ')'} d={knowledgeEdgePath(edge, layout === 'ring', recommendedId)}
             className={`bkl-route-edge is-${kind}${previous.point.id === selected || node.point.id === selected ? ' is-current' : ''}`} fill="none" vectorEffect="non-scaling-stroke" />;
         })}
         {flowEdge && <circle key={selected} className="bkl-route-spark" r={3 / camera.scale}>
           <animateMotion path={knowledgeEdgePath(flowEdge, layout === 'ring', recommendedId)} dur="2.8s" repeatCount="indefinite" />
         </circle>}
       </svg>
-      {pointNodes.map(n => <button key={n.point.id} data-point-id={n.point.id} data-depth={n.depth} className={`bkl-branch-point ${n.depth === 0 ? 'is-mainline' : 'is-child'} ${statuses[n.point.id] ?? 'new'} ${selected === n.point.id ? 'is-selected' : ''}`} style={{ left: n.x, top: n.y }} title={n.point.treePath?.length ? [...n.point.treePath, n.point.name].join(' / ') : undefined} aria-label={`${n.point.name}，${statusNames[statuses[n.point.id] ?? 'unknown']}`} aria-pressed={selected === n.point.id} onClick={event => { if (event.detail === 0 && !gesture.current.moved) onSelect(n.point); }} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onSelect(n.point); } }}>
+      {pointNodes.map(n => <button key={n.point.id} data-point-id={n.point.id} data-depth={n.depth} data-dense={n.dense} data-label-above={n.labelAbove} data-compact={n.shortName !== undefined || undefined} className={`bkl-branch-point ${n.depth === 0 ? 'is-mainline' : 'is-child'} ${statuses[n.point.id] ?? 'new'} ${selected === n.point.id ? 'is-selected' : ''}`} style={{ left: n.x, top: n.y }} title={n.point.treePath?.length ? [...n.point.treePath, n.point.name].join(' / ') : undefined} aria-label={`${n.point.name}，${statusNames[statuses[n.point.id] ?? 'unknown']}`} aria-pressed={selected === n.point.id} onClick={event => { if (event.detail === 0 && !gesture.current.moved) onSelect(n.point); }} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onSelect(n.point); } }}>
         {n.point.id === recommendedId && <span className="bkl-recommend-badge">推荐学习</span>}
         <span className="bkl-gem" aria-hidden="true" style={{ background: 'transparent', color: statusColors[statuses[n.point.id] ?? 'unknown'] ?? statusColors.unknown }}>
-          <svg className="bkl-node-hexagon" viewBox="0 0 40 44"><path d="M17.5 2.5Q20 1 22.5 2.5L35 9.7Q37.5 11.2 37.5 14V30Q37.5 32.8 35 34.3L22.5 41.5Q20 43 17.5 41.5L5 34.3Q2.5 32.8 2.5 30V14Q2.5 11.2 5 9.7Z" fill="currentColor" stroke="white" strokeWidth="3" strokeLinejoin="round" /><path d="M6 12L20 4L34 12L20 22Z" fill="white" opacity=".18" /><path d="M20 22L34 14V30L20 38Z" fill="#514879" opacity=".09" /></svg>
+          {n.depth === 0 ? <svg className="bkl-node-hexagon" viewBox="0 0 40 44"><path d="M17.5 2.5Q20 1 22.5 2.5L35 9.7Q37.5 11.2 37.5 14V30Q37.5 32.8 35 34.3L22.5 41.5Q20 43 17.5 41.5L5 34.3Q2.5 32.8 2.5 30V14Q2.5 11.2 5 9.7Z" fill="currentColor" stroke="white" strokeWidth="3" strokeLinejoin="round" /><path d="M6 12L20 4L34 12L20 22Z" fill="white" opacity=".18" /><path d="M20 22L34 14V30L20 38Z" fill="#514879" opacity=".09" /></svg> :
+            <span className={n.depth === 1 ? 'bkl-node-circle' : 'bkl-node-square'} />}
           {selected === n.point.id && <span className="bkl-route-halo" />}
-        </span><span className="bkl-branch-name" title={n.point.name} style={{ fontSize }}>{n.point.name}</span>
+        </span><span className="bkl-branch-name" title={n.point.name} style={{ fontSize, transform: n.captionX && selected !== n.point.id ? `translateX(${n.captionX}px)` : undefined }}>{selected === n.point.id ? n.point.name : n.shortName ?? n.point.name}</span>
       </button>)}
     </div>
   </div>;

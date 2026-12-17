@@ -42,8 +42,9 @@
 .bkl-branch-world{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
 .bkl-branch-lines{position:absolute;inset:0;overflow:visible;pointer-events:none}
 .bkl-route-edge{stroke:#8d78bd;stroke-width:1.5;stroke-opacity:.62;stroke-linecap:round;stroke-linejoin:round}
-.bkl-route-edge.is-child{stroke-opacity:.6}
-.bkl-route-edge.is-current{stroke:#9266da;stroke-opacity:1}
+.bkl-route-edge.is-order.is-current{stroke:#9266da;stroke-opacity:1}
+.bkl-route-edge.is-child{stroke:#ad9cd7;stroke-width:1.15;stroke-opacity:.65;stroke-dasharray:4 5}
+.bkl-route-edge.is-child.is-current{stroke:#9f87d2;stroke-opacity:.8}
 .bkl-route-spark{fill:#fcf8ff;stroke:#c9a8ff;stroke-width:1;vector-effect:non-scaling-stroke;filter:drop-shadow(0 0 4px #9b6adb);animation:bkl-route-spark-opacity 2.8s ease-in-out infinite}
 .bkl-route-halo{position:absolute;inset:-6px;border:1px solid #a38ad3a0;border-radius:50%;pointer-events:none;box-shadow:0 0 16px #a88ce663}
 .bkl-route-halo::after{content:"";position:absolute;inset:-12px;border-radius:50%;background:radial-gradient(circle,transparent 35%,#b291f14d 63%,transparent 75%);animation:bkl-route-breathe 2.8s ease-in-out infinite}
@@ -219,7 +220,9 @@
 .bkl-canvas-heading h2{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:17px;line-height:1.4}
 .bkl-canvas-heading p{margin:0;flex-shrink:0;padding:3px 7px;border-radius:7px;background:#ffffff80;font-size:10px;line-height:1.4}
 .bkl-branch-name{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;line-height:1.4;max-height:2.8em;overflow:hidden;text-overflow:ellipsis;overflow-wrap:anywhere;flex-shrink:0}
-.bkl-graph-workspace>.bkl-section-toolbar{position:relative;z-index:12}
+.bkl-graph-workspace>.bkl-section-toolbar{position:relative;z-index:12;pointer-events:none}
+.bkl-graph-workspace>.bkl-section-toolbar>:is(.bkl-chapter-selector,.bkl-catalog-menu){pointer-events:auto}
+.bkl-graph-workspace .bkl-graph-count{margin-left:auto;flex:none;white-space:nowrap;font-size:10px;line-height:1.5;color:#858ca5;padding:3px 6px;border-radius:7px;background:#f9faffed}
 .bkl-chapter-selector[aria-expanded=true]{border-color:#b39be7;background:#fff}
 .bkl-chapter-selector[aria-expanded=true]>svg:last-child{transform:rotate(180deg)}
 .bkl-catalog-menu{position:absolute;top:calc(100% + 6px);left:0;width:min(410px,100%);display:flex;flex-direction:column;overflow:hidden;border:1px solid #e5dcf5;border-radius:15px;background:#fff;box-shadow:0 10px 32px #47337e24,0 2px 6px #4535790a;color:#46425b}
@@ -242,7 +245,7 @@
 @media(max-width:650px){.bkl-selector-hint{display:none}}
 
 /* The selected section and its point card share the same white workspace. */
-.bkl-workspace.bkl-graph-workspace{grid-template-columns:minmax(0,1fr) minmax(220px,28%);grid-template-rows:auto minmax(0,1fr);margin:0 22px 14px;padding:14px;gap:12px 16px;border:1px solid #fff;border-radius:24px;background:#ffffffbf}
+.bkl-workspace.bkl-graph-workspace{grid-template-columns:minmax(0,1fr) minmax(220px,28%);grid-template-rows:auto minmax(0,1fr);margin:0 22px 14px;padding:14px;gap:12px 16px;border:1px solid #fff;border-radius:24px;background:#f9faff}
 .bkl-graph-workspace>.bkl-section-toolbar{grid-column:1;grid-row:1;gap:10px;align-self:start;justify-content:flex-start}
 .bkl-graph-workspace>.bkl-sidebar{grid-column:2;grid-row:2;align-self:stretch;overflow:visible}
 .bkl-personalized-entry{grid-column:2;grid-row:1;display:flex;align-items:center;justify-content:center;gap:9px;align-self:stretch;min-height:40px;padding:9px 14px;border:1px solid #8262eb;border-radius:14px;background:linear-gradient(110deg,#9270f4,#7452e4);box-shadow:0 4px 12px #7957db22;color:#fff;font-size:13px;font-weight:650;cursor:pointer}
@@ -260,9 +263,7 @@
 .bkl-graph-workspace .bkl-chapter-selector{max-width:100%}
 .bkl-graph-workspace .bkl-chapter-selector{max-width:100%}
 @media(max-height:580px){.bkl-graph-workspace>.bkl-personalized-entry{min-height:62.4px;padding:4px 12px;gap:8px}}
-.bkl-graph-workspace>.bkl-canvas{grid-column:1;grid-row:1/-1;margin-top:52px}
-.bkl-graph-workspace .bkl-canvas-heading{border:0;padding:0;min-height:18px;margin:0}
-.bkl-graph-workspace .bkl-canvas-heading p{margin:0;font-size:10px}
+.bkl-graph-workspace>.bkl-canvas{grid-column:1;grid-row:1/-1;margin:-12px -14px -12px -12px;background:transparent;border:0;border-radius:23px 0 0 23px;overflow:hidden}
 .bkl-point-knowledge-info{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-shrink:0}
 .bkl-point-stars{display:flex;align-items:center;gap:5px;min-width:0;padding:3px 0;background:transparent;color:#8e859c;font-size:10px;white-space:nowrap}
 .bkl-point-stars>strong{font-size:11px;color:#b88b35;font-weight:650}
@@ -290,12 +291,12 @@
 .bkl-graph-workspace .bkl-selector-hint{margin-left:10px}
 .bkl-graph-workspace .bkl-section-navigation{gap:6px}
 .bkl-graph-workspace .bkl-section-navigation button{width:32px;height:32px;border-radius:10px}
-.bkl-graph-workspace>.bkl-canvas{padding:8px 12px 7px}
-.bkl-graph-workspace .bkl-canvas-heading{min-height:14px}
-.bkl-graph-workspace .bkl-canvas-heading p{padding:0;background:transparent;line-height:1.4}
-.bkl-graph-workspace .bkl-branch-viewport{margin-top:4px}
+.bkl-graph-workspace>.bkl-canvas{padding:0}
+.bkl-graph-workspace .bkl-canvas-footer{position:absolute;left:18px;right:14px;z-index:1;pointer-events:none}
+.bkl-graph-workspace .bkl-canvas-footer{bottom:12px}
+.bkl-graph-workspace .bkl-branch-viewport{position:absolute;inset:0;margin:0}
 .bkl-graph-workspace .bkl-canvas-footer{padding-top:4px;min-height:30px;gap:10px}
-.bkl-graph-workspace .bkl-canvas-footer>.bkl-status-legend{display:flex;align-items:center;flex-wrap:wrap;gap:5px 9px;padding:4px 7px;border-radius:10px;font-size:10px;line-height:1.4}
+.bkl-graph-workspace .bkl-canvas-footer>.bkl-status-legend{background:#fffffff2;display:flex;align-items:center;flex-wrap:wrap;gap:5px 9px;padding:4px 7px;border-radius:10px;font-size:10px;line-height:1.4}
 .bkl-status-legend>span{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
 .bkl-status-legend i{display:block;width:7px;height:7px;flex-shrink:0;border-radius:50%;background:currentColor}
 .bkl-graph-workspace .bkl-difficulty-trigger{min-height:30px;padding:5px 8px;gap:5px;border-radius:10px;font-size:11px}
@@ -303,17 +304,27 @@
 /* Recommendation ribbon belongs to the point card, independently of mastery color. */
 .bkl-workspace>.bkl-sidebar>.bkl-mastery.is-recommended{position:relative;padding-top:22px}
 .bkl-card-recommend{position:absolute;top:-9px;left:16px;display:inline-flex;align-items:center;min-height:22px;padding:3px 11px;border:1px solid #ffffffb3;border-radius:8px 8px 8px 2px;background:linear-gradient(110deg,#9b7cf5,#7957ed);box-shadow:0 3px 9px #8062c526;color:#fff;font-size:10px;font-weight:600;line-height:1.4;letter-spacing:.3px}
-/* Hexagonal knowledge nodes; the locator marks selection independently of mastery. */
+/* Depth determines shape. Status and selection are independent. */
 .bkl-branch-point{margin-top:-20px;gap:10px}
-.bkl-branch-point.is-child{margin-top:-17px;gap:10px}
+.bkl-branch-point.is-child{margin-top:-10px;gap:9px}
 .bkl-branch-point .bkl-gem,.bkl-branch-point.is-child .bkl-gem,.bkl-branch-point.is-child[data-depth="2"] .bkl-gem{position:relative;display:block;width:36px;height:40px;flex-shrink:0;border:0;border-radius:0;transform:none;box-shadow:none;outline:none;overflow:visible}
-.bkl-branch-point.is-child .bkl-gem{width:29px;height:34px}
-.bkl-branch-point.is-child[data-depth="2"] .bkl-gem{width:26px;height:30px}
+.bkl-branch-point.is-child .bkl-gem,.bkl-branch-point.is-child[data-depth="2"] .bkl-gem{width:20px;height:20px}
+.bkl-node-circle,.bkl-node-square{display:block;width:100%;height:100%;box-sizing:border-box;border:1px solid white;background:linear-gradient(155deg,#fff6,transparent 55%,#32295b30),currentColor;box-shadow:0 2px 5px #53457826}
+.bkl-node-circle{border-radius:50%}
+.bkl-node-square{border-radius:3px}
 .bkl-node-hexagon{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 0 4px #a28be68c) drop-shadow(0 3px 5px #8571bb33)}
 .bkl-branch-point.is-selected .bkl-gem{outline:none;box-shadow:none}
 .bkl-selection-anchor{position:absolute;width:calc(100% + 22px);height:calc(100% + 22px);left:-11px;top:-11px;overflow:visible;color:#e9ae39;pointer-events:none}
 .bkl-branch-point .bkl-branch-name{color:#55536c;font-weight:600}
-.bkl-branch-point.is-selected .bkl-branch-name{color:#423958;font-weight:700}
+.bkl-branch-point[data-compact]{width:84px;padding-inline:0}
+.bkl-branch-point[data-compact]:not(.is-selected) .bkl-branch-name{max-width:80px;padding-inline:1px}
+.bkl-branch-point[data-label-above]{flex-direction:column-reverse;transform:translate(-50%,-100%);margin-top:10px;padding-bottom:0;min-height:0}
+.bkl-branch-point[data-dense] .bkl-recommend-badge{position:static;order:1}
+.bkl-branch-point[data-dense]:not(.is-selected){width:74px;gap:6px}
+.bkl-branch-point[data-dense]:not(.is-selected) .bkl-branch-name{max-width:74px;padding-inline:0;background:#f9faff;border-radius:4px;box-shadow:0 0 0 2px #f9faff}
+.bkl-branch-point.is-selected{z-index:1}
+.bkl-branch-point.is-selected .bkl-branch-name{color:#423958;font-weight:700;display:block;max-width:136px;max-height:none;-webkit-line-clamp:unset;line-clamp:unset;white-space:normal;overflow:visible;text-overflow:clip;background:#f9faff;border-radius:5px}
+.bkl-branch-point[data-compact].is-selected{width:112px}
 .bkl-branch-point .bkl-recommend-badge{top:-30px}
 
 /* Personalized learning is a child page; the graph remains mounted for return. */

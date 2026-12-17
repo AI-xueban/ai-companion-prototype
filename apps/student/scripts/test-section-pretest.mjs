@@ -67,8 +67,10 @@ assert.equal(prototype.getPrototypePointHealth('book|chapter-demo:chapter:4','po
 
 // Exercise the actual pointer handlers: blank taps restore, gestures/cancels do not.
 const node = {point:{id:'node',name:'知识点'},x:100,y:100,depth:0};
-const React = {useMemo:fn=>fn(), useId:()=>'test', createElement:(tag,props,...children)=>({tag,props:{...props,children}}), useCallback:fn=>fn, useEffect:()=>{}, useRef:value=>({current:value}), useState:value=>[value,()=>{}]};
-const graph = load('components/PersonalizedLearning/BookBranchGraph.tsx', {'react': {...React,default:React}, './bookLearningGraph':{...load('components/PersonalizedLearning/bookLearningGraph.ts'), layoutBookGraph:()=>({nodes:[node],edges:[]})}});
+let camera;
+const React = {useMemo:fn=>fn(), useId:()=>'test', createElement:(tag,props,...children)=>({tag,props:{...props,children}}), useCallback:fn=>fn, useEffect:()=>{}, useRef:value=>({current:value}), useState:value=>[value,next=>{if (typeof next === 'object') camera=next;}]};
+const nodes = [node];
+const graph = load('components/PersonalizedLearning/BookBranchGraph.tsx', {'react': {...React,default:React}, './bookLearningGraph':{...load('components/PersonalizedLearning/bookLearningGraph.ts'), layoutBookGraph:()=>({nodes,edges:[]})}});
 let selected = 0, restored = 0;
 const view = graph.BookBranchGraph({groups:[],onSelect:()=>selected++,onBackgroundClick:()=>restored++});
 const element = {clientWidth:500,clientHeight:300,getBoundingClientRect:()=>({left:0,top:0,width:500,height:300}),setPointerCapture:()=>{},hasPointerCapture:()=>false};
@@ -84,4 +86,51 @@ view.props.onPointerUp(event(210,200)); assert.equal(restored,1);
 view.props.onPointerDown(event(200,200)); view.props.onPointerCancel(event(200,200)); assert.equal(restored,1);
 view.props.onPointerDown(event(100,100)); view.props.onPointerDown(event(200,200,'',2));
 view.props.onPointerUp(event(200,200,'',2)); view.props.onPointerUp(event(100,100)); assert.equal(restored,1);
+// Pinch to minimum zoom, then drag to both corners and back.
+view.props.onPointerDown(event(0,0)); view.props.onPointerDown(event(400,0,'',2));
+view.props.onPointerMove(event(80,0,'',2));
+view.props.onPointerUp(event(80,0,'',2)); view.props.onPointerUp(event(0,0));
+assert.equal(camera.scale, .3);
+view.props.onPointerDown(event(250,150));
+view.props.onPointerMove(event(-800,-800));
+const radius = 20 * camera.scale;
+assert.ok(camera.x + node.x * camera.scale <= .4 * radius + 1e-6);
+assert.ok(camera.y + node.y * camera.scale <= .4 * radius + 1e-6);
+view.props.onPointerMove(event(900,900));
+assert.ok(camera.x + node.x * camera.scale >= element.clientWidth - .4 * radius - 1e-6);
+assert.ok(camera.y + node.y * camera.scale >= element.clientHeight - .4 * radius - 1e-6);
+view.props.onPointerUp(event(900,900));
+assert.equal(restored,1);
+// A selected caption taller than the normal node must also fit between the overlays.
+const expanded = graph.BookBranchGraph({groups:[],selected:'node',onSelect:()=>{}});
+expanded.props.ref.current = {...element,querySelector:()=>({offsetWidth:144,offsetHeight:205,offsetTop:80})};
+expanded.props.onPointerDown(event(100,100,'node'));
+expanded.props.onPointerUp(event(100,100,'node'));
+assert.ok(camera.y + 285 * camera.scale <= element.clientHeight - 44 + 1e-6);
+assert.ok(camera.y + (node.y - 24) * camera.scale >= 52 - 1e-6);
+
+// Oversized at 1x, smaller than the pane at 0.3x.
+nodes.push({...node, point:{id:'child',name:'子知识点'}, depth:1, x:1100, y:700});
+const multi = graph.BookBranchGraph({groups:[],onSelect:()=>{}});
+multi.props.ref.current = element;
+for (const scale of [1, .3]) {
+  if (scale < 1) {
+    multi.props.onPointerDown(event(0,0)); multi.props.onPointerDown(event(400,0,'',2));
+    multi.props.onPointerMove(event(80,0,'',2));
+    multi.props.onPointerUp(event(80,0,'',2)); multi.props.onPointerUp(event(0,0));
+  }
+  multi.props.onPointerDown(event(250,150));
+  multi.props.onPointerMove(event(-2000,-2000));
+  assert.equal(camera.scale,scale);
+  assert.ok(camera.x + 80 * scale <= -.3 * 1030 * scale + 1e-6);
+  assert.ok(camera.y + 80 * scale <= -.3 * 630 * scale + 1e-6);
+  multi.props.onPointerMove(event(2000,2000));
+  assert.ok(camera.x + 1110 * scale >= element.clientWidth + .3 * 1030 * scale - 1e-6);
+  assert.ok(camera.y + 710 * scale >= element.clientHeight + .3 * 630 * scale - 1e-6);
+  multi.props.onPointerMove(event(1900,1900));
+  assert.ok(camera.x + 80 * scale < element.clientWidth - 100);
+  assert.ok(camera.y + 80 * scale < element.clientHeight - 100);
+  multi.props.onPointerUp(event(1900,1900));
+}
+console.log('PASS: single and multi-node pan at normal and minimum zoom.');
 console.log('PASS: recommendation priority, graph traversal order, mastered/empty states, activity isolation, chapter reset and blank-tap vs gesture behavior.');
