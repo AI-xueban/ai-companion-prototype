@@ -1,5 +1,6 @@
 import React, { useId, useState, useRef, useEffect } from 'react';
 import { Video, PlayCircle, NotebookPen, ChevronRight, Target, Layers, Rocket, ListVideo, ChevronDown, Maximize } from 'lucide-react';
+import { knowledgePracticeLevels, type QuestionCounts } from '../../data/knowledgePracticeConfig';
 import type { KnowledgeVideo } from '../../data/bookKnowledgeResources';
 import { getKnowledgeVideoEntry, getKnowledgeVideoWatch } from './knowledgeVideoProgress';
 import knowledgeVideoCover from '../../assets/knowledge-video-point-line-plane-solid-demo.jpg';
@@ -14,9 +15,11 @@ const options = [
 export type TextTrainingDifficulty = typeof options[number]['name'];
 export const pointTrainingLabels: Record<TextTrainingDifficulty, string> = { 基础: '专项攻克', 进阶: '巩固强化', 拓展: '挑战高阶' };
 
-export function ChapterTrainingPanel({ context, chapterId, knowledgeTitle, videos, onVideo, onTraining, player, playingTitle }: { context: string; chapterId: string; knowledgeTitle: string; subject: string; videos: KnowledgeVideo[]; player?: React.ReactNode; playingTitle?: string; onVideo: (video?: KnowledgeVideo, fullscreen?: boolean) => void; onTraining: (difficulty: TextTrainingDifficulty) => void }) {
+export function ChapterTrainingPanel({ context, chapterId, knowledgeTitle, videos, questionCounts, onVideo, onTraining, player, playingTitle }: { context: string; chapterId: string; knowledgeTitle: string; subject: string; videos: KnowledgeVideo[]; questionCounts?: QuestionCounts; player?: React.ReactNode; playingTitle?: string; onVideo: (video?: KnowledgeVideo, fullscreen?: boolean) => void; onTraining: (difficulty: TextTrainingDifficulty) => void }) {
   const coverId = useId();
-  const recommendedDifficulty = getRecommendedStagePractice(readBookPointProgress(context, chapterId));
+  const available = options.filter(option => knowledgePracticeLevels(option.name, questionCounts).length > 0);
+  const preferred = getRecommendedStagePractice(readBookPointProgress(context, chapterId));
+  const recommendedDifficulty = available.find(option => option.name === preferred)?.name ?? available.at(-1)?.name;
   const { videos: uniqueVideos, video, watch, hasHistory } = getKnowledgeVideoEntry(context, chapterId, videos);
   const [playlistOpen, setPlaylistOpen] = useState(false);
   const playlistAnchor = useRef<HTMLDivElement>(null);
@@ -58,7 +61,8 @@ export function ChapterTrainingPanel({ context, chapterId, knowledgeTitle, video
       </button><button type="button" className="bkl-cover-fullscreen" aria-label="全屏观看" title="全屏观看" onClick={() => onVideo(video, true)}><Maximize size={20} aria-hidden="true" /></button></>}</div>
     </section>}
     <section className="bkl-chapter-training" aria-label="阶段练习"><h2><NotebookPen size={19} />阶段练习</h2>
-      <div className="bkl-practice-options">{options.map((option, index) => {
+      <div className="bkl-practice-options">{available.map(option => {
+        const index = options.indexOf(option);
         const Icon = option.icon;
         const recommended = option.name === recommendedDifficulty;
         return <button type="button" key={option.name} className={`bkl-practice-option bkl-training-level-${index}${recommended ? ' is-recommended' : ''}`} aria-label={`${option.label}${recommended ? '，推荐学习' : ''}`} onClick={() => onTraining(option.name)}>

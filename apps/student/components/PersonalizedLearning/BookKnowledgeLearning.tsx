@@ -1,4 +1,4 @@
-import { createKnowledgeExceptionDemo, isKnowledgeExceptionDemo, isNoVideoDemo, getExceptionDemoHealth } from '../../data/knowledgeExceptionDemo';
+import { createKnowledgeExceptionDemo, demoQuestionCounts, isKnowledgeExceptionDemo, isNoVideoDemo, getExceptionDemoHealth } from '../../data/knowledgeExceptionDemo';
 import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { ChevronLeft, Compass, ArrowUpRight, BookOpen, Sparkles, History, Check, ChevronRight, ArrowRight, Layers } from 'lucide-react';
 import { SubjectMap as ThemeLearning, type ExpeditionScreen } from './SubjectMap';
@@ -14,7 +14,7 @@ import { buildStagePointIndex, buildStageTrace } from './stagePointTrace';
 import { BookBranchGraph } from './BookBranchGraph';
 import { BookChapterPicker } from './BookChapterPicker';
 import type { PointKnowledgeDetails } from './pointKnowledgeDetails';
-import { buildBookGraph, type Point, type Catalog } from './bookLearningGraph';
+import { catalogPath, initialSection, buildBookGraph, bookLearningOrder, type Point, type Catalog } from './bookLearningGraph';
 import { VideoLesson } from '../Learning/VideoLesson';
 import { QuizPage } from '../Quiz/QuizPage';
 import type { QuizResultItem } from '../Quiz/UniversalQuizResult';
@@ -43,12 +43,7 @@ const pointTreeLoaders = import.meta.glob('../../data/learning-books/point-trees
 const pointDetailLoaders = import.meta.glob('../../data/learning-books/point-details/*.json');
 const codes: Record<string, string> = { 数学: 'math', 语文: 'chinese', 英语: 'english', 物理: 'physics', 化学: 'chemistry', 生物: 'bio', 地理: 'geography', 历史: 'history', 道德与法治: 'politics', 科学: 'science' };
 const grades = ['一年级', '二年级', '三年级', '四年级', '五年级', '六年级'];
-const firstLeaf = (nodes: Catalog[]): Catalog | undefined => {
-  for (const node of nodes) {
-    if (node.children.length) return node.children[0];
-    return node;
-  }
-};
+const chapterPoints = (node: Catalog): Point[] => node.points.concat(node.children.flatMap(chapterPoints));
 const hasScoredAnswer = (question: QuizResultItem) => Boolean(String(question.userAnswer ?? '').trim() || question.paperSelfGrade);
 
 export function SubjectMap(props: Props) {
@@ -95,6 +90,9 @@ export function SubjectMap(props: Props) {
     return () => { cancelled = true; };
   }, [traceSubjectCode]);
   const version = resolveTextbookVersion(props.activeSubject, getAvailableTextbookVersions(props.activeSubject, academic.grade, academic.term, academic.schoolSystem), academic.schoolSystem);
+  const scopeKey = (bookId: string) => 'kg-last-scope-book-' + JSON.stringify([
+    props.userPersona, props.activeSubject, academic.schoolSystem, bookId, version, academic.grade, academic.term,
+  ]);
 
   useEffect(() => {
     let cancelled = false;
@@ -125,16 +123,16 @@ export function SubjectMap(props: Props) {
           ? candidates.find(b => /[（(]2024[）)]/.test(b.edition)) : undefined)
         ?? candidates[0];
       setBook(match ?? null); setCommonTypes(allTypes[key] ?? {});
-      const firstMappedSection = !chapterTrainingMode && grade7FirstTerm && match
-        ? match.children.flatMap(chapter => chapter.children.length ? chapter.children : [chapter])
-          .find(section => buildBookGraph(section).length > 0)
-        : undefined;
-      const initial = firstMappedSection ?? (match ? firstLeaf(match.children) : undefined);
+      let saved: string | undefined;
+      if (match && !chapterTrainingMode) {
+        try { saved = localStorage.getItem(scopeKey(match.id)) ?? undefined; } catch { /* Private browsing */ }
+      }
+      const initial = match && initialSection(match.children, saved);
       setLeaf(initial ?? null); setPoint(null);
     })().catch(() => { if (!cancelled) setError('教材目录加载失败，请重试'); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [props.activeSubject, academic.grade, academic.term, academic.schoolSystem, version, retry]);
+  }, [props.activeSubject, academic.grade, academic.term, academic.schoolSystem, version, retry, props.userPersona]);
 
   useEffect(() => {
     if (props.learningSessionSignal !== lastSignal.current) {
@@ -152,15 +150,20 @@ export function SubjectMap(props: Props) {
   const onThemeScreenChange = useCallback((screen: ExpeditionScreen) => {
     if (view === 'theme') props.onExpeditionScreenChange?.(screen);
   }, [view, props.onExpeditionScreenChange]);
-  const groups = leaf ? buildBookGraph(leaf) : [];
+  const path = useMemo(() => !book || !leaf ? [] : isKnowledgeExceptionDemo(leaf.id)
+    ? [leaf] : catalogPath(book.children, leaf.id), [book, leaf]);
+  const groups = useMemo(() => buildBookGraph(path), [path]);
   const selectSection = (section: Catalog | undefined) => {
-    if (!section || loading || error) return;
+    if (!section || section.children.length || loading || error) return;
+    if (book && !isKnowledgeExceptionDemo(section.id)) {
+      try { localStorage.setItem(scopeKey(book.id), section.id); } catch { /* Selection still works in memory. */ }
+    }
     setLeaf(section); setPoint(null); setSession(null); setTraceOrigin(null); setTraceSelection(null);
-    setLearningPoint(isNoVideoDemo(section.id) ? section.points[0] ?? null : null);
+    setLearningPoint(isNoVideoDemo(section.id) || demoQuestionCounts(section.id) ? section.points[0] ?? null : null);
   };
   const points = groups.flatMap(g => g.points);
   const textbookContext = `${props.activeSubject}|${academic.schoolSystem}|${book?.id}|${version}|${academic.grade}|${academic.term}`;
-  const activeChapter = book?.children.find(chapter => chapter.id === leaf?.id || chapter.children.some(section => section.id === leaf?.id));
+  const activeChapter = isKnowledgeExceptionDemo(leaf?.id) ? undefined : path[0];
   const chapterProgress = activeChapter ? readBookPointProgress(textbookContext, prototypeChapterId(activeChapter.id)) : undefined;
   const prototypeRevision = chapterProgress?.prototypeRevision ?? 0;
   const chapterDemo = !chapterTrainingMode && prototypeRevision > 0;
@@ -168,16 +171,16 @@ export function SubjectMap(props: Props) {
   const context = chapterDemo ? `${textbookContext}|chapter-demo:${activeChapter?.id}:${prototypeRevision}` : isKnowledgeExceptionDemo(leaf?.id) ? `${textbookContext}|exception-demo` : textbookContext;
   const setChapterDemoMode = (chapter: Catalog, mode: 'unknown' | 'simulated') => {
     resetPrototypeChapter(textbookContext, chapter.id, mode);
-    if (activeChapter?.id !== chapter.id) setLeaf(chapter.children[0] ?? chapter);
+    if (activeChapter?.id !== chapter.id) selectSection(initialSection([chapter]));
     setPoint(null); updateProgress(value => value + 1);
   };
   const seedContext = chapterSimulated ? textbookContext : context;
   const getChapterPointHealth = (id: string) => getExceptionDemoHealth(id) ?? getPrototypePointHealth(context, id, chapterDemo && !chapterSimulated, seedContext);
   const health = Object.fromEntries(points.map(p => [p.id, getChapterPointHealth(p.id)]));
   const traceHealth = activeChapter
-    ? Object.fromEntries(buildBookGraph(activeChapter).flatMap(group => group.points).map(p => [p.id, getChapterPointHealth(p.id)]))
+    ? Object.fromEntries(chapterPoints(activeChapter).map(p => [p.id, getChapterPointHealth(p.id)]))
     : health;
-  const recommended = recommendSectionPoint(points, health);
+  const recommended = recommendSectionPoint(bookLearningOrder(groups), health);
   const point = points.find(p => p.id === selectedPoint?.id) ?? (recommended ?? null);
   useEffect(() => {
     let cancelled = false;
@@ -201,7 +204,8 @@ export function SubjectMap(props: Props) {
   };
   const startPointTraining = (p: Point, selectedDifficulty: TextTrainingDifficulty) => {
     const difficulty = selectedDifficulty;
-    const resource = getBookPointPractice(props.activeSubject, p, difficulty);
+    const resource = getBookPointPractice(props.activeSubject, p, difficulty, demoQuestionCounts(p.id));
+    if (!resource.questions.length) return;
     const id = `book-knowledge-${book?.id}-${p.id}`;
     setSession({ point: p, context, resource, phase: 'quiz', stageDifficulty: difficulty,
       beforePracticeStatus: stageHealth[p.id]?.status ?? getChapterPointHealth(p.id).status, task: {
@@ -309,6 +313,7 @@ export function SubjectMap(props: Props) {
       playingTitle={session?.phase === 'video' ? videoDisplayTitle || session.task.title : undefined}
       player={session?.phase === 'video' ? <VideoLesson embedded initialFullscreen={session.startFullscreen} onTitleChange={setVideoDisplayTitle} key={session.task.id} task={session.task} knowledgePreview={{ title: learningPoint.name, steps: session.resource.steps, playlistSteps: session.playlistVideos?.map(video => video.steps) }} onWatched={() => { writeBookPointProgress(session.context, session.point.id, { watched: true }); updateProgress(n => n + 1); }} onRewardGranted={props.onKnowledgeReward} onExit={closeSession} onComplete={closeSession} /> : undefined}
       onVideo={(video, fullscreen) => video ? playKnowledgeVideo(video, { textId: learningPoint.id, title: learningPoint.name, context, videos: getBookPointVideos(props.activeSubject, learningPoint), point: learningPoint }, fullscreen) : openPointVideo(learningPoint)}
+      questionCounts={demoQuestionCounts(learningPoint.id)}
       onTraining={difficulty => startPointTraining(learningPoint, difficulty)} /></main>
   </section>;
   if (traceOrigin) return <KnowledgeTracePage origin={traceOrigin} selected={traceSelection} onSelect={setTraceSelection} context={context} subject={props.activeSubject} index={stageTraceIndex} commonTypes={commonTypes} pointDetails={pointDetails.code === traceSubjectCode ? pointDetails.records : undefined} healthOverrides={stageHealth} mistakes={vaultItems}

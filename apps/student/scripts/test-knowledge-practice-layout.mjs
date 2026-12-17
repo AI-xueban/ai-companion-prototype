@@ -61,6 +61,7 @@ const videoProgress=load('components/PersonalizedLearning/knowledgeVideoProgress
 const videos=[{id:'v1',title:'数轴',durationSec:100},{id:'v2',title:'例题1',durationSec:100},{id:'v3',title:'例题2',durationSec:100}];
 const cover = '/assets/knowledge-video-point-line-plane-solid-demo.jpg';
 const {ChapterTrainingPanel} = load('components/PersonalizedLearning/ChapterTrainingPanel.tsx', {
+ '../../data/knowledgePracticeConfig': config,
  'react': React,
  'react/jsx-runtime': jsxRuntime,
  'lucide-react': new Proxy({}, {get: () => () => null}),
@@ -120,7 +121,7 @@ for(const roots of [Array.from({length:9},(_,i)=>leaf('p'+i)),[branch,...Array.f
   assert.ok(Math.abs(n.x-m.x)>=150||Math.abs(n.y-m.y)>=160,'node and two-line label boxes overlap');
  }
  for(const edge of layout.edges){
-  const commands=graph.knowledgeEdgePath(edge,layout.nodes,'branch',24).match(/[ML][\d.,-]+/g);
+  const commands=graph.knowledgeEdgePath(edge,false,'branch').match(/[ML][\d.,-]+/g);
   const vertices=commands.map(command=>command.slice(1).split(',').map(Number));
   if(edge.kind==='child'){
    assert.equal(commands.length,2,'child connection must be one straight arrow without elbows');
@@ -142,7 +143,7 @@ for(const [id,expected] of [['f0',['f0','f1','f2','f3','f4']],['f4',['f2','f3','
  assert.deepEqual(Array.from(graph.bookGraphFocus(focusLayout.nodes,focusLayout.edges,id),node=>node.point.id),expected,'focus includes nearest five siblings');
 }
 const childLayout=graph.layoutBookGraph([{catalog:{},points:[],roots:[branch,leaf('other')]}]);
-assert.deepEqual(Array.from(graph.bookGraphFocus(childLayout.nodes,childLayout.edges,'d2'),node=>node.point.id),['d1','d2'],'focus stays within the selected parent branch');
+assert.deepEqual(Array.from(graph.bookGraphFocus(childLayout.nodes,childLayout.edges,'d2'),node=>node.point.id),['d1','d2','deep'],'focus stays within the selected parent branch');
 console.log('PASS: three-question allocations, stage transitions and persistence, explicit simulation, two-line label spacing and edge clearance.');
 
 const sharedPlayerSource=fs.readFileSync(path.join(root,'components/Learning/VideoLesson.tsx'),'utf8');
@@ -171,12 +172,40 @@ console.log('PASS: anchored dropdown playlist with titles and persisted learning
 const exceptionDemo=load('data/knowledgeExceptionDemo.ts');
 const demoA=exceptionDemo.createKnowledgeExceptionDemo('bookA'),demoB=exceptionDemo.createKnowledgeExceptionDemo('bookB');
 assert.equal(demoA.name,'异常情况演示');
-assert.deepEqual(Array.from(demoA.children,c=>c.name),['节内无知识点','知识点无视频','节内知识点全部已掌握']);
-assert.equal(graph.buildBookGraph(demoA.children[0]).length,0);
-assert.equal(graph.buildBookGraph(demoA.children[1])[0].points.length,1);
-assert.notEqual(demoA.children[1].id,demoB.children[1].id);
-assert(exceptionDemo.isNoVideoDemo(demoA.children[1].points[0].id));
+assert.deepEqual(Array.from(demoA.children,c=>c.name),[
+ '节内无知识点','节内知识点全部已掌握','有视频 · 仅前两个阶段','有视频 · 仅第一阶段',
+ '无视频 · 全部三个阶段','无视频 · 仅前两个阶段','无视频 · 仅第一阶段',
+]);
+assert.equal(graph.buildBookGraph([demoA.children[0]]).length,0);
+assert.equal(graph.buildBookGraph([demoA.children[4]])[0].points.length,1);
+assert.notEqual(demoA.children[4].id,demoB.children[4].id);
+assert(exceptionDemo.isNoVideoDemo(demoA.children[4].points[0].id));
 assert(!exceptionDemo.isNoVideoDemo('real-point'));
+assert.equal(demoA.children.length,7);
+for (const [i, section] of demoA.children.filter(c=>exceptionDemo.demoQuestionCounts(c.id)).entries()) {
+ const point = section.points[0];
+ const counts = exceptionDemo.demoQuestionCounts(point.id);
+ const noVideo = exceptionDemo.isNoVideoDemo(point.id);
+ const size = i % 2 === 0 ? 2 : 1;
+ assert.equal(noVideo, i >= 2);
+ assert.equal(point.id, section.id);
+ const html = renderToStaticMarkup(React.createElement(ChapterTrainingPanel, {
+   context:'demo', chapterId:point.id, knowledgeTitle:point.name, subject:'数学', questionCounts:counts,
+   videos:noVideo ? [] : resources.getBookPointVideos('数学',point), onVideo(){}, onTraining(){},
+ }));
+ assert.equal(html.includes('播放列表'), !noVideo);
+ assert.equal(html.includes('bkl-practice-only'), noVideo);
+ assert.equal((html.match(/class="bkl-practice-option /g)??[]).length,size);
+ assert.equal((html.match(/class="bkl-practice-recommend"/g)??[]).length,1);
+ for (const [j, stage] of stages.entries()) {
+   assert.equal(html.includes(['专项攻克','巩固强化','挑战高阶'][j]), j<size);
+   const paper = resources.getBookPointPractice('数学',point,stage,counts);
+   assert.equal(paper.questions.length,j<size ? 3 : 0);
+   assert(paper.questions.every(q=>counts[q.difficulty-1]>0 && allocations[stage][q.difficulty-1]>0));
+ }
+}
+assert.deepEqual(Array.from(config.knowledgePracticeLevels('进阶',[0,1,0,0,0])),[2]);
+console.log('PASS: four video and stage combinations, missing difficulty pairs and practice allocations.');
 const noVideoPanel=renderPanel('book1',[]);
 assert(noVideoPanel.includes('bkl-practice-only'));
 assert(!noVideoPanel.includes('bkl-text-video-module') && !noVideoPanel.includes('bkl-video-window'));
@@ -186,7 +215,7 @@ assert(!noVideoPanel.includes('bkl-inline-play') && !noVideoPanel.includes('播�
 assert(noVideoPanel.includes('专项攻克') && noVideoPanel.includes('巩固强化') && noVideoPanel.includes('挑战高阶'));
 console.log('PASS: per-book exception catalogs, empty chapter, missing-video state and preserved practice.');
 
-const masteredDemoPoints=graph.buildBookGraph(demoA.children[2])[0].points;
+const masteredDemoPoints=graph.buildBookGraph([demoA.children[1]])[0].points;
 assert.equal(masteredDemoPoints.length,3);
 const masteredDemoHealth=Object.fromEntries(masteredDemoPoints.map(point=>[point.id,exceptionDemo.getExceptionDemoHealth(point.id)]));
 assert(masteredDemoPoints.every(point=>masteredDemoHealth[point.id].status==='mastered' && masteredDemoHealth[point.id].score===100));

@@ -4,132 +4,165 @@ export type KnowledgeNode = { point: Point; children: KnowledgeNode[] };
 export type GraphGroup = { catalog: Catalog; points: Point[]; roots: KnowledgeNode[] };
 
 
-// Match a subsection's named knowledge point, without guessing from point IDs or taxonomy paths.
-const catalogTitle = (name: string) => name.replace(/^\s*(?:第[\d一二三四五六七八九十百]+[章节课单元]+\s*|\d+(?:\.\d+)*[.、．]?\s*)/, '').replace(/\s/g, '');
+export function catalogPath(nodes: Catalog[], id?: string): Catalog[] {
+  if (!id) return [];
+  for (const node of nodes) {
+    if (node.id === id) return [node];
+    const path = catalogPath(node.children, id);
+    if (path.length) return [node, ...path];
+  }
+  return [];
+}
 
-// Confirmed display grouping, also used by editions that flatten subsection Points.
-// These are textbook UI relationships, not edges from point2 or prerequisite claims.
-const confirmedChildren: Record<string, string[]> = { '22115': ['22116', '22118'] };
-
-/** Mainline order follows the textbook. Branches express textbook grouping, not prerequisites. */
-export function buildBookGraph(scope: Catalog): GraphGroup[] {
-  const fromPoint = (point: Point): KnowledgeNode => ({ point, children: (point.children ?? []).map(fromPoint) });
-  const visit = (node: Catalog, isScope = false): KnowledgeNode[] => {
-    const descendants = node.children.flatMap(child => visit(child));
-    const own = node.points.map(fromPoint);
-    // The selected section is a container. Its named point must not swallow the whole mainline.
-    const anchor = (!isScope || !node.children.length)
-      ? own.find(n => catalogTitle(n.point.name) === catalogTitle(node.name)) : undefined;
-    if (anchor) {
-      anchor.children.push(...descendants, ...own.filter(n => n !== anchor));
-      return [anchor];
+export function initialSection(chapters: Catalog[], savedId?: string) {
+  const saved = catalogPath(chapters, savedId).at(-1);
+  if (saved && !saved.children.length) return saved;
+  let fallback: Catalog | undefined;
+  function firstMapped(node: Catalog, inherited: boolean): Catalog | undefined {
+    const hasPoints = inherited || node.points.length > 0;
+    if (!node.children.length) {
+      fallback ??= node;
+      return hasPoints ? node : undefined;
     }
-    // The selected directory's explicit Points come first, even when it has subsections.
-    // A directory title/ID alone never creates a knowledge point.
-    return isScope ? [...own, ...descendants] : [...descendants, ...own];
-  };
-  const roots: KnowledgeNode[] = [];
+    for (const child of node.children) {
+      const leaf = firstMapped(child, hasPoints);
+      if (leaf) return leaf;
+    }
+  }
+  for (const chapter of chapters) {
+    const leaf = firstMapped(chapter, false);
+    if (leaf) return leaf;
+  }
+  return fallback;
+}
+
+// Only direct points along this exact path participate. Index before linking
+// so that a parent can occur after its children or be absent from this book.
+export function buildBookGraph(path: Catalog[]): GraphGroup[] {
+  const catalog = path.at(-1);
+  if (!catalog || catalog.children.length) return [];
   const index = new Map<string, KnowledgeNode>();
-  const append = (raw: KnowledgeNode, target: KnowledgeNode[], ancestors: Set<string>) => {
-    if (ancestors.has(raw.point.id)) return;
-    let node = index.get(raw.point.id);
-    if (!node) {
-      node = { point: raw.point, children: [] };
-      index.set(raw.point.id, node);
-      target.push(node);
+  for (const section of path) {
+    for (const point of section.points) {
+      if (!index.has(point.id)) index.set(point.id, { point, children: [] });
     }
-    const path = new Set([...ancestors, raw.point.id]);
-    raw.children.forEach(child => append(child, node!.children, path));
-  };
-  visit(scope, true).forEach(node => append(node, roots, new Set()));
-  Object.entries(confirmedChildren).forEach(([parentId, childIds]) => {
-    const parent = index.get(parentId);
-    if (!parent) return;
-    childIds.forEach(id => {
-      const position = roots.findIndex(node => node.point.id === id);
-      if (position >= 0) parent.children.push(...roots.splice(position, 1));
-    });
-  });
+  }
+  const roots: KnowledgeNode[] = [];
   const points: Point[] = [];
-  const flatten = (node: KnowledgeNode) => { points.push(node.point); node.children.forEach(flatten); };
-  roots.forEach(flatten);
-  return points.length ? [{ catalog: scope, points, roots }] : [];
+  for (const id of [...index.keys()].sort()) {
+    const node = index.get(id)!;
+    let parent = id.slice(0, -1);
+    while (parent && !index.has(parent)) parent = parent.slice(0, -1);
+    (index.get(parent)?.children ?? roots).push(node);
+    points.push(node.point);
+  }
+  return points.length ? [{ catalog, points, roots }] : [];
+}
+
+/** Learn each branch's children before its parent; preserve sibling code order. */
+export function bookLearningOrder(groups: GraphGroup[]): Point[] {
+  const result: Point[] = [];
+  const seen = new Set<string>();
+  const visit = (node: KnowledgeNode) => {
+    if (seen.has(node.point.id)) return;
+    seen.add(node.point.id);
+    node.children.forEach(visit);
+    result.push(node.point);
+  };
+  groups.forEach(group => group.roots.forEach(visit));
+  return result;
 }
 
 export type PositionedKnowledgeNode = { point: Point; depth: number; x: number; y: number };
 export type KnowledgeEdge = { from: PositionedKnowledgeNode; to: PositionedKnowledgeNode; kind: 'order' | 'child' };
+const step = 164;
+const row = 184;
 
-/** Show the nearest five siblings, keeping textbook order at both ends of a row. */
-export function bookGraphFocus(nodes: PositionedKnowledgeNode[], edges: KnowledgeEdge[], selected?: string) {
-  const current = nodes.find(node => node.point.id === selected) ?? nodes[0];
-  if (!current) return [];
-  const parent = edges.find(edge => edge.kind === 'child' && edge.to.point.id === current.point.id)?.from.point.id;
-  const siblings = nodes.filter(node => node.depth === current.depth &&
-    edges.find(edge => edge.kind === 'child' && edge.to.point.id === node.point.id)?.from.point.id === parent).sort((a, b) => a.x - b.x);
-  const index = siblings.findIndex(node => node.point.id === current.point.id);
-  const start = Math.max(0, Math.min(index - 2, siblings.length - 5));
-  return siblings.slice(start, start + 5);
-}
-
-/** Reserve space for every subtree before positioning it, including third and deeper levels. */
 export function layoutBookGraph(groups: GraphGroup[]) {
   const nodes: PositionedKnowledgeNode[] = [];
   const edges: KnowledgeEdge[] = [];
-  const roots = groups.flatMap(group => group.roots);
-  const mainSpacing = roots.length <= 2 ? 230 : 200;
-  const levelSpacing = 180;
-  const span = (node: KnowledgeNode): number => Math.max(180, node.children.reduce((sum, child) => sum + span(child), 0));
-  let offset = 30;
-  let previous: PositionedKnowledgeNode | undefined;
-  const place = (node: KnowledgeNode, x: number, y: number, level: number): PositionedKnowledgeNode => {
-    const positioned = { point: node.point, depth: level, x, y };
-    nodes.push(positioned);
-    let childLeft = x - span(node) / 2;
-    node.children.forEach(child => {
-      const childWidth = span(child);
-      const next = place(child, childLeft + childWidth / 2, y + levelSpacing, level + 1);
-      edges.push({ from: positioned, to: next, kind: 'child' });
-      childLeft += childWidth;
+  const roots = groups.flatMap(g => g.roots);
+  const flat = roots.every(n => !n.children.length);
+  const ring = roots.length === 1 && roots[0].children.length >= 6 &&
+    roots[0].children.every(c => !c.children.length);
+  const layout = flat ? (roots.length > 10 ? 'snake' : 'line') : ring ? 'ring' : 'tree';
+  function add(n: KnowledgeNode, x: number, y: number, depth = 0) {
+    const item = { point: n.point, x, y, depth };
+    nodes.push(item);
+    return item;
+  }
+  if (flat) {
+    roots.forEach((n, i) => {
+      const line = layout === 'snake' ? Math.floor(i / 5) : 0;
+      const col = layout === 'line' ? i : line % 2 ? 4 - i % 5 : i % 5;
+      const item = add(n, 100 + col * step, 70 + line * row);
+      if (i) edges.push({ from: nodes[i - 1], to: item, kind: 'order' });
     });
-    return positioned;
-  };
-  roots.forEach(root => {
-    const width = Math.max(mainSpacing, span(root));
-    const positioned = place(root, offset + width / 2, 45, 0);
-    if (previous) edges.push({ from: previous, to: positioned, kind: 'order' });
-    previous = positioned;
-    offset += width;
-  });
-  return { nodes, edges };
+  } else if (ring) {
+    const children = roots[0].children;
+    const radius = Math.max(190, 108 / Math.sin(Math.PI / children.length));
+    const center = radius + 100;
+    const from = add(roots[0], center, center);
+    children.forEach((child, i) => {
+      const angle = i * 2 * Math.PI / children.length;
+      const to = add(child, center + radius * Math.sin(angle), center - radius * Math.cos(angle), 1);
+      edges.push({ from, to, kind: 'child' });
+    });
+  } else {
+    let x = 100;
+    // Reserve a column per leaf. Internal nodes sit above the center of their children.
+    function place(n: KnowledgeNode, depth: number): PositionedKnowledgeNode {
+      const from = add(n, x, 70 + depth * row, depth);
+      if (!n.children.length) x += step;
+      else {
+        const children = n.children.map(c => place(c, depth + 1));
+        from.x = (children[0].x + children[children.length - 1].x) / 2;
+        children.forEach(to => edges.push({ from, to, kind: 'child' }));
+      }
+      return from;
+    }
+    let previous: PositionedKnowledgeNode | undefined;
+    for (const root of roots) {
+      const to = place(root, 0);
+      if (previous) edges.push({ from: previous, to, kind: 'order' });
+      previous = to;
+    }
+  }
+  return { nodes, edges, layout };
 }
 
-/** Keep straight segments outside the two-line label and use the outside lane for row changes. */
-export function knowledgeEdgePath(edge: KnowledgeEdge, nodes: PositionedKnowledgeNode[], selected: string | undefined, fontSize: number) {
-  const { from, to, kind } = edge;
-  const radius = (node: PositionedKnowledgeNode, end = false) => (node.depth ? 19 : 23) + (selected === node.point.id ? 9 : 0) + (end ? 3 : 0);
+export function bookGraphFocus(nodes: PositionedKnowledgeNode[], edges: KnowledgeEdge[], selected?: string) {
+  const current = nodes.find(n => n.point.id === selected) ?? nodes[0];
+  if (!current || nodes.length <= 5) return nodes;
+  const parent = edges.find(e => e.kind === 'child' && e.to === current)?.from;
+  const siblings = parent ? edges.filter(e => e.from === parent && e.kind === 'child').map(e => e.to)
+    : nodes.filter(n => n.depth === 0);
+  const start = Math.max(0, Math.min(siblings.indexOf(current) - 2, siblings.length - 5));
+  const focus = siblings.slice(start, start + 5);
+  if (parent) focus.push(parent);
+  else if (focus.length < 5) focus.push(...edges.filter(e => e.from === current && e.kind === 'child').slice(0, 5 - focus.length).map(e => e.to));
+  return focus;
+}
+
+export function knowledgeEdgePath({ from, to, kind }: KnowledgeEdge, ring: boolean, recommended?: string) {
   const dx = to.x - from.x, dy = to.y - from.y;
-  if (kind === 'child' && dy > 0) {
-    // Fan out from separate positions below the caption, as in the approved UI.
-    const startX = from.x + Math.max(-54, Math.min(54, dx * .35));
-    const startY = from.y + (from.depth ? 27 : 30) + 2 * fontSize * 1.4 + 10;
-    const branchX = to.x - startX, branchY = to.y - startY;
-    const distance = Math.hypot(branchX, branchY) || 1;
-    return `M${startX},${startY} L${to.x - branchX / distance * radius(to, true)},${to.y - branchY / distance * radius(to, true)}`;
+  const sign = Math.sign(dx);
+  if (kind === 'order') {
+    if (!dy) return `M${from.x + sign * 32},${from.y} L${to.x - sign * 34},${to.y}`;
+    const bend = from.x > 100 ? 108 : -108;
+    return `M${from.x + Math.sign(bend) * 32},${from.y} C${from.x + bend},${from.y} ${to.x + bend},${to.y} ${to.x + Math.sign(bend) * 34},${to.y}`;
   }
-  if (kind === 'order' && dy > 0 && Math.abs(dx) < 1 && !nodes.some(node => node !== from && node !== to && Math.abs(node.x - from.x) < 90 && node.y > from.y && node.y < to.y)) {
-    const labelBottom = (from.depth ? 27 : 30) + 2 * fontSize * 1.4 + 10;
-    return `M${from.x},${from.y + labelBottom} L${to.x},${to.y - radius(to, true)}`;
+  const above = (n: PositionedKnowledgeNode) => n.point.id === recommended ? 58 : 34;
+  if (ring) {
+    const length = Math.hypot(dx, dy);
+    const ux = dx / length, uy = dy / length;
+    // Leave room for a two-line caption below and a possible badge above.
+    const gap = (n: PositionedKnowledgeNode, y: number) =>
+      Math.min(76 / Math.abs(ux), (y > 0 ? 88 : above(n)) / Math.abs(y));
+    const a = Math.abs(uy) < .25 ? 34 : gap(from, uy);
+    const b = Math.abs(uy) < .25 ? 34 : gap(to, -uy);
+    return `M${from.x + ux*a},${from.y + uy*a} L${to.x - ux*b},${to.y - uy*b}`;
   }
-  if (kind === 'order' && dy !== 0) {
-    const left = Math.min(...nodes.map(node => node.x)), right = Math.max(...nodes.map(node => node.x));
-    const direction = from.x - left < right - from.x ? -1 : 1;
-    const corridor = direction < 0 ? left - 120 : right + 120;
-    return `M${from.x + direction * radius(from)},${from.y} L${corridor},${from.y} L${corridor},${to.y} L${to.x + direction * radius(to, true)},${to.y}`;
-  }
-  if (dy > 0) {
-    const labelBottom = (from.depth ? 27 : 30) + 2 * fontSize * 1.4 + 10;
-    return `M${from.x},${from.y + labelBottom} L${to.x},${to.y - radius(to, true)}`;
-  }
-  const distance = Math.hypot(dx, dy) || 1;
-  return `M${from.x + dx / distance * radius(from)},${from.y + dy / distance * radius(from)} L${to.x - dx / distance * radius(to, true)},${to.y - dy / distance * radius(to, true)}`;
+  const start = from.y + 100, end = to.y - above(to);
+  return `M${from.x + sign * 12},${start} L${to.x},${end}`;
 }

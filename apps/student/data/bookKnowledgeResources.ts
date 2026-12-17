@@ -1,6 +1,6 @@
 import type { UniversalQuizQuestion } from '../components/Quiz/UniversalQuizView';
 import { getPointDifficulty, type PointKnowledgeDetails } from '../components/PersonalizedLearning/pointKnowledgeDetails';
-import { knowledgePracticeLevels, type KnowledgePracticeDifficulty } from './knowledgePracticeConfig';
+import { knowledgePracticeLevels, type KnowledgePracticeDifficulty, type QuestionCounts } from './knowledgePracticeConfig';
 
 type Item = [string, string[], number, string];
 type Resource = { steps: string[]; questions: Item[] };
@@ -80,7 +80,7 @@ export function getBookPointResource(subject: string, point: { id: string; name:
 }
 
 /** Follow the configured allocation; missing formal resources remain explicit workflow previews. */
-export function getBookPointPractice(subject: string, point: { id: string; name: string }, difficulty: KnowledgePracticeDifficulty) {
+export function getBookPointPractice(subject: string, point: { id: string; name: string }, difficulty: KnowledgePracticeDifficulty, counts?: QuestionCounts) {
   const resource = getBookPointResource(subject, point);
   const used = new Set<string>();
   let simulated = resource.simulated;
@@ -92,7 +92,7 @@ export function getBookPointPractice(subject: string, point: { id: string; name:
     ['练习结果页左上角返回会进入哪里？', ['消息中心', '设备管理', '知识图谱', '账户设置'], 2, '结果页返回当前教材知识图谱。'],
     ['仅观看知识精讲视频会直接改变知识点健康分吗？', ['会自动满分', '不会', '每次加10分', '随机加分'], 1, '视频观看不直接改变练习健康分。'],
   ];
-  const questions = knowledgePracticeLevels(difficulty).map((level, index): UniversalQuizQuestion => {
+  const questions = knowledgePracticeLevels(difficulty, counts).map((level, index): UniversalQuizQuestion => {
     const sample = !resource.simulated ? resource.questions.find(question => question.difficulty === level && !used.has(question.id)) : undefined;
     if (sample) { used.add(sample.id); return sample; }
     simulated = true;

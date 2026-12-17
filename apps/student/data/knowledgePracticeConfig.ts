@@ -6,6 +6,18 @@ export const knowledgePracticeCounts = {
 
 export type KnowledgePracticeDifficulty = keyof typeof knowledgePracticeCounts;
 
-export function knowledgePracticeLevels(difficulty: KnowledgePracticeDifficulty) {
-  return knowledgePracticeCounts[difficulty].flatMap((count, index) => Array.from({ length: count }, () => index + 1));
+/** Available questions by difficulty, from level 1 to level 5. */
+export type QuestionCounts = readonly [number, number, number, number, number];
+export function knowledgePracticeLevels(difficulty: KnowledgePracticeDifficulty, counts?: QuestionCounts) {
+  const allocation = knowledgePracticeCounts[difficulty];
+  const levels = allocation.flatMap((count, index) =>
+    Array.from({ length: Math.min(count, counts?.[index] ?? count) }, () => index + 1));
+  // A shortage can only be filled from the other difficulty of this stage.
+  if (counts && levels.length < 3) {
+    allocation.forEach((count, index) => {
+      if (!count) return;
+      for (let i = count; i < counts[index] && levels.length < 3; i++) levels.push(index + 1);
+    });
+  }
+  return levels;
 }
