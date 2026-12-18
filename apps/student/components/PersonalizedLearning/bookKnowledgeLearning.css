@@ -45,12 +45,13 @@
 .bkl-route-edge.is-order.is-current{stroke:#9266da;stroke-opacity:1}
 .bkl-route-edge.is-child{stroke:#ad9cd7;stroke-width:1.15;stroke-opacity:.65;stroke-dasharray:4 5}
 .bkl-route-edge.is-child.is-current{stroke:#9f87d2;stroke-opacity:.8}
-.bkl-route-spark{fill:#fcf8ff;stroke:#c9a8ff;stroke-width:1;vector-effect:non-scaling-stroke;filter:drop-shadow(0 0 4px #9b6adb);animation:bkl-route-spark-opacity 2.8s ease-in-out infinite}
-.bkl-route-halo{position:absolute;inset:-6px;border:1px solid #a38ad3a0;border-radius:50%;pointer-events:none;box-shadow:0 0 16px #a88ce663}
+.bkl-route-halo{position:absolute;left:50%;top:50%;width:52px;aspect-ratio:1;box-sizing:border-box;border:1px solid #ffffffec;border-radius:50%;pointer-events:none;box-shadow:0 0 0 1px #aa92ef33,0 0 15px #9f7eea80,inset 0 0 8px #b297fb55;transform:translate(-50%,-50%) rotate(35deg);animation:bkl-halo-orbit 2.8s linear infinite}
+.bkl-branch-point.is-child .bkl-route-halo{width:32px}
+.bkl-route-halo::before{content:"";position:absolute;z-index:1;left:50%;top:-.5px;transform:translate(-50%,-50%);width:5px;height:5px;border-radius:50%;background:white;box-shadow:0 0 2px 1px #ac98ff,0 0 5px 3px #8866ffcc,0 0 10px 5px #a48bff77}
 .bkl-route-halo::after{content:"";position:absolute;inset:-12px;border-radius:50%;background:radial-gradient(circle,transparent 35%,#b291f14d 63%,transparent 75%);animation:bkl-route-breathe 2.8s ease-in-out infinite}
+@keyframes bkl-halo-orbit{from{transform:translate(-50%,-50%) rotate(35deg)}to{transform:translate(-50%,-50%) rotate(395deg)}}
 @keyframes bkl-route-breathe{0%,100%{opacity:.35;transform:scale(.92)}50%{opacity:.85;transform:scale(1.16)}}
-@keyframes bkl-route-spark-opacity{0%,100%{opacity:0}18%,78%{opacity:.9}}
-@media(prefers-reduced-motion:reduce){.bkl-route-halo::after{animation:none;opacity:.45}.bkl-route-spark{display:none;animation:none}}
+@media(prefers-reduced-motion:reduce){.bkl-route-halo,.bkl-route-halo::after{animation:none}.bkl-route-halo::after{opacity:.45}}
 .bkl-branch-hub{position:absolute;transform:translate(-50%,-50%);max-width:155px;padding:5px 10px;border:1px solid #fff;border-radius:18px;background:#f1edff;color:#796699;font-size:11px;text-align:center;box-shadow:0 3px 8px #a19ac115}
 .bkl-branch-point{position:absolute;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:7px;width:144px;min-height:78px;margin-top:-15px;padding:0 4px 5px;border-radius:10px;background:transparent}
 .bkl-gem{position:relative;display:block;flex-shrink:0;width:30px;height:30px;border-radius:8px;background:#9aa6bd;box-shadow:0 2px 5px #7060a812}

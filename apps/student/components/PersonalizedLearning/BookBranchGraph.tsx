@@ -44,9 +44,9 @@ export function BookBranchGraph({ groups, selected, onSelect, onBackgroundClick,
     const scale = Math.max(.3, Math.min(1, next.scale));
     function axis(offset: number, start: number, end: number, viewportSize: number, old?: number) {
       const size = (end - start) * scale;
-      // Allow 30% beyond either edge, even when zoomed out. For oversized
-      // graphs keep the entire scroll range plus 30% of the viewport.
-      const extra = .3 * Math.min(size, viewportSize);
+      // Allow 50% beyond either edge, even when zoomed out. For oversized
+      // graphs keep the entire scroll range plus 50% of the viewport.
+      const extra = .5 * Math.min(size, viewportSize);
       const min = Math.min(0, viewportSize - size) - start * scale - extra;
       const max = Math.max(0, viewportSize - size) - start * scale + extra;
       if (old !== undefined) {
@@ -168,8 +168,6 @@ export function BookBranchGraph({ groups, selected, onSelect, onBackgroundClick,
     gesture.current.distance = 0;
     if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
   };
-  const flowEdge = edges.find(edge => edge.kind === 'order' && edge.to.point.id === selected)
-    ?? edges.find(edge => edge.kind === 'order' && edge.from.point.id === selected);
   const fontSize = Math.min(18, Math.max(12, 11 / camera.scale));
   return <div ref={viewport} className="bkl-branch-viewport" data-layout={layout} aria-label="可拖动和缩放的知识点图谱" tabIndex={0}
     onKeyDown={event => {
@@ -231,9 +229,6 @@ export function BookBranchGraph({ groups, selected, onSelect, onBackgroundClick,
             markerEnd={'url(#' + arrow + edge.kind + ')'} d={knowledgeEdgePath(edge, layout === 'ring', recommendedId)}
             className={`bkl-route-edge is-${kind}${previous.point.id === selected || node.point.id === selected ? ' is-current' : ''}`} fill="none" vectorEffect="non-scaling-stroke" />;
         })}
-        {flowEdge && <circle key={selected} className="bkl-route-spark" r={3 / camera.scale}>
-          <animateMotion path={knowledgeEdgePath(flowEdge, layout === 'ring', recommendedId)} dur="2.8s" repeatCount="indefinite" />
-        </circle>}
       </svg>
       {pointNodes.map(n => <button key={n.point.id} data-point-id={n.point.id} data-depth={n.depth} data-dense={n.dense} data-label-above={n.labelAbove} data-compact={n.shortName !== undefined || undefined} className={`bkl-branch-point ${n.depth === 0 ? 'is-mainline' : 'is-child'} ${statuses[n.point.id] ?? 'new'} ${selected === n.point.id ? 'is-selected' : ''}`} style={{ left: n.x, top: n.y }} title={n.point.treePath?.length ? [...n.point.treePath, n.point.name].join(' / ') : undefined} aria-label={`${n.point.name}，${statusNames[statuses[n.point.id] ?? 'unknown']}`} aria-pressed={selected === n.point.id} onClick={event => { if (event.detail === 0 && !gesture.current.moved) onSelect(n.point); }} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onSelect(n.point); } }}>
         {n.point.id === recommendedId && <span className="bkl-recommend-badge">推荐学习</span>}

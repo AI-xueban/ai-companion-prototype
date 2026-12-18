@@ -94,11 +94,13 @@ assert.equal(camera.scale, .3);
 view.props.onPointerDown(event(250,150));
 view.props.onPointerMove(event(-800,-800));
 const radius = 20 * camera.scale;
-assert.ok(camera.x + node.x * camera.scale <= .4 * radius + 1e-6);
-assert.ok(camera.y + node.y * camera.scale <= .4 * radius + 1e-6);
+const assertEdge = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-6, `Expected ${expected}, got ${actual}`);
+const overflow = radius; // Half of the single node can leave the viewport.
+assertEdge(camera.x + node.x * camera.scale - radius, -overflow);
+assertEdge(camera.y + node.y * camera.scale - radius, -overflow);
 view.props.onPointerMove(event(900,900));
-assert.ok(camera.x + node.x * camera.scale >= element.clientWidth - .4 * radius - 1e-6);
-assert.ok(camera.y + node.y * camera.scale >= element.clientHeight - .4 * radius - 1e-6);
+assertEdge(camera.x + node.x * camera.scale + radius, element.clientWidth + overflow);
+assertEdge(camera.y + node.y * camera.scale + radius, element.clientHeight + overflow);
 view.props.onPointerUp(event(900,900));
 assert.equal(restored,1);
 // A selected caption taller than the normal node must also fit between the overlays.
@@ -122,15 +124,18 @@ for (const scale of [1, .3]) {
   multi.props.onPointerDown(event(250,150));
   multi.props.onPointerMove(event(-2000,-2000));
   assert.equal(camera.scale,scale);
-  assert.ok(camera.x + 80 * scale <= -.3 * 1030 * scale + 1e-6);
-  assert.ok(camera.y + 80 * scale <= -.3 * 630 * scale + 1e-6);
+  // At 1x the 500 × 300 viewport limits the extra pan. At 0.3x the graph does.
+  const extraX = scale === 1 ? 250 : 154.5;
+  const extraY = scale === 1 ? 150 : 94.5;
+  assertEdge(camera.x + 1110 * scale, Math.min(element.clientWidth, 1030 * scale) - extraX);
+  assertEdge(camera.y + 710 * scale, Math.min(element.clientHeight, 630 * scale) - extraY);
   multi.props.onPointerMove(event(2000,2000));
-  assert.ok(camera.x + 1110 * scale >= element.clientWidth + .3 * 1030 * scale - 1e-6);
-  assert.ok(camera.y + 710 * scale >= element.clientHeight + .3 * 630 * scale - 1e-6);
+  assertEdge(camera.x + 80 * scale, Math.max(0, element.clientWidth - 1030 * scale) + extraX);
+  assertEdge(camera.y + 80 * scale, Math.max(0, element.clientHeight - 630 * scale) + extraY);
   multi.props.onPointerMove(event(1900,1900));
   assert.ok(camera.x + 80 * scale < element.clientWidth - 100);
   assert.ok(camera.y + 80 * scale < element.clientHeight - 100);
   multi.props.onPointerUp(event(1900,1900));
 }
-console.log('PASS: single and multi-node pan at normal and minimum zoom.');
+console.log('PASS: 50% pan limits on all edges for single and multi-node graphs.');
 console.log('PASS: recommendation priority, graph traversal order, mastered/empty states, activity isolation, chapter reset and blank-tap vs gesture behavior.');
