@@ -267,7 +267,7 @@ const firstReview=reviewRows.find(r=>r.questions.some(q=>q.state==='review'));
 const anotherReview=reviewRows.find(r=>r.studentId!==firstReview.studentId&&r.studentId.startsWith('c1'));
 const exactQuestion=firstReview.questions[0];
 p.review('homework-console-v1',exactQuestion.id);anotherReview.questions[0].state='review';
-assert.match(p.renderTeacher(),/对照原图复核/);assert.match(p.renderTeacher(),/当前复核学生的题目原图/);assert.match(p.renderTeacher(),/AI 原始判定/);
+assert.match(p.renderTeacher(),/批改复核/);assert.match(p.renderTeacher(),/当前复核学生的题目原图/);assert.match(p.renderTeacher(),/AI 原始判定/);
 p.setGradeReviewReason('核对原图');p.confirmGradeReview();assert.equal(exactQuestion.state,'review','No implicit default decision');
 p.setGradeReviewDecision(true);firstReview.version=2;p.confirmGradeReview();assert.equal(exactQuestion.state,'review');assert.equal(anotherReview.questions[0].state,'review','Stale review must not apply to the next student');
 p.closeGradeReview();anotherReview.questions[0].state='confirmed';p.review('homework-console-v1',exactQuestion.id);anotherReview.questions[0].state='review';p.setGradeReviewDecision(true);p.setGradeReviewReason('已核对这名学生的原图');p.confirmGradeReview();
@@ -284,8 +284,8 @@ if(!p.inspectDraft().classIds.includes('c2'))p.toggleClass('c2');
 const firstChild=roster.DEMO_STUDENTS.find(s=>s.classId==='c1'),secondChild=roster.DEMO_STUDENTS.find(s=>s.classId==='c2');
 p.setClassRecipientMode('c1','selected');p.nextCompose();assert.match(p.renderTeacher(),/至少指定一名学生/);
 p.toggleStudent(firstChild.id);p.filterStudents('不存在的姓名');assert.match(p.renderTeacher(),/确定 · 1 名学生/);
-p.closeRecipientPicker();assert.match(p.renderTeacher(),/已选 2 个班 · 共发送/);
-p.nextCompose();assert.match(p.renderTeacher(),/部分学生 · 1 人/);assert.match(p.renderTeacher(),/全班 · 28 人/);p.publish();
+p.closeRecipientPicker();assert.match(p.renderTeacher(),/2 个班 · \d+ 名学生/);
+p.nextCompose();assert.match(p.renderTeacher(),/部分\s+1人 ›/);assert.match(p.renderTeacher(),/全班 28人/);p.publish();
 const crossPublished=p.inspect().tasks[0];assert.deepEqual(Array.from(crossPublished.targetSnapshotIds).sort(),[firstChild.id,...roster.DEMO_STUDENTS.filter(s=>s.classId==='c2').map(s=>s.id)].sort());assert.equal(crossPublished.classIds.length,2);
 
 resultProfile={userId:'teacher-demo-001',roles:['teacher'],teachingAssignments:[{subject:'数学',classIds:['c1','c2']}]};resultScope={view:'subject',classId:'all',grade:'all',period:'7d'};page.data.scope=resultScope;page.data.draft={...page.data.draft,subject:'数学',classIds:['c1','c2'],targetMode:'selected',targetStudentIds:[]};page.refreshDraft();
@@ -298,3 +298,20 @@ p.compose();p.fillDemoPaste();p.inspectDraft().items.forEach((item,index)=>p.set
 // Grading progress is mutually exclusive; issue details remain on the corresponding content.
 for(const [states,expected] of [[['queued'],'queued'],[['queued','queued'],'queued'],[['queued','confirmed'],'processing'],[['processing','confirmed'],'processing'],[['confirmed'],'graded'],[['failed','review'],'graded']]){const result=filterRules.taskStatusKeys({target:1,completed:1,partial:0},states.map(state=>({state})));assert.deepEqual(Array.from(result).filter(id=>['queued','processing','graded'].includes(id)),[expected]);}
 assert.deepEqual(Array.from(filterRules.ALL_TASK_STATUSES),['unsubmitted','submitted','queued','processing','graded']);
+
+// A whole-submission estimate cannot promise completion after part of that submission fails.
+{
+  const now=Date.parse('2026-11-18T08:00:00Z');
+  const record={taskId:'estimate-task',itemId:'estimate-item',studentId:'estimate-student',version:2,
+    gradingWaitEstimate:{taskId:'estimate-task',itemId:'estimate-item',studentId:'estimate-student',submissionVersion:2,
+      minMinutes:3,maxMinutes:5,queueMinMinutes:1,queueMaxMinutes:2,expiresAt:'2026-11-18T09:00:00Z'},
+    questions:[{state:'processing'},{state:'failed'}]};
+  const progress=g.teacherGradingProgress([record],now);
+  assert.equal(progress.status.phase,'processing','Keep the questions that are still processing');
+  assert.match(progress.status.note,/批改失败/);
+  assert.match(progress.status.text,/完成时间暂无法估算/);
+  assert.doesNotMatch(progress.status.text,/3—5/,'Failed parts invalidate the submission-wide estimate');
+  const healthy={...record,studentId:'healthy',questions:[{state:'processing'}],
+    gradingWaitEstimate:{...record.gradingWaitEstimate,studentId:'healthy'}};
+  assert.match(g.teacherGradingProgress([healthy],now).status.text,/3—5/,'Healthy submissions retain their valid estimate');
+}

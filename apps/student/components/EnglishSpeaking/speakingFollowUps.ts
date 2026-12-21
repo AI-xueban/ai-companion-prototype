@@ -210,8 +210,8 @@ const sceneGroups: Record<string, string[]> = {
 
 export function buildSpeakingPrompts(en: string, opening: SpeakingPrompt, followUp?: SpeakingPrompt): SpeakingPrompt[] {
   const group = Object.keys(sceneGroups).find(key => sceneGroups[key].includes(en));
-  if (!group) throw new Error('Missing speaking conversation: ' + en);
-  const steps = conversations[group];
+  // Vendor topics use a generic local conversation until the live service is connected.
+  const steps: SpeakingPrompt[] = group ? conversations[group] : Array.from({ length: 7 }, () => ['Could you share another detail about this topic?', '你能再分享一个与这个话题有关的细节吗？', opening[2], opening[3]]);
   return [
     opening,
     followUp ?? steps[0],

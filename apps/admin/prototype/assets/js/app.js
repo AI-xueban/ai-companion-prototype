@@ -28,6 +28,8 @@ function renderApp(route, params) {
   renderBreadcrumb(route);
   renderTabs(route, params);
   document.getElementById('main-content').innerHTML = renderPage(route, params);
+  if (route === 'question-feedback') initQuestionFeedbackPage();
+  if (['school', 'teacher-accounts', 'student-accounts', 'personnel-records'].includes(route)) initSchoolPersonnelPage(route);
   if (route === 'homework-management') initHomeworkManagementPage();
   if (route === 'channel-add' || route === 'channel-edit') {
     requestAnimationFrame(() => refreshChannelLayoutSelector());

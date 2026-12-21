@@ -1,11 +1,15 @@
+import { SPEAKING_DAILY_QUOTA_KEY } from './speakingDailyQuota';
+import { resetCompositionQuota } from './compositionQuota';
 import { clearPaperDocuments } from './printedFileService';
+import { resetTopicDemo } from './lumiTopicRecommendations';
 
 const LOCAL_STORAGE_KEYS = new Set([
+  SPEAKING_DAILY_QUOTA_KEY,
   'ai_friend_english_speaking_history_v1',
   'ai_friend_book_knowledge_progress_v1',
+  'ai_friend_mistake_correction_states_v1',
   'ai_friend_daily_word_check_ins',
   'ai_friend_mistake_reasons',
-  'ai_friend_mistake_correction_states_v1',
   'ai_friend_question_feedback',
   'ai_friend_reward_ledger_v1',
   'ai_friend_reward_history_v1',
@@ -27,6 +31,7 @@ const LOCAL_STORAGE_KEYS = new Set([
 ]);
 
 const LOCAL_STORAGE_PREFIXES = [
+  'ai-companion:composition:',
   'ai-companion-borrowing-v3:',
   'ai_friend_reward_stats_',
   'kg-last-scope-',
@@ -60,6 +65,8 @@ function removeProjectEntries(
 
 export function resetDemoPersistentState(): number {
   if (typeof window === 'undefined') return 0;
+  resetTopicDemo();
+  void resetCompositionQuota().catch(console.error);
   void clearPaperDocuments().catch(console.error);
 
   return removeProjectEntries(localStorage, LOCAL_STORAGE_KEYS, LOCAL_STORAGE_PREFIXES)

@@ -1,4 +1,6 @@
 /** Internal slot — UI 优先用 card.tag；无 tag 时回退 KIND_TAG。 */
+import type { LearningEvidence } from '../../services/lumiLearningQueryDemo';
+
 export type CuriosityKind = 'wonder' | 'subject' | 'interest';
 
 export interface HubCuriosityCard {
@@ -8,6 +10,13 @@ export interface HubCuriosityCard {
   tag: string;
   text: string;
   hint?: string;
+  recommendation?: {
+    eventId: string;
+    query: string;
+    opener: string;
+    evidence: LearningEvidence[];
+    replies: string[];
+  };
 }
 
 export interface HubCuriosityPack {
@@ -15,6 +24,7 @@ export interface HubCuriosityPack {
   hero: HubCuriosityCard;
   /** 1–2 full questions; interest slot may be omitted. */
   secondary: HubCuriosityCard[];
+  status?: 'personalized' | 'general' | 'exhausted';
 }
 
 export interface HubSpark {
@@ -104,12 +114,6 @@ export const CURIOSITY_PACKS: HubCuriosityPack[] = [
     },
     secondary: [
       {
-        id: 'i-draw',
-        kind: 'interest',
-        tag: '创作分享',
-        text: '画完了？给我看看哪一笔最得意',
-      },
-      {
         id: 'w-heat',
         kind: 'wonder',
         tag: '科学探究',
@@ -195,12 +199,6 @@ export const CURIOSITY_PACKS: HubCuriosityPack[] = [
       text: '镜子里的你，为啥只左右反、上下不反？',
     },
     secondary: [
-      {
-        id: 'i-draw-2',
-        kind: 'interest',
-        tag: '创作分享',
-        text: '画完了？给我看看哪一笔最得意',
-      },
       {
         id: 'i-journal',
         kind: 'interest',

@@ -176,8 +176,8 @@ export const UNIT_TEST_QUESTION_MAX = 20;
 export type PracticeDifficulty = '较易' | '容易' | '中等' | '较难' | '困难';
 
 export const PRACTICE_DIFFICULTIES: { label: PracticeDifficulty; level: 1 | 2 | 3 | 4 | 5 }[] = [
-  { label: '较易', level: 1 },
-  { label: '容易', level: 2 },
+  { label: '容易', level: 1 },
+  { label: '较易', level: 2 },
   { label: '中等', level: 3 },
   { label: '较难', level: 4 },
   { label: '困难', level: 5 },

@@ -1,54 +1,116 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, AudioLines, Award, CheckCircle2, MessageCircle, Sparkles, CalendarDays, ChevronDown, Coffee, GraduationCap, Headphones, Lightbulb, Mic, Music2, Settings, Square, User, Languages, Eye, RefreshCw, X, History, ChevronLeft, Home, Users, Plane, Utensils, Leaf, Compass } from 'lucide-react';
+import { ArrowLeft, ArrowRight, AudioLines, Award, CheckCircle2, MessageCircle, Sparkles, CalendarDays, ChevronDown, Coffee, GraduationCap, Headphones, Lightbulb, Mic, Music2, Settings, User, Languages, RefreshCw, X, History, ChevronLeft, Home, Users, Plane, Utensils, Leaf, Compass } from 'lucide-react';
 import './englishSpeaking.css';
-import { speakingScenes } from './speakingScenes';
+import { SPEAKING_DAILY_LIMIT, SPEAKING_DAILY_QUOTA_KEY, remainingSpeakingPractices, consumeSpeakingPractice, resetSpeakingPractices } from '../../services/speakingDailyQuota';
+import { LocalSpeakingAudioCapture } from '../../services/localSpeakingAudioCapture';
+import sceneArtwork from '../../assets/speaking-scene-artwork-v1.png';
+import { loadAcademicContext } from '../../services/academicContextStore';
+import { speakingScenes, type SpeakingScene } from './speakingScenes';
+import { generateCustomSpeakingSceneDemo, RESTRICTED_TOPIC_DEMO, translateCustomTopicDemo } from '../../services/customSpeakingDemo';
 import { SPEAKING_ROUND_LIMIT } from './speakingFollowUps';
 import { SentenceAssessment } from './SentenceAssessment';
+import { SpeakingReportView } from './SpeakingReportView';
+import { SceneTaskChecklist } from './SceneTaskChecklist';
+import { createDemoReport, demoWait, demoSpeakingHints, demoTranslateChinese, demoSpeakingSceneTranslations, demoSpeakingReportTranslation, selectSpeakingDemoVoice } from '../../services/englishSpeakingDemo';
 import { createSpeakingSession, loadSpeakingHistory, saveSpeakingHistory, type Turn, type Session } from './speakingHistory';
 import companionAvatar from '../../assets/ChangE-Avatar.jpg';
 import learnerAvatar from '../../assets/girl_v0.1-head.png';
 
 const topics = [
-  { title: '校园生活', en: 'School life', icon: GraduationCap, color: '#dceaff' },
-  { title: '兴趣爱好', en: 'Hobbies', icon: Music2, color: '#ffeecf' },
-  { title: '周末计划', en: 'Weekend plans', icon: CalendarDays, color: '#e5dcff' },
-  { title: '日常生活', en: 'Everyday life', icon: Coffee, color: '#ffe2e4' },
-  { title: '家庭时光', en: 'Family time', icon: Home, color: '#ffeecf' },
-  { title: '朋友相处', en: 'Friendship', icon: Users, color: '#dceaff' },
-  { title: '旅行见闻', en: 'Travel', icon: Plane, color: '#e5dcff' },
-  { title: '美食厨房', en: 'Food and cooking', icon: Utensils, color: '#ffe2e4' },
-  { title: '自然世界', en: 'Nature', icon: Leaf, color: '#dcf5e9' },
-  { title: '未来梦想', en: 'Dreams', icon: Compass, color: '#e5dcff' },
+ { title: '初级', en: 'Beginner', icon: GraduationCap, color: '#dceaff' },
+ { title: '中级', en: 'Intermediate', icon: MessageCircle, color: '#ffeecf' },
+ { title: '高级', en: 'Advanced', icon: Compass, color: '#e5dcff' },
 ];
-const dictionary: Record<string, [string, string]> = {
-  usually: ['/ˈjuːʒuəli/', '通常'], practice: ['/ˈpræktɪs/', '练习'], favorite: ['/ˈfeɪvərɪt/', '最喜欢的'], weekend: ['/ˌwiːkˈend/', '周末'],
-  plans: ['/plænz/', '计划'], drink: ['/drɪŋk/', '喝；饮品'], yesterday: ['/ˈjestərdeɪ/', '昨天'], school: ['/skuːl/', '学校'], eat: ['/iːt/', '吃'], hobby: ['/ˈhɑːbi/', '爱好'],
-};
+// Deferred for this release; retain implementation for a future phase.
+const CHINESE_TRANSLATION_ENABLED = false;
+
+const studentStages = ['小学 1–3 年级', '小学 4–6 年级', '初中'];
+function recommendedLevel() {
+ const grade = loadAcademicContext().grade;
+ if (/高中|高[一二三]|10|11|12/.test(grade)) return 2;
+ if (/初中|初[一二三]|[七八九789]/.test(grade)) return 2;
+ if (/[四五六456]/.test(grade)) return 1;
+ return 0;
+}
+const sceneArtCategories = [/介绍|问候|关怀|交友/, /食物|美食|烹饪|餐厅|吃|食品/, /自由|对话|交流|沟通/, /爱好|兴趣|音乐|电影|电视|运动/, /点餐/, /购物|衣服|购买|商店/, /问路|交通|方向|旅行|目的地/, /天气|自然|环境|动物|健康/, /家庭|家人|朋友|童年|节日/];
+function SceneArtwork({ title }: { title: string }) {
+  const exact: Record<string, number> = { '互相介绍': 0, '讨论食物': 1, '自由对话': 2, '爱好和兴趣': 3, '在餐厅点餐': 4, '购物买衣服': 5, '问路': 6, '谈论天气': 7, '家庭和朋友': 8 };
+  const matched = sceneArtCategories.findIndex(pattern => pattern.test(title));
+  const index = exact[title] ?? (matched < 0 ? 2 : matched);
+  const x = [20, 244, 462][index % 3];
+  const y = [125, 239, 354][Math.floor(index / 3)];
+  return <span className="es-scene-artwork" aria-hidden="true" style={{ backgroundImage: `url(${sceneArtwork})`, backgroundPosition: `-${x}px -${y}px` }} />;
+}
+const RECORDING_LIMIT_SECONDS = 60;
+const CUSTOM_TOPIC_MAX_CHARACTERS = 499;
+const CUSTOM_TOPIC_MAX_WORDS = 99;
+const ENGLISH_SPEAKING_NOTICE = '请试试用英文和小晤聊吧～';
+
+function countCustomTopicWords(text: string) {
+  return text.match(/[a-z0-9]+(?:['’-][a-z0-9]+)*/gi)?.length ?? 0;
+}
 
 export function EnglishSpeaking({ onClose }: { onClose: () => void }) {
+  const originalCapture = useRef(new LocalSpeakingAudioCapture());
+  const originalPlayer = useRef<HTMLAudioElement | null>(null);
+  const originalUrls = useRef<string[]>([]);
+  useEffect(() => () => { originalCapture.current.cancel(); originalPlayer.current?.pause(); originalUrls.current.forEach(url => URL.revokeObjectURL(url)); }, []);
+  const [remainingPractices, setRemainingPractices] = useState(() => { try { return remainingSpeakingPractices(); } catch { return SPEAKING_DAILY_LIMIT; } });
+  const [quotaError, setQuotaError] = useState('');
+  const [quotaToast, setQuotaToast] = useState(0);
+  useEffect(() => {
+    if (!quotaToast) return;
+    const timer = window.setTimeout(() => setQuotaToast(0), 2500);
+    return () => window.clearTimeout(timer);
+  }, [quotaToast]);
+  useEffect(() => {
+    const refresh = () => { try { setRemainingPractices(remainingSpeakingPractices()); } catch { setQuotaError('无法读取练习次数，请检查浏览器存储设置'); } };
+    const stored = (event: StorageEvent) => { if (event.key === SPEAKING_DAILY_QUOTA_KEY || event.key === null) refresh(); };
+    window.addEventListener('storage', stored);
+    window.addEventListener('focus', refresh);
+    const timer = window.setInterval(refresh, 60_000);
+    return () => { window.removeEventListener('storage', stored); window.removeEventListener('focus', refresh); window.clearInterval(timer); };
+  }, []);
   const [screen, setScreen] = useState<'topics' | 'chat' | 'report' | 'history'>('topics');
   const [session, setSession] = useState<Session>(createSpeakingSession);
+  const [recommended] = useState(recommendedLevel);
+  const [studentStage, setStudentStage] = useState(recommendedLevel);
   const [selectedTopic, setSelectedTopic] = useState(0);
-  const tabDrag = useRef({ active: false, moved: false, x: 0, left: 0 });
-  const themeTabs = useRef<HTMLDivElement>(null);
+  const [customOpen, setCustomOpen] = useState(false);
+  const [customDraft, setCustomDraft] = useState('');
+  const customTopicText = customDraft.trim();
+  const [customGenerating, setCustomGenerating] = useState(false);
+  const [customError, setCustomError] = useState('');
+  const [customToast, setCustomToast] = useState<{ message: string } | null>(null);
+  const customVersion = useRef(0);
+  useEffect(() => () => { customVersion.current += 1; }, []);
+  useEffect(() => {
+    if (!customToast) return;
+    const timer = window.setTimeout(() => setCustomToast(null), 2500);
+    return () => window.clearTimeout(timer);
+  }, [customToast]);
   const sceneList = useRef<HTMLDivElement>(null);
   const [history, setHistory] = useState<Session[]>(loadSpeakingHistory);
   const [historyError, setHistoryError] = useState('');
   const [recordedAt, setRecordedAt] = useState<number | null>(null);
-  const [lastClick, setLastClick] = useState(Date.now);
-  const [now, setNow] = useState(Date.now);
-  const [level, setLevel] = useState('标准');
+  const speechActive = useRef(false);
+  const speechOwner = useRef<number | 'keyboard' | null>(null);
+  const chineseOwner = useRef<number | 'keyboard' | null>(null);
+  const chineseActive = useRef(false);
+  const readingActive = useRef(false);
+  const readingOwner = useRef<number | 'keyboard' | null>(null);
+  const holdGesture = useRef<{ kind: 'speech' | 'reading'; pointer: number; startY: number; cancel: boolean } | null>(null);
+  const [cancelHoldKind, setCancelHoldKind] = useState<'speech' | 'reading' | null>(null);
   const [rate, setRate] = useState(1);
-  const [questionLevel, setQuestionLevel] = useState('标准');
   const [questionRate, setQuestionRate] = useState(1);
   const [usedHint, setUsedHint] = useState(false);
+  const [expandedExpressions, setExpandedExpressions] = useState<string[]>([]);
   const [assessmentTurn, setAssessmentTurn] = useState<Turn | null>(null);
-  const [lookup, setLookup] = useState('');
-  const [review, setReview] = useState(false);
-  const [showHint, setShowHint] = useState(true);
+  const [showHint, setShowHint] = useState(false);
+  const [moreHintsOpen, setMoreHintsOpen] = useState(false);
+  const moreHintsId = React.useId();
   const [hearing, setHearing] = useState(false);
-  const [revealed, setRevealed] = useState(false);
-  const [translated, setTranslated] = useState<string[]>(['current', 'hint-current']);
+  const [translated, setTranslated] = useState<string[]>([]);
   const [audioError, setAudioError] = useState('');
   const [playingKey, setPlayingKey] = useState<string | null>(null);
   const [replyPhase, setReplyPhase] = useState<'thinking' | 'typing' | 'ready'>('ready');
@@ -58,10 +120,29 @@ export function EnglishSpeaking({ onClose }: { onClose: () => void }) {
   const playbackVersion = useRef(0);
   const playbackStartTimer = useRef<number | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [sceneIntroOpen, setSceneIntroOpen] = useState(false);
   const [exitOpen, setExitOpen] = useState(false);
-  const [translateStage, setTranslateStage] = useState<'closed' | 'ready' | 'recording' | 'result' | 'reading'>('closed');
+  const [translateStage, setTranslateStage] = useState<'closed' | 'ready' | 'recording' | 'recognizingChinese' | 'translating' | 'result' | 'reading'>('closed');
+  const [chineseDraft, setChineseDraft] = useState('');
+  const [translationResult, setTranslationResult] = useState<{ zh: string; en: string } | null>(null);
   const [translationRecordedAt, setTranslationRecordedAt] = useState<number | null>(null);
   const [ended, setEnded] = useState(false);
+  const [pipeline, setPipeline] = useState<'idle' | 'scene' | 'recognizing' | 'reporting'>('idle');
+  const [inputError, setInputError] = useState('');
+  const [speechNotice, setSpeechNotice] = useState('');
+  useEffect(() => {
+    if (!speechNotice) return;
+    const timer = window.setTimeout(() => setSpeechNotice(''), 2500);
+    return () => window.clearTimeout(timer);
+  }, [speechNotice]);
+  const [readingError, setReadingError] = useState('');
+  useEffect(() => {
+    if (!readingError) return;
+    const timer = window.setTimeout(() => setReadingError(''), 2500);
+    return () => window.clearTimeout(timer);
+  }, [readingError]);
+  const operationVersion = useRef(0);
+  const pipelineBusy = pipeline === 'scene' || pipeline === 'recognizing' || pipeline === 'reporting';
   const [previousSessions, setPreviousSessions] = useState<Session[]>([]);
   const chatViewport = useRef<HTMLDivElement>(null);
   const followChat = useRef(true);
@@ -70,55 +151,71 @@ export function EnglishSpeaking({ onClose }: { onClose: () => void }) {
   const root = useRef<HTMLElement>(null);
   const modalTrigger = useRef<HTMLButtonElement | null>(null);
   const assessmentTrigger = useRef<HTMLButtonElement | null>(null);
-  const modalOpen = settingsOpen || exitOpen || translateStage !== 'closed' || assessmentTurn !== null;
+  const sceneIntroTranslation = demoSpeakingSceneTranslations(session.sceneSnapshot, session.customScene);
+  const modalOpen = customOpen || sceneIntroOpen || settingsOpen || exitOpen || translateStage !== 'closed' || assessmentTurn !== null;
   const recording = recordedAt !== null || translationRecordedAt !== null;
-  const topic = topics[session.topic];
-  const activeScene = speakingScenes[session.topic][session.scene ?? 0];
+  const topic = topics[session.topic] ?? { title: '历史场景' };
+  const activeScene = session.customScene ?? speakingScenes[session.topic][session.scene ?? 0];
   const turns = session.turns;
+  const reportReady = turns.length >= SPEAKING_ROUND_LIMIT;
   const promptIndex = ended ? 0 : Math.min(turns.length, SPEAKING_ROUND_LIMIT - 1);
   const [baseQuestion, baseTranslation, answer, answerTranslation] = activeScene.prompts[promptIndex];
-  const question = questionLevel === '挑战' ? baseQuestion.replace(/\?$/, ' and why?') : questionLevel === '简单' ? baseQuestion.replace(/\busually\s/g, '').replace('What are your plans for', 'What will you do on') : baseQuestion;
-  const translation = questionLevel === '挑战' ? baseTranslation + '为什么？' : questionLevel === '简单' ? baseTranslation.replace('通常', '') : baseTranslation;
+  const hints = demoSpeakingHints(answer, answerTranslation);
+  const firstHint = hints[0];
+  const question = baseQuestion;
+  const translation = baseTranslation;
   const replyWords = question.split(/\s+/);
-  const replyBusy = replyPhase !== 'ready' && !ended;
-  const hintReady = replyPhase === 'ready' && hintGenerated;
+  const replyBusy = (replyPhase !== 'ready' && !ended) || pipelineBusy;
+  const translationCurrent = translationResult !== null && translationResult.zh === chineseDraft.trim() && translateStage !== 'translating';
+  const translationLocked = readingActive.current || pipelineBusy || translateStage === 'translating';
+  const hintReady = replyPhase === 'ready' && hintGenerated && pipeline === 'idle';
   const spokenTurns = turns.filter(turn => !turn.textOnly);
-  const words = spokenTurns.reduce((total, turn) => total + turn.answer.split(/\s+/).length, 0);
-  const average = (key: 'grammar' | 'pronunciation') => {
-    const evaluated = key === 'pronunciation' ? turns.filter(turn => !turn.textOnly) : turns;
-    return evaluated.length ? Math.round(evaluated.reduce((total, turn) => total + turn[key], 0) / evaluated.length) : 0;
-  };
-  const reportMeasures: [string, number | null][] = [
-    ['发音', spokenTurns.length ? average('pronunciation') : null],
-    ['流利度', spokenTurns.length ? 85 : null],
-    ['语调', spokenTurns.length ? 78 : null],
-    ['语法词汇', average('grammar') * 10], ['内容逻辑', 87],
-  ];
+  const currentReport = session.report;
+  const sentenceEvaluations = currentReport?.history || createDemoReport(session).history;
 
   useEffect(() => {
     setHistoryError(saveSpeakingHistory(history) ? '' : '练习记录暂时无法保存，退出页面后可能丢失');
   }, [history]);
   useEffect(() => {
-    if (screen === 'chat' && replyPhase === 'ready' && (!hearing || replyAudioDone)) setHintGenerated(true);
-  }, [screen, replyPhase, hearing, replyAudioDone]);
+    if (screen === 'chat' && !sceneIntroOpen && replyPhase === 'ready' && (!hearing || replyAudioDone)) setHintGenerated(true);
+  }, [screen, sceneIntroOpen, replyPhase, hearing, replyAudioDone]);
+  useEffect(() => {
+    if (screen !== 'chat' || modalOpen) cancelSpeech();
+  }, [screen, modalOpen]);
+  useEffect(() => {
+    const cancel = () => { cancelSpeech(); cancelChinese(); cancelReadingHold(); };
+    const onVisibility = () => { if (document.hidden) cancel(); };
+    window.addEventListener('blur', cancel);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      speechActive.current = false;
+      speechOwner.current = null;
+      readingActive.current = false;
+      readingOwner.current = null;
+      window.removeEventListener('blur', cancel);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, []);
   useEffect(() => {
     if (screen !== 'chat') return;
-    const timer = window.setInterval(() => setNow(Date.now()), 250);
-    return () => window.clearInterval(timer);
-  }, [screen]);
+    const startedAt = recordedAt ?? translationRecordedAt;
+    if (startedAt === null) return;
+    const timer = window.setTimeout(() => {
+      if (recordedAt !== null) {
+        if (speechActive.current && !holdGesture.current?.cancel) setSpeechNotice('已达80词上限，即将发送');
+        finishHold('speech');
+      }
+      else if (translateStage === 'recording') void recognizeChinese();
+      else if (translateStage === 'reading') finishHold('reading');
+    // Prototype only: eight seconds simulates the production streaming-ASR 80-word limit.
+    }, Math.max(0, (recordedAt !== null ? 8000 : RECORDING_LIMIT_SECONDS * 1000) - (Date.now() - startedAt)));
+    return () => window.clearTimeout(timer);
+  }, [screen, recordedAt, translationRecordedAt, translateStage]);
   useEffect(() => {
-    if (screen !== 'chat' || ended || replyBusy || recording || modalOpen || now - lastClick <= 180000) return;
-    stopPlayback();
-    archiveSession();
-    setEnded(true);
-    setLookup('');
-    setTranslateStage('closed');
-  }, [screen, ended, replyBusy, recording, modalOpen, now, lastClick, session]);
-  useEffect(() => {
-    if (screen !== 'chat' || ended || replyPhase !== 'thinking') return;
+    if (screen !== 'chat' || sceneIntroOpen || ended || replyPhase !== 'thinking' || pipelineBusy) return;
     const timer = window.setTimeout(() => setReplyPhase('typing'), 1100);
     return () => window.clearTimeout(timer);
-  }, [screen, ended, replyPhase]);
+  }, [screen, sceneIntroOpen, ended, replyPhase, pipelineBusy]);
   useEffect(() => {
     if (screen !== 'chat' || ended || replyPhase !== 'typing') return;
     if (visibleWords >= replyWords.length) {
@@ -130,7 +227,7 @@ export function EnglishSpeaking({ onClose }: { onClose: () => void }) {
     const timer = window.setTimeout(() => setVisibleWords(count => count + 1), delay / questionRate);
     return () => window.clearTimeout(timer);
   }, [screen, ended, replyPhase, visibleWords, question, questionRate]);
-  useEffect(() => () => { playbackVersion.current += 1; if (playbackStartTimer.current !== null) window.clearTimeout(playbackStartTimer.current); window.speechSynthesis?.cancel(); }, []);
+  useEffect(() => () => { operationVersion.current += 1; playbackVersion.current += 1; if (playbackStartTimer.current !== null) window.clearTimeout(playbackStartTimer.current); window.speechSynthesis?.cancel(); }, []);
   useEffect(() => {
     if (screen === 'chat' && hearing && !ended && replyPhase === 'ready') play(question, questionRate, 'audio-current');
   }, [screen, hearing, turns.length, ended, replyPhase]);
@@ -144,18 +241,18 @@ export function EnglishSpeaking({ onClose }: { onClose: () => void }) {
       }
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [screen, turns.length, ended, showHint, hearing, hintReady, visibleWords, translated.includes('hint-current'), translated.includes('current')]);
+  }, [screen, turns.length, ended, showHint, hearing, hintReady, visibleWords, moreHintsOpen, translated.join('|')]);
   useEffect(() => {
     if (screen === 'chat' && showHint && hintReady && !ended) setUsedHint(true);
   }, [screen, showHint, hintReady, ended, turns.length]);
-  useEffect(() => { reportBody.current?.scrollTo(0, 0); }, [review, screen]);
+  useEffect(() => { reportBody.current?.scrollTo(0, 0); }, [screen, pipeline === 'reporting']);
   useEffect(() => {
     if (!modalOpen || assessmentTurn) return;
     const previousFocus = modalTrigger.current;
     const dialog = root.current?.querySelector<HTMLElement>('[role="dialog"]');
-    (dialog?.querySelector<HTMLElement>(exitOpen ? '.es-secondary' : 'button:not(:disabled)'))?.focus();
+    (dialog?.querySelector<HTMLElement>(customOpen ? 'textarea' : exitOpen ? '.es-secondary' : 'button:not(:disabled)'))?.focus();
     return () => { window.requestAnimationFrame(() => { if (previousFocus?.isConnected && !previousFocus.closest('[inert]')) previousFocus.focus(); }); };
-  }, [modalOpen, assessmentTurn]);
+  }, [modalOpen, assessmentTurn, customOpen, sceneIntroOpen]);
 
   function archiveSession(candidate = session) {
     if (candidate.turns.length) setHistory(items => [candidate, ...items.filter(item => item.id !== candidate.id)]);
@@ -166,20 +263,29 @@ export function EnglishSpeaking({ onClose }: { onClose: () => void }) {
     setAssessmentTurn(turn);
   }
   function closeTranslation() {
+    if (readingActive.current) return;
+    readingOwner.current = null;
+    setPipeline('idle');
+    setReadingError('');
+    readingActive.current = false;
+    cancelChinese();
+    operationVersion.current += 1;
     stopPlayback();
     setTranslateStage('closed');
     setTranslationRecordedAt(null);
-    setLastClick(Date.now());
   }
   function modalKeys(event: React.KeyboardEvent) {
     if (!modalOpen || assessmentTurn) return;
     if (event.key === 'Escape') {
       event.preventDefault();
-      if (translateStage !== 'closed') closeTranslation();
+      if (readingActive.current) return;
+      if (customOpen) closeCustomTopic();
+      else if (sceneIntroOpen) cancelSceneIntro();
+      else if (translateStage !== 'closed') closeTranslation();
       else { stopPlayback(); setSettingsOpen(false); setExitOpen(false); }
     }
     if (event.key !== 'Tab') return;
-    const controls = Array.from(root.current?.querySelectorAll<HTMLElement>('[role="dialog"] button:not(:disabled), [role="dialog"] select') ?? []);
+    const controls = Array.from(root.current?.querySelectorAll<HTMLElement>('[role="dialog"] button:not(:disabled), [role="dialog"] select:not(:disabled), [role="dialog"] input:not(:disabled), [role="dialog"] textarea:not(:disabled)') ?? []);
     const first = controls[0];
     const last = controls[controls.length - 1];
     if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
@@ -187,6 +293,8 @@ export function EnglishSpeaking({ onClose }: { onClose: () => void }) {
   }
 
   function stopPlayback() {
+    originalPlayer.current?.pause();
+    originalPlayer.current = null;
     setAudioError('');
     if (playbackStartTimer.current !== null) window.clearTimeout(playbackStartTimer.current);
     playbackStartTimer.current = null;
@@ -208,7 +316,12 @@ export function EnglishSpeaking({ onClose }: { onClose: () => void }) {
     setPlayingKey(key);
     const version = playbackVersion.current;
     const utterance = new SpeechSynthesisUtterance(value);
-    utterance.lang = 'en-US';
+    const gender = session.sceneSnapshot?.botGender;
+    // Prototype playback may use any available English voice; formal gender mapping is documented separately.
+    const voices = window.speechSynthesis.getVoices();
+    const voice = selectSpeakingDemoVoice(voices, gender) ?? voices.find(item => /^en(?:-|_)/i.test(item.lang));
+    if (voice) utterance.voice = voice;
+    utterance.lang = voice?.lang || 'en-US';
     utterance.rate = speed;
     utterance.onstart = () => {
       if (playbackVersion.current !== version) return;
@@ -241,62 +354,304 @@ export function EnglishSpeaking({ onClose }: { onClose: () => void }) {
       setAudioError('语音暂时无法播放，请重试');
     }
   }
-  function selectTopic(index: number, scene = 0) {
+  function practiceAvailable() {
+    try {
+      const remaining = remainingSpeakingPractices();
+      setRemainingPractices(remaining);
+      if (remaining === 0) {
+        setQuotaError('');
+        setQuotaToast(value => value + 1);
+        return false;
+      }
+    } catch { setQuotaError('无法读取练习次数，请检查浏览器存储设置'); return false; }
+    return true;
+  }
+  function closeCustomTopic() {
+    customVersion.current += 1;
+    setCustomOpen(false);
+    setCustomGenerating(false);
+    setCustomToast(null);
+  }
+  function updateCustomDraft(value: string) {
+    setCustomDraft(value);
+    setCustomError('');
+    setCustomToast(null);
+  }
+  function openCustomTopic(trigger: HTMLButtonElement) {
+    if (!practiceAvailable()) return;
+    modalTrigger.current = trigger;
+    updateCustomDraft('');
+    setCustomOpen(true);
+  }
+  async function generateCustomTopic(topicText: string) {
+    if (customGenerating || !topicText) return;
+    if (!practiceAvailable()) { closeCustomTopic(); return; }
+    setCustomError('');
+    setCustomToast(null);
+    setCustomGenerating(true);
+    const version = ++customVersion.current;
+    const hasChinese = /\p{Script=Han}/u.test(topicText);
+    let english = topicText;
+    let chinese = '';
+    if (hasChinese) {
+      await demoWait(650);
+      if (version !== customVersion.current) return;
+      const topicDemo = translateCustomTopicDemo(topicText);
+      english = topicDemo.en;
+      chinese = topicDemo.zh;
+    }
+    if (countCustomTopicWords(english) > CUSTOM_TOPIC_MAX_WORDS || Array.from(english).length > CUSTOM_TOPIC_MAX_CHARACTERS) {
+      setCustomError('话题太长，请缩短后再生成。');
+      setCustomGenerating(false);
+      return;
+    }
+    if (!/[a-z]/i.test(english) || Array.from(english).some(char => /\p{Letter}/u.test(char) && !/\p{Script=Latin}/u.test(char))) {
+      setCustomError('请输入中文或英文话题。');
+      setCustomGenerating(false);
+      return;
+    }
+    await demoWait(650);
+    if (version !== customVersion.current) return;
+    const result = generateCustomSpeakingSceneDemo(english, chinese);
+    if (result.code !== '0') {
+      setCustomToast({ message: '小晤聊不了这个话题哦~请重新输入' });
+      setCustomGenerating(false);
+      return;
+    }
+    closeCustomTopic();
+    selectTopic(selectedTopic, 0, result.scene);
+  }
+  function selectTopic(index: number, scene = 0, customScene?: SpeakingScene) {
+    if (!practiceAvailable()) return;
+    setQuotaError('');
+    setQuotaToast(0);
+    setShowHint(false);
+    setSceneIntroOpen(true);
     followChat.current = true;
     lastScrollHeight.current = 0;
     stopPlayback();
+    operationVersion.current += 1;
+    setPipeline('scene');
+    setInputError('');
     setVisibleWords(0);
-    setReplyPhase('typing');
+    setReplyPhase('thinking');
+    const version = operationVersion.current;
+    void demoWait(750).then(() => { if (operationVersion.current === version) setPipeline('idle'); });
     setReplyAudioDone(false);
     setHintGenerated(false);
+    setMoreHintsOpen(false);
     setSelectedTopic(index);
-    setSession(createSpeakingSession(index, scene));
+    setSession({ ...createSpeakingSession(index, scene, customScene), userLevel: String(studentStage) });
     setEnded(false); setPreviousSessions([]);
-    setLastClick(Date.now());
     setRecordedAt(null);
     setTranslationRecordedAt(null);
-    setQuestionLevel(level);
     setQuestionRate(rate);
     setUsedHint(false);
-    setLookup('');
     setAssessmentTurn(null);
     setHearing(false);
-    setRevealed(false);
-    setTranslated(['current', 'hint-current']);
+    setTranslated([]);
     setAudioError('');
     setSettingsOpen(false);
     setExitOpen(false);
     setTranslateStage('closed');
     setScreen('chat');
   }
-  function finish(next: 'report' | 'topics') {
+  function startScenePractice() {
+    if (!sceneIntroOpen || pipeline === 'scene') return;
+    try {
+      const result = consumeSpeakingPractice(session.id);
+      setRemainingPractices(result.remaining);
+      if (!result.allowed) { cancelSceneIntro(); setQuotaToast(value => value + 1); return; }
+      setQuotaError('');
+      setSceneIntroOpen(false);
+    } catch { setQuotaError('无法保存练习次数，本次未开始，请检查浏览器存储设置'); }
+  }
+  function resetDailyPractices() {
+    try { setRemainingPractices(resetSpeakingPractices()); setQuotaError(''); setQuotaToast(0); }
+    catch { setQuotaError('次数重置失败，请检查浏览器存储设置'); }
+  }
+  function cancelSceneIntro() {
+    operationVersion.current += 1;
+    stopPlayback();
+    setSceneIntroOpen(false);
+    setPipeline('idle');
+    setReplyPhase('ready');
+    setScreen('topics');
+  }
+  async function finish(next: 'report' | 'topics', candidate = session) {
+    if (next === 'report' && candidate.turns.length === 0) return;
+    operationVersion.current += 1;
+    const version = operationVersion.current;
     setExitOpen(false);
     stopPlayback();
-    if (!ended) archiveSession();
     setRecordedAt(null);
     setTranslationRecordedAt(null);
-    setReview(false);
+    setTranslateStage('closed');
+    setEnded(true);
+    setReplyPhase('ready');
     setScreen(next);
+    if (next === 'report' && candidate.turns.length) {
+      setSession(candidate);
+      setPipeline('reporting');
+      await demoWait(1000);
+      if (version !== operationVersion.current) return;
+      const completed = { ...candidate, report: candidate.report || createDemoReport(candidate) };
+      setSession(completed);
+      archiveSession(completed);
+    } else archiveSession(candidate);
+    if (version === operationVersion.current) setPipeline('idle');
+  }
+  function resetHold(kind: 'speech' | 'reading') {
+    if (holdGesture.current?.kind === kind) holdGesture.current = null;
+    setCancelHoldKind(previous => previous === kind ? null : previous);
+  }
+  function startHold(kind: 'speech' | 'reading', pointer: number, y: number) {
+    holdGesture.current = { kind, pointer, startY: y, cancel: false };
+    setCancelHoldKind(null);
+  }
+  function moveHold(kind: 'speech' | 'reading', pointer: number, y: number) {
+    const gesture = holdGesture.current;
+    if (!gesture || gesture.kind !== kind || gesture.pointer !== pointer) return;
+    gesture.cancel = gesture.startY - y >= 60;
+    setCancelHoldKind(gesture.cancel ? kind : null);
+  }
+  function finishHold(kind: 'speech' | 'reading') {
+    if (holdGesture.current?.kind === kind && holdGesture.current.cancel) {
+      if (kind === 'speech') cancelSpeech(); else cancelReadingHold();
+      return;
+    }
+    void recognize(kind);
+  }
+  async function recognize(kind: 'speech' | 'reading') {
+    resetHold(kind);
+    if (kind === 'reading') {
+      if (!readingActive.current) return;
+      readingActive.current = false;
+      readingOwner.current = null;
+    }
+    if (kind === 'speech') {
+      if (!speechActive.current) return;
+      speechActive.current = false;
+      speechOwner.current = null;
+    }
+    stopPlayback();
+    setRecordedAt(null);
+    setTranslationRecordedAt(null);
+    if (kind !== 'reading') setTranslateStage('closed');
+    setInputError('');
+    setPipeline('recognizing');
+    const version = ++operationVersion.current;
+    const captured = await originalCapture.current.stop();
+    await demoWait(850);
+    if (operationVersion.current !== version) return;
+    // Simulate an English-only recognition result and send it automatically; no ASR request.
+    const originalAudioUrl = captured ? URL.createObjectURL(captured) : undefined;
+    if (originalAudioUrl) originalUrls.current.push(originalAudioUrl);
+    send(false, kind === 'reading' ? (translationResult?.en || answer).replace('classmates', 'friends') : answer, kind, originalAudioUrl);
+  }
+  async function recognizeChinese() {
+    if (!chineseActive.current) return;
+    chineseActive.current = false;
+    chineseOwner.current = null;
+    stopPlayback();
+    setTranslationRecordedAt(null);
+    setTranslateStage('recognizingChinese');
+    const version = ++operationVersion.current;
+    await demoWait(650);
+    if (operationVersion.current !== version) return;
+    setChineseDraft(answerTranslation.slice(0, 80));
+    setTranslateStage('ready');
+  }
+  async function translateChinese() {
+    const content = chineseDraft.trim();
+    if (!content || !['ready', 'result'].includes(translateStage) || readingActive.current || replyBusy) return;
+    stopPlayback();
+    setTranslateStage('translating');
+    const version = ++operationVersion.current;
+    await demoWait(700);
+    if (operationVersion.current !== version) return;
+    setTranslationResult({ zh: content, en: demoTranslateChinese(content, answer) });
+    setTranslateStage('result');
   }
   function record() {
-    if (replyBusy) return;
+    if (replyBusy || pipeline !== 'idle' || modalOpen || speechActive.current) return false;
+    speechActive.current = true;
     stopPlayback();
     const start = Date.now();
-    setLastClick(start);
-    setNow(start);
+    void originalCapture.current.start().catch(() => setAudioError('未取得麦克风录音，当前回答没有可回放原音'));
     setRecordedAt(start);
-    setLookup('');
+    return true;
+  }
+  function cancelSpeech() {
+    if (speechActive.current) originalCapture.current.cancel();
+    resetHold('speech');
+    speechActive.current = false;
+    speechOwner.current = null;
+    setRecordedAt(null);
+  }
+  function cancelChinese() {
+    chineseOwner.current = null;
+    if (!chineseActive.current) return;
+    chineseActive.current = false;
+    setTranslationRecordedAt(null);
+    setTranslateStage('ready');
+  }
+  function beginChinese(owner: number | 'keyboard') {
+    if (chineseActive.current || translateStage !== 'ready') return false;
+    chineseActive.current = true;
+    chineseOwner.current = owner;
+    recordTranslation('recording');
+    return true;
+  }
+  function beginReading(owner: number | 'keyboard') {
+    if (replyBusy || !translationCurrent || !['ready', 'result', 'reading'].includes(translateStage) || readingActive.current) return false;
+    readingOwner.current = owner;
+    recordTranslation('reading');
+    return true;
+  }
+  function cancelReadingHold() {
+    if (readingActive.current) originalCapture.current.cancel();
+    resetHold('reading');
+    if (readingActive.current) setTranslateStage('result');
+    readingOwner.current = null;
+    readingActive.current = false;
+    setTranslationRecordedAt(null);
+  }
+  function demoChineseReading() {
+    if (replyBusy || !translationCurrent || readingActive.current) return;
+    cancelReadingHold();
+    operationVersion.current += 1;
+    stopPlayback();
+    setTranslationRecordedAt(null);
+    send(false, '我会鼓励队友，继续练习。', 'reading');
   }
   function recordTranslation(stage: 'recording' | 'reading') {
+    setReadingError('');
+    readingActive.current = stage === 'reading';
+    if (stage === 'reading') void originalCapture.current.start().catch(() => setAudioError('未取得麦克风录音，当前回答没有可回放原音'));
     stopPlayback();
     const start = Date.now();
-    setLastClick(start);
-    setNow(start);
     setTranslationRecordedAt(start);
     setTranslateStage(stage);
   }
-  function send(textOnly = false) {
-    if (replyBusy) return;
+  function send(textOnly = false, recognizedAnswer?: string, source: 'speech' | 'reading' = 'speech', originalAudioUrl?: string) {
+    if (replyBusy || (textOnly && !translationCurrent)) return;
+    setPipeline('idle');
+    const actualAnswer = (textOnly ? translationResult?.en || answer : recognizedAnswer || '').trim();
+    if (!actualAnswer) { setInputError('没有识别到有效内容，请重新录制。'); return; }
+    if (/\p{Script=Han}/u.test(actualAnswer)) {
+      if (source === 'reading') {
+        readingActive.current = false;
+        setTranslationRecordedAt(null);
+        setTranslateStage('result');
+        setReadingError('请用英文跟读，再试一次吧～');
+      } else { setInputError(''); setSpeechNotice(ENGLISH_SPEAKING_NOTICE); }
+      return;
+    }
+    if (actualAnswer.split(/\s+/).length > 80) { setInputError('每次回答请控制在80个英文单词以内。'); return; }
+    if (!/[a-z]/i.test(actualAnswer)) { setInputError('暂未得到有效英文识别结果，请重新录制。'); return; }
+    setPipeline('idle');
+    setInputError('');
     const activeTurns = ended ? [] : session.turns;
     if (activeTurns.length >= SPEAKING_ROUND_LIMIT) return;
     followChat.current = true;
@@ -306,36 +661,43 @@ export function EnglishSpeaking({ onClose }: { onClose: () => void }) {
     setReplyPhase('thinking');
     setReplyAudioDone(false);
     setHintGenerated(false);
-    const nextSession = ended ? createSpeakingSession(session.topic, session.scene) : session;
+    setMoreHintsOpen(false);
+    const nextSession = ended ? { ...createSpeakingSession(session.topic, session.scene, session.customScene), userLevel: String(studentStage) } : session;
+    setShowHint(false);
     if (ended) setPreviousSessions(items => [...items, session]);
-    const completedSession: Session = { ...nextSession, turns: [...activeTurns, { question, translation, answer, grammar: 8 + activeTurns.length % 2, pronunciation: 86 + activeTurns.length % 5, usedHint, answerZh: answerTranslation, textOnly, hintAnswer: usedHint ? answer : undefined, hintTranslation: usedHint ? answerTranslation : undefined }] };
+    const completedSession: Session = { ...nextSession, turns: [...activeTurns, { originalAudioUrl, question, translation, answer: actualAnswer, usedHint, answerZh: textOnly || source === 'reading' ? translationResult?.zh : actualAnswer === answer ? answerTranslation : undefined, textOnly, source: textOnly ? 'translation' : source, hintAnswer: usedHint ? answer : undefined, hintTranslation: usedHint ? answerTranslation : undefined }] };
     setSession(completedSession);
     setEnded(false);
     setRecordedAt(null);
     setTranslationRecordedAt(null);
     setTranslateStage('closed');
-    setRevealed(false);
     setTranslated(previous => [
-      ...previous.filter(key => key !== 'current' && key !== 'hint-current'),
+      ...previous.filter(key => key !== 'current' && !key.startsWith('hint-current')),
       ...(previous.includes('current') ? ['ai-' + nextSession.id + '-' + activeTurns.length] : []),
-      ...(previous.includes('hint-current') ? ['hint-' + nextSession.id + '-' + activeTurns.length] : []),
-      'current', 'hint-current', 'user-' + nextSession.id + '-' + activeTurns.length,
     ]);
-    setLastClick(Date.now());
     setUsedHint(false);
-    setQuestionLevel(level);
     setQuestionRate(rate);
-    if (completedSession.turns.length === SPEAKING_ROUND_LIMIT) {
-      archiveSession(completedSession);
-      setEnded(true);
-      setReplyPhase('ready');
-      setReview(false);
-      setScreen('report');
-    }
+    if (completedSession.turns.length === SPEAKING_ROUND_LIMIT) { setReplyPhase('ready'); setShowHint(false); }
   }
-  function listen(value: string, speed = 1, key = value) {
+
+  function originalAudio(turn: Turn) {
+    if (turn.textOnly) return null;
+    const key = 'original-' + turn.originalAudioUrl;
+    const playing = !!turn.originalAudioUrl && playingKey === key;
+    return <button type="button" className={'es-icon es-audio-button' + (playing ? ' is-playing' : '')} disabled={!turn.originalAudioUrl || recording} title={turn.originalAudioUrl ? '播放用户原音' : '暂无用户原音'} aria-label={turn.originalAudioUrl ? (playing ? '停止用户原音' : '播放用户原音') : '暂无用户原音'} aria-pressed={playing} onClick={() => {
+      stopPlayback();
+      if (playing || !turn.originalAudioUrl) return;
+      const audio = new Audio(turn.originalAudioUrl);
+      originalPlayer.current = audio;
+      setPlayingKey(key);
+      audio.onended = () => { if (originalPlayer.current === audio) { originalPlayer.current = null; setPlayingKey(null); } };
+      audio.onerror = () => { if (originalPlayer.current === audio) { stopPlayback(); setAudioError('原音暂时无法播放，请重试'); } };
+      void audio.play().catch(() => { if (originalPlayer.current === audio) { stopPlayback(); setAudioError('原音暂时无法播放，请重试'); } });
+    }}><span className="es-audio-glyph" aria-hidden="true"><i /><i /><i /><i /><i /></span></button>;
+  }
+  function listen(value: string, speed = 1, key = value, blocked = false, label?: string) {
     const playing = playingKey === key;
-    return <button type="button" className={'es-icon es-audio-button' + (playing ? ' is-playing' : '')} aria-label={(playing ? '停止播放 ' : '朗读 ') + value} aria-pressed={playing} onClick={() => play(value, speed, key)} disabled={recording || (key === 'audio-current' && replyBusy)}>
+    return <button type="button" className={'es-icon es-audio-button' + (playing ? ' is-playing' : '')} aria-label={label ? (playing ? '停止播放AI语音' : label) : (playing ? '停止播放 ' : '朗读 ') + value} aria-pressed={playing} onClick={() => play(value, speed, key)} disabled={blocked || recording || (key === 'audio-current' && replyBusy)}>
       <span className="es-audio-glyph" aria-hidden="true"><i /><i /><i /><i /><i /></span>
     </button>;
   }
@@ -350,80 +712,83 @@ export function EnglishSpeaking({ onClose }: { onClose: () => void }) {
 
     </button>;
   }
-  function actions(key: string, label = '小晤消息', zh?: string) {
-    return <div className="es-message-actions es-message-footer">{translationButton(key, label)}{translated.includes(key) && zh && <small className="es-translation">{zh}</small>}</div>;
+  function actions(key: string, label: string, zh: string | undefined, text: string, speed = 1) {
+    return <div className="es-message-support">{translated.includes(key) && zh && <small className="es-translation">{zh}</small>}<div className="es-message-actions es-message-footer">{listen(text, speed, 'audio-' + key)}{translationButton(key, label)}</div></div>;
   }
   function assistant(text: string, zh: string, current = false, key = 'current') {
-    const masked = current && hearing && !revealed;
+    const masked = hearing;
     const streaming = current && replyPhase === 'typing' && !ended;
     const displayedText = streaming ? replyWords.slice(0, visibleWords).join(' ') : text;
     return <div className="es-ai"><img className="es-avatar" src={companionAvatar} alt="小晤" /><div className="es-ai-content"><div className="es-bubble">
-      {masked ? <div className="es-listening"><Headphones size={27} /><span>{streaming ? '小晤正在组织回答' : '听听小晤说了什么'}</span><div className="es-message-actions"><button type="button" className={playingKey === 'audio-current' ? 'is-playing' : undefined} aria-pressed={playingKey === 'audio-current'} disabled={recording || replyBusy} onClick={() => play(text, questionRate, 'audio-current')}><RefreshCw className="es-replay-icon" size={16} />{playingKey === 'audio-current' ? '停止播放' : '再听一遍'}</button><button type="button" onClick={() => setRevealed(true)}><Eye size={16} />查看原句</button></div></div> : <>
-      <div className="es-spoken-line">{listen(text, current ? questionRate : 1, 'audio-' + key)}<strong lang="en" aria-busy={streaming}>{displayedText.split(' ').map((token, index) => {
-        const word = token.toLowerCase().replace(/[^a-z]/g, '');
-        const entry = current && !streaming && dictionary[word];
-        return <React.Fragment key={index}>{index > 0 && ' '}{entry ? <span className="es-word"><button type="button" aria-expanded={lookup === word} onClick={() => setLookup(lookup === word ? '' : word)}>{token}</button>{lookup === word && <span className="es-wordcard"><b>{word}</b><small>{entry[0]}</small><span>{entry[1]}</span></span>}</span> : <span className={streaming ? 'es-generated-word' : undefined}>{token}</span>}</React.Fragment>;
-      })}</strong></div>
-      </>}
-    {!masked && !streaming && actions(key, '小晤消息', zh)}</div></div></div>;
-  }
-  function renderTurns(items: Turn[], prefix: string) {
+      <div className="es-spoken-line" aria-label={masked ? '听力模式，文本已隐藏' : undefined}><strong lang="en" aria-hidden={masked || undefined} aria-busy={streaming} className={masked ? 'es-listening-mosaic' : undefined}><span className="es-listening-sentence">{displayedText.split(' ').map((token, index) => <React.Fragment key={index}>{index > 0 && ' '}<span className={streaming ? 'es-generated-word' : undefined}>{token}</span></React.Fragment>)}</span></strong></div>
+      {masked ? <div className="es-message-actions es-message-footer">{listen(text, current ? questionRate : 1, 'audio-' + key, false, '播放AI语音')}</div> : !streaming && actions(key, '小晤消息', zh, text, current ? questionRate : 1)}
+    </div></div></div>;
+  }  function renderTurns(items: Turn[], prefix: string) {
     return <>{items.map((turn, index) => <React.Fragment key={prefix + index}>
             {assistant(turn.question, turn.translation, false, 'ai-' + prefix + index)}
-            {turn.hintAnswer && <div className="es-inline-hint es-past-hint"><small className="es-hint-label">你可以这样说</small><div className="es-spoken-line">{listen(turn.hintAnswer, 1, 'audio-hint-' + prefix + index)}<strong lang="en">{turn.hintAnswer}</strong></div>{actions('hint-' + prefix + index, '历史回答提示', turn.hintTranslation)}</div>}
             <div className="es-user"><div className="es-user-content"><div className="es-bubble">
-              <div className="es-spoken-line">{listen(turn.answer, 1, 'audio-user-' + prefix + index)}<strong lang="en">{turn.answer}</strong></div>
-              {turn.answerZh && actions('user-' + prefix + index, '我的消息', turn.answerZh)}
+              <div className="es-spoken-line"><strong lang="en">{turn.answer}</strong></div>
+              <div className="es-user-expression-tools">{originalAudio(turn)}<button type="button" className="es-expression-toggle" disabled={recording} aria-expanded={expandedExpressions.includes(prefix + index)} onClick={() => setExpandedExpressions(current => current.includes(prefix + index) ? current.filter(key => key !== prefix + index) : [...current, prefix + index])}>表达润色<ChevronDown size={12} /></button></div>
+              {expandedExpressions.includes(prefix + index) && <section className="es-expressions" aria-label="表达润色建议">{(turn.expressions ?? demoSpeakingHints(turn.answer, turn.answerZh ?? '').map(item => item.text)).slice(0, 3).map((text, suggestionIndex) => {
+                const key = 'expression-' + prefix + index + '-' + suggestionIndex;
+                const chinese = demoSpeakingHints(turn.answer, turn.answerZh ?? '').find(item => item.text === text)?.translation || demoSpeakingReportTranslation(text);
+                return <div className="es-expression-row" key={suggestionIndex}><span lang="en">{text}</span>{translated.includes(key) && chinese && <small className="es-expression-translation" lang="zh-CN">{chinese}</small>}<div className="es-expression-actions">{listen(text, 1, key)}{translationButton(key, '表达润色建议' + (suggestionIndex + 1))}</div></div>;
+              })}</section>}
             </div>
-              <button type="button" className="es-assessment" disabled={recording} aria-label="查看本句详细测评" aria-haspopup="dialog" onClick={event => openAssessment(turn, event.currentTarget)}><span>{turn.textOnly ? '文字消息' : '发音 ' + turn.pronunciation} · 语法 {turn.grammar}.0</span><ChevronLeft className="es-score-chevron" size={14} /></button>
             </div><img className="es-avatar" src={learnerAvatar} alt="我" /></div>
           </React.Fragment>)}</>;
   }
-  const seconds = Math.max(0, Math.floor((now - (recordedAt ?? now)) / 1000));
-  const translationSeconds = Math.max(0, Math.floor((now - (translationRecordedAt ?? now)) / 1000));
-  return <section ref={root} onKeyDown={modalKeys} className={screen === 'chat' ? 'es-shell es-conversation' : screen === 'topics' ? 'es-shell es-scene-selection' : 'es-shell'} aria-label="英语听说">
-    <header className="es-header" inert={modalOpen}>
-      <button type="button" className="es-link" onClick={event => { stopPlayback(); if (screen === 'topics') onClose(); else if (screen === 'chat') { modalTrigger.current = event.currentTarget; setExitOpen(true); } else setScreen('topics'); }}><ChevronLeft size={19} />返回</button>
-      <div className="es-brand">口语陪练</div>
-      <div className="es-title">{screen === 'chat' ? <>{activeScene.title}<span className="es-round-progress">第 {promptIndex + 1}/{SPEAKING_ROUND_LIMIT} 轮</span></> : screen === 'report' ? '本次练习报告' : ''}</div>
-      {screen === 'topics' && <button type="button" className="es-link es-records-button" aria-label="练习记录" title="练习记录" onClick={() => setScreen('history')}><History size={21} /></button>}
+  return <section ref={root} onKeyDown={modalKeys} className={screen === 'chat' ? 'es-shell es-conversation' : screen === 'topics' ? 'es-shell es-scene-selection' : 'es-shell'} aria-label="口语陪练">
+    <header className={screen === 'report' || screen === 'history' ? 'es-header es-report-header' : 'es-header'} inert={modalOpen}>
+      <button type="button" className="es-link" aria-label={screen === 'report' ? '返回场景选择' : undefined} disabled={pipeline === 'reporting'} onClick={event => { stopPlayback(); if (screen === 'topics') onClose(); else if (screen === 'chat') { modalTrigger.current = event.currentTarget; setExitOpen(true); } else setScreen('topics'); }}><ChevronLeft size={19} />{screen !== 'report' && '返回'}</button>
+      {screen !== 'report' && screen !== 'history' && <div className="es-brand">口语陪练</div>}
+      <div className="es-title">{screen === 'chat' ? <><span className="es-chat-scene-title">{activeScene.title}</span><SceneTaskChecklist key={session.id} scene={session.sceneSnapshot} translations={sceneIntroTranslation} /></> : screen === 'report' ? '本次练习报告' : screen === 'history' ? '练习记录' : ''}</div>
+      {screen === 'topics' && <button type="button" className="es-link es-records-button" aria-label="练习记录" title="练习记录" onClick={() => setScreen('history')}><History size={21} /><span>练习记录</span></button>}
 
       {screen === 'chat' && <button type="button" className="es-link es-header-settings" disabled={recording} aria-label="设置" title="设置" onClick={event => { modalTrigger.current = event.currentTarget; stopPlayback(); setSettingsOpen(true); }}><Settings size={21} /></button>}
     </header>
-    {screen === 'topics' && <div className="es-topic-browser">
-      <div className="es-scene-toolbar"><div className="es-theme-nav">
-      <div className="es-theme-tabs" ref={themeTabs}
-        onPointerDown={event => {
-          tabDrag.current.active = false;
-          tabDrag.current.moved = false;
-          if (event.pointerType !== 'mouse' || event.button !== 0) return;
-          tabDrag.current = { active: true, moved: false, x: event.clientX, left: event.currentTarget.scrollLeft };
-        }}
-        onPointerMove={event => {
-          const drag = tabDrag.current;
-          if (!drag.active) return;
-          const offset = event.clientX - drag.x;
-          if (!drag.moved && Math.abs(offset) > 6) {
-            drag.moved = true;
-            event.currentTarget.setPointerCapture(event.pointerId);
-          }
-          if (drag.moved) event.currentTarget.scrollLeft = drag.left - offset;
-        }}
-        onPointerUp={() => { tabDrag.current.active = false; }}
-        onPointerCancel={() => { tabDrag.current.active = false; }}
-        onLostPointerCapture={() => { tabDrag.current.active = false; }}
-        onClickCapture={event => { if (tabDrag.current.moved) { event.preventDefault(); event.stopPropagation(); } }}
-        role="tablist" aria-label="练习主题">{topics.map((item, index) => <button type="button" role="tab" id={'es-theme-' + index} aria-selected={selectedTopic === index} aria-controls="es-scene-list" key={item.en} onClick={() => { setSelectedTopic(index); sceneList.current?.scrollTo(0, 0); }}><item.icon size={16} />{item.title}</button>)}</div></div></div>
-      <div className="es-scene-list" ref={sceneList} id="es-scene-list" role="tabpanel" aria-labelledby={'es-theme-' + selectedTopic}>
-        <div className="es-scene-grid">{speakingScenes[selectedTopic].map((item, index) => <button type="button" className="es-scene-card" key={item.en} onClick={() => selectTopic(selectedTopic, index)}>
-          <span className={'es-art es-art-' + selectedTopic % 4} style={{ backgroundColor: topics[selectedTopic].color }} />
-          <strong>{item.title}</strong><span className="es-scene-en">{item.en}</span><span className="es-scene-description">{item.description}</span>
-        </button>)}</div>
-        <p className="es-note">原型演示 · 使用示例对话和测评</p>
+    {quotaToast > 0 && <p className="es-quota-toast" role="status" aria-live="polite">今日次数已用完，明天再来练习吧。</p>}
+    {customToast && <p className="es-quota-toast" role="status">{customToast.message}</p>}
+    {customOpen && <div className="es-overlay es-custom-overlay"><div className="es-dialog es-custom-dialog" role="dialog" aria-modal="true" aria-labelledby="es-custom-title" aria-busy={customGenerating}>
+      <div className="es-line"><h2 id="es-custom-title">自定义话题</h2><button type="button" aria-label="关闭自定义话题" onClick={closeCustomTopic}><X size={21} /></button></div>
+      <div className="es-custom-field">
+        <textarea id="es-custom-input" aria-label="话题内容" aria-invalid={Boolean(customError)} rows={3}
+          value={customDraft} disabled={customGenerating} placeholder="输入想练习的话题"
+          onChange={event => updateCustomDraft(event.target.value)} />
       </div>
-    </div>}    {screen === 'history' && <div className="es-report-body"><h1>练习记录</h1>{historyError && <p role="status">{historyError}</p>}{history.length ? history.map(item => <button type="button" className="es-history-row" key={item.id} onClick={() => { setSession(item); setReview(false); setScreen('report'); }}>{topics[item.topic].title} · {speakingScenes[item.topic][item.scene ?? 0].title}<span>{item.turns.length} 轮 · 查看报告 <ArrowRight size={16} /></span></button>) : <p>还没有练习记录，选个主题开始吧。</p>}</div>}
+      {customError && <p className="es-custom-error" role="alert">{customError}</p>}
+      <div className="es-custom-actions">
+        <button type="button" className="es-custom-demo" disabled={customGenerating} onClick={() => {
+          setCustomDraft(RESTRICTED_TOPIC_DEMO);
+          void generateCustomTopic(RESTRICTED_TOPIC_DEMO);
+        }}>违禁词演示</button>
+        <button type="button" className="es-primary" disabled={customGenerating || !customTopicText} onClick={() => void generateCustomTopic(customTopicText)}>
+          {customGenerating ? '正在生成…' : '生成话题'}
+        </button>
+      </div>
+    </div></div>}
+    {screen === 'topics' && <div className="es-topic-browser" inert={customOpen}>
+      <div className="es-scene-toolbar">
+        <div className="es-scene-level-picker">
+          <select aria-label="场景等级" value={selectedTopic} onChange={event => { setSelectedTopic(Number(event.target.value)); sceneList.current?.scrollTo(0, 0); }}>
+            {topics.map((item, index) => <option key={item.en} value={index}>{item.title}</option>)}
+          </select>
+          <ChevronDown size={14} aria-hidden="true" />
+        </div>
+        <div className="es-scene-guidance es-quota-guidance"><span className="es-scene-guide-text">选一个场景，开始练习</span><span className="es-quota-remaining" role="status" aria-live="polite">今日剩余（{remainingPractices}/{SPEAKING_DAILY_LIMIT}次）</span><button type="button" className="es-quota-reset" onClick={resetDailyPractices}>重置次数（演示用）</button></div>
+      </div>
+      {quotaError && <p className="es-quota-error" role="status">{quotaError}</p>}
+      <div className="es-scene-list" ref={sceneList} id="es-scene-list" role="region" aria-label={topics[selectedTopic].title + '场景'}>
+        <div className="es-scene-grid">{speakingScenes[selectedTopic].map((item, index) => <button type="button" className="es-scene-card" key={item.en} onClick={() => selectTopic(selectedTopic, index)}>
+          <SceneArtwork title={item.title} />
+          <span className="es-scene-card-copy"><strong>{item.title}</strong><span className="es-scene-en">{item.en}</span></span><ArrowRight className="es-scene-enter" size={18} aria-hidden="true" />
+        </button>)}<button type="button" className="es-scene-card es-custom-card" onClick={event => openCustomTopic(event.currentTarget)}><span className="es-custom-plus" aria-hidden="true">＋</span><span className="es-scene-card-copy"><strong>自定义话题</strong><span className="es-scene-en">描述你想练习的情景</span></span><ArrowRight className="es-scene-enter" size={18} aria-hidden="true" /></button></div>
+        <p className="es-note">本地原型演示 · 场景、录音识别、翻译和评价均使用示例，不调用真实接口</p>
+      </div>
+    </div>}    {screen === 'history' && <div className="es-report-body">{historyError && <p role="status">{historyError}</p>}{history.length ? history.map(item => <button type="button" className="es-history-row" key={item.id} onClick={() => { void finish('report', item); }}>{topics[item.topic]?.title ?? '历史场景'} · {item.customScene?.title ?? speakingScenes[item.topic][item.scene ?? 0].title}<span>{item.turns.length} 轮 · 查看报告 <ArrowRight size={16} /></span></button>) : <p>还没有练习记录，选个主题开始吧。</p>}</div>}
     {screen === 'chat' && <>
       <div className="es-chat-layout" inert={modalOpen}>
+
         <div className="es-chat" aria-label="对话记录" tabIndex={0} ref={chatViewport}
           onWheel={event => { if (event.deltaY < 0) followChat.current = false; }}
           onTouchMove={() => { followChat.current = false; }}
@@ -432,60 +797,125 @@ export function EnglishSpeaking({ onClose }: { onClose: () => void }) {
           onScroll={event => { const viewport = event.currentTarget; if (viewport.scrollHeight - viewport.scrollTop - viewport.clientHeight < 24) followChat.current = true; }}>
           {previousSessions.map(item => <React.Fragment key={item.id}>{renderTurns(item.turns, item.id + '-')}<div className="es-session-divider">上一段对话已结束 · 以下为新对话</div></React.Fragment>)}
           {renderTurns(turns, session.id + '-')}
-          {replyPhase === 'thinking' && !ended ? <div className="es-ai es-thinking" role="status"><img className="es-avatar" src={companionAvatar} alt="小晤" /><div className="es-bubble"><span>小晤正在思考</span><span className="es-thinking-dots" aria-hidden="true"><i /><i /><i /></span></div></div> : assistant(question, translation, true)}
-          {showHint && hintReady && !ended && <div className="es-inline-hint">
-            <small className="es-hint-label">你可以这样说</small>
-            <div className="es-spoken-line">{listen(answer, 1, 'audio-hint-current')}<strong lang="en">{answer}</strong></div>
-            {actions('hint-current', '回答提示', answerTranslation)}
+          {!reportReady && (replyPhase === 'thinking' && !ended ? <div className="es-ai es-thinking" role="status"><img className="es-avatar" src={companionAvatar} alt="小晤" /><div className="es-bubble"><span>{pipeline === 'scene' ? '正在准备场景' : '小晤正在思考'}</span><span className="es-thinking-dots" aria-hidden="true"><i /><i /><i /></span></div></div> : assistant(question, translation, true))}
+          {showHint && hintReady && firstHint && !ended && !reportReady && <div className="es-inline-hint" role="note" aria-label="回答提示">
+            <small className="es-hint-label"><span className="es-hint-icon" aria-hidden="true"><Lightbulb size={17} strokeWidth={1.8} /></span><span>你可以这样说</span></small>
+            <div className="es-spoken-line"><strong lang="en">{firstHint.text}</strong></div>
+            <div className="es-message-support">{translated.includes('hint-current') && <small className="es-translation">{firstHint.translation}</small>}<div className="es-message-actions es-message-footer">{listen(firstHint.text, 1, 'audio-hint-current')}{translationButton('hint-current', '回答提示')}{hints.length > 1 && <button type="button" className="es-more-hints" aria-expanded={moreHintsOpen} aria-controls={moreHintsId} disabled={recording} onClick={() => { if (moreHintsOpen) stopPlayback(); else { followChat.current = true; lastScrollHeight.current = 0; } setMoreHintsOpen(value => !value); }}>{moreHintsOpen ? '收起提示' : '展开更多'}<ChevronDown size={14} className={moreHintsOpen ? 'is-open' : undefined} /></button>}</div></div>
+            <div id={moreHintsId} hidden={!moreHintsOpen} className="es-more-hint-list">{moreHintsOpen && hints.slice(1).map((hint, index) => <div className="es-extra-hint" key={index}><div className="es-spoken-line"><strong lang="en">{hint.text}</strong></div>{actions('hint-current-' + (index + 1), '回答提示' + (index + 2), hint.translation, hint.text)}</div>)}</div>
           </div>}
-          {ended && <div className="es-session-ended" role="status"><span>你太长时间没有跟学伴聊天啦，再次发送将开启新对话</span></div>}
+
+
 
         </div>
       </div>
       <footer className="es-chat-dock" inert={modalOpen}>
         {audioError && <div className="es-audio-error" role="status">{audioError}</div>}
-        <div className="es-utility">
-          <button type="button" aria-pressed={showHint} disabled={recordedAt !== null} onClick={() => { if (!showHint) { followChat.current = true; lastScrollHeight.current = 0; } setShowHint(!showHint); }}><Lightbulb size={21} />提示</button>
-          <button type="button" aria-pressed={hearing} disabled={recordedAt !== null} onClick={() => { const next = !hearing; setHearing(next); setReplyAudioDone(false); setRevealed(false); setLookup(''); if (!next) stopPlayback();  }}><Headphones size={21} />听力</button>
-          <button type="button" disabled={recordedAt !== null || replyBusy} onClick={event => { modalTrigger.current = event.currentTarget; stopPlayback(); setTranslateStage('ready'); }}><Languages size={21} />中译英</button>
+        {pipeline === 'recognizing' && <div className="es-recognition-status" role="status"><AudioLines size={18} />正在识别英文回答…</div>}
+        {inputError && <p className="es-audio-error" role="alert">{inputError}</p>}
+        {speechNotice && <p className="es-student-toast es-speech-notice" role="alert">{speechNotice}</p>}
+
+        <div className={'es-control-console es-split-console' + (recordedAt !== null ? ' is-recording' : '')}>
+          <div className="es-console-left"><button type="button" aria-pressed={hearing} disabled={recordedAt !== null} onClick={() => { const next = !hearing; setHearing(next); setReplyAudioDone(false); if (!next) stopPlayback();  }}><Headphones size={21} />听力<span className="es-tool-state" aria-label={hearing ? '已开启' : '已关闭'}>{hearing ? '开' : '关'}</span></button></div>
+          <div className="es-main-speech">
+<>{reportReady ? <button type="button" className="es-mic es-report-cta" disabled={pipelineBusy} onClick={() => finish('report')}><Award size={22} />查看练习报告</button> : <>
+        <button type="button" className={'es-mic es-hold-mic' + (cancelHoldKind === 'speech' ? ' is-cancelling' : '')} disabled={replyBusy}
+          aria-label={recordedAt !== null ? (cancelHoldKind === 'speech' ? '松开手指，取消发送' : '松开发送，上滑取消') : pipeline === 'recognizing' ? '正在识别' : replyBusy ? '小晤正在回应' : '长按说话，松手发送'}
+          onPointerDown={event => {
+            if (event.button !== 0 || speechOwner.current !== null) return;
+            event.preventDefault();
+            event.currentTarget.focus();
+            if (record()) {
+              speechOwner.current = event.pointerId;
+              startHold('speech', event.pointerId, event.clientY);
+              event.currentTarget.setPointerCapture(event.pointerId);
+            }
+          }}
+          onPointerMove={event => moveHold('speech', event.pointerId, event.clientY)}
+          onPointerUp={event => {
+            if (speechOwner.current !== event.pointerId) return;
+            moveHold('speech', event.pointerId, event.clientY);
+            finishHold('speech');
+          }}
+          onPointerCancel={event => { if (speechOwner.current === event.pointerId) cancelSpeech(); }}
+          onLostPointerCapture={event => { if (speechOwner.current === event.pointerId) cancelSpeech(); }}
+          onKeyDown={event => {
+            if (event.key === 'Escape' && speechOwner.current === 'keyboard') { event.preventDefault(); cancelSpeech(); return; }
+            if (event.key !== ' ' && event.key !== 'Enter') return;
+            event.preventDefault();
+            if (!event.repeat && speechOwner.current === null && record()) speechOwner.current = 'keyboard';
+          }}
+          onKeyUp={event => {
+            if (event.key !== ' ' && event.key !== 'Enter') return;
+            event.preventDefault();
+            if (speechOwner.current === 'keyboard') finishHold('speech');
+          }}
+          onBlur={cancelSpeech}
+          onContextMenu={event => event.preventDefault()}>
+          <Mic size={24} />{recordedAt === null ? (pipeline === 'recognizing' ? '正在识别…' : replyBusy ? '小晤正在回应' : '长按说话') : (cancelHoldKind === 'speech' ? '松开手指，取消发送' : '松开发送，上滑取消')}
+        </button>
+        <button type="button" className="es-chinese-demo" disabled={recording || replyBusy || modalOpen} title="本地模拟中文识别结果，不录音" onClick={() => send(false, '我喜欢篮球。')}>说中文演示</button>
+          </>}</>
+</div><div className="es-console-right">{CHINESE_TRANSLATION_ENABLED && <button type="button" aria-pressed={translateStage !== 'closed'} disabled={reportReady || recordedAt !== null || replyBusy || pipeline !== 'idle'} onClick={event => { modalTrigger.current = event.currentTarget; stopPlayback(); setChineseDraft(''); setTranslationResult(null); setTranslateStage('ready'); }}><Languages size={21} />中译英<span className="es-tool-state" aria-label={translateStage !== 'closed' ? '已开启' : '已关闭'}>{translateStage !== 'closed' ? '开' : '关'}</span></button>}<button type="button" aria-pressed={showHint} disabled={recordedAt !== null} onClick={() => { if (!showHint) { followChat.current = true; lastScrollHeight.current = 0; } setShowHint(!showHint); }}><Lightbulb size={21} />提示<span className="es-tool-state" aria-label={showHint ? '已开启' : '已关闭'}>{showHint ? '开' : '关'}</span></button></div>
         </div>
-        {recordedAt === null ? <button type="button" className="es-mic" onClick={record} disabled={replyBusy}><Mic size={24} />{replyBusy ? '小晤正在回应' : '点击说话'}</button> : <button type="button" className="es-mic" onClick={() => send()}><Square size={20} />结束并发送 · {seconds}s</button>}
       </footer>
       {exitOpen && <div className="es-overlay" onClick={() => setExitOpen(false)}>
         <div className="es-dialog es-exit-dialog" role="dialog" aria-modal="true" aria-labelledby="es-exit-title" onClick={event => event.stopPropagation()} onKeyDown={event => { if (event.key === 'Escape') setExitOpen(false); }}>
           <h2 id="es-exit-title">要结束这次对话吗？</h2>
           <div className="es-exit-actions">
-            <button type="button" className="es-primary" onClick={() => finish('report')}>查看报告</button>
-            <button type="button" className="es-secondary" autoFocus onClick={() => setExitOpen(false)}>继续对话</button>
-            <button type="button" className="es-exit-direct" onClick={() => finish('topics')}>直接结束</button>
+            {turns.length > 0 && <button type="button" className="es-primary" autoFocus={reportReady} onClick={() => finish('report')}>查看报告</button>}
+
+            {!reportReady && <button type="button" className="es-secondary" autoFocus onClick={() => setExitOpen(false)}>继续对话</button>}
+<button type="button" className="es-exit-direct" onClick={() => finish('topics')}>直接结束</button>
           </div>
         </div>
       </div>}
-      {settingsOpen && <div className="es-overlay" onClick={() => setSettingsOpen(false)}><div className="es-dialog es-settings" role="dialog" aria-modal="true" aria-label="AI陪练设置" onClick={event => event.stopPropagation()}><div className="es-line"><h2>AI 陪练设置</h2><button type="button" aria-label="关闭设置" onClick={() => setSettingsOpen(false)}><X /></button></div><label>AI 表达难度<select value={level} onChange={event => setLevel(event.target.value)}>{['简单', '标准', '挑战'].map(item => <option key={item}>{item}</option>)}</select></label><label>AI 语速<select value={rate} onChange={event => setRate(Number(event.target.value))}>{[0.8, 1, 1.2].map(item => <option key={item} value={item}>{item.toFixed(1)}×</option>)}</select></label><small>从小晤的下一句话生效</small></div></div>}
-      {translateStage !== 'closed' && <div className="es-overlay"><div className="es-dialog" role="dialog" aria-modal="true" aria-label="中译英"><div className="es-line"><h2>{translateStage === 'reading' ? '跟读这句话' : '中译英'}</h2><button type="button" aria-label="关闭中译英" onClick={closeTranslation}><X /></button></div>
-        {(translateStage === 'ready' || translateStage === 'recording') ? <div className="es-translate-input"><p>说一句中文，小晤帮你译成英语</p><small>语音与翻译演示</small><button type="button" className="es-mic" onClick={() => { if (translateStage === 'ready') { recordTranslation('recording'); } else { setTranslationRecordedAt(null); setLastClick(Date.now()); setTranslateStage('result'); } }}><Mic />{translateStage === 'ready' ? '点击说中文' : '结束并翻译'}</button></div> : <>
-          <p>{answerTranslation}</p><div className="es-translation-result"><strong lang="en">{answer}</strong>{listen(answer)}</div>
-          {translateStage === 'result' ? <div className="es-dialog-actions"><button type="button" className="es-secondary" onClick={() => send(true)}>直接发送译文</button><button type="button" className="es-primary" onClick={() => recordTranslation('reading')}>跟读这句话</button></div> : <><p>正在跟读 · {translationSeconds}s</p><div className="es-dialog-actions"><button type="button" className="es-secondary" onClick={() => recordTranslation('reading')}>重新录制</button><button type="button" className="es-primary" onClick={() => send()}>结束并发送录音</button></div></>}
-          {translateStage === 'result' && <button type="button" className="es-link" onClick={() => { stopPlayback(); setTranslateStage('ready'); }}>重新说中文</button>}
+      {sceneIntroOpen && <div className="es-overlay es-intro-overlay"><div className="es-dialog es-scene-intro" role="dialog" aria-modal="true" aria-labelledby="es-scene-intro-title">
+        <div className="es-line es-intro-header"><span className="es-intro-scene-icon" aria-hidden="true">{session.sceneSnapshot?.emoji || '💬'}</span><div className="es-intro-title-copy"><h2 id="es-scene-intro-title" lang="en">{session.sceneSnapshot?.content}</h2>{sceneIntroTranslation.content && <small className="es-intro-translation" lang="zh-CN">{sceneIntroTranslation.content}</small>}</div><button type="button" aria-label="返回场景选择" onClick={cancelSceneIntro}><X size={21} /></button></div>
+        <div className="es-intro-roles"><div><img src={companionAvatar} alt="" /><span>小晤<strong lang="en">{session.sceneSnapshot?.botRole}</strong>{sceneIntroTranslation.botRole && <small className="es-intro-translation" lang="zh-CN">{sceneIntroTranslation.botRole}</small>}</span></div><div><img src={learnerAvatar} alt="" /><span>你<strong lang="en">{session.sceneSnapshot?.userRole}</strong>{sceneIntroTranslation.userRole && <small className="es-intro-translation" lang="zh-CN">{sceneIntroTranslation.userRole}</small>}</span></div></div>
+        <section className="es-intro-stage" aria-labelledby="es-student-stage-title"><h3 id="es-student-stage-title">练习学段</h3><div className="es-student-stages" role="group" aria-label="练习学段">{studentStages.map((label, index) => <button type="button" key={label} aria-pressed={studentStage === index} onClick={() => { setStudentStage(index); setSession(current => ({ ...current, userLevel: String(index) })); }}><span>{label}</span>{index === recommended && <small>推荐</small>}</button>)}</div></section>
+        <section className="es-intro-tasks"><h3>场景任务</h3>
+          {session.sceneSnapshot?.mainTask?.trim() && <div className="es-intro-main-task"><span className="es-task-group-label">主任务</span><div className="es-intro-task-copy"><strong lang="en">{session.sceneSnapshot.mainTask}</strong>{sceneIntroTranslation.mainTask && <small className="es-intro-translation" lang="zh-CN">{sceneIntroTranslation.mainTask}</small>}</div></div>}
+          {!!session.sceneSnapshot?.subTasks.some(task => task.trim()) && <div className="es-intro-sub-task-group"><h4 className="es-task-group-label">子任务</h4><ol className="es-intro-numbered-tasks">{session.sceneSnapshot.subTasks.map((task, index) => task.trim() && <li key={index}><span className="es-task-number" aria-hidden="true">{index + 1}</span><div className="es-intro-task-copy"><span lang="en">{task}</span>{sceneIntroTranslation.subTasks[index] && <small className="es-intro-translation" lang="zh-CN">{sceneIntroTranslation.subTasks[index]}</small>}</div></li>)}</ol></div>}
+        </section>
+        {(quotaError || remainingPractices === 0) && <p className="es-quota-error" role="status">{quotaError || '今日练习次数已用完，请明天再来'}</p>}
+        <div className="es-intro-footer"><div className="es-intro-reward"><span aria-hidden="true">★★★</span><p>完成全部任务，获3星评价</p></div><button type="button" className="es-primary es-intro-start" disabled={pipeline === 'scene' || remainingPractices === 0} onClick={startScenePractice}>{pipeline === 'scene' ? '正在准备场景…' : remainingPractices === 0 ? '今日次数已用完' : '开始练习'}</button></div>
+      </div></div>}
+      {settingsOpen && <div className="es-overlay" onClick={() => setSettingsOpen(false)}><div className="es-dialog es-settings es-speed-settings" role="dialog" aria-modal="true" aria-labelledby="es-speed-title" onClick={event => event.stopPropagation()}>
+        <div className="es-line"><h2 id="es-speed-title">对话设置</h2><button type="button" aria-label="关闭设置" onClick={() => setSettingsOpen(false)}><X size={21} /></button></div>
+<h3 className="es-setting-heading">语速 <span>{rate.toFixed(1)}×</span></h3>
+        <div className="es-speed-control">
+          <input type="range" aria-label="AI语速" aria-valuetext={rate.toFixed(1) + '倍速'} min={0.8} max={1.2} step={0.1} value={rate} onChange={event => setRate(Number(event.target.value))} style={{ '--speed-fill': ((rate - 0.8) / 0.4 * 100) + '%' } as React.CSSProperties} />
+          <div className="es-speed-ticks" aria-hidden="true"><span>0.8×<small>慢</small></span><span>1.0×</span><span>1.2×<small>快</small></span></div>
+        </div>
+        <small className="es-speed-note">从小晤的下一句话生效</small>
+      </div></div>}
+      {CHINESE_TRANSLATION_ENABLED && translateStage !== 'closed' && <div className="es-overlay"><div className={'es-dialog es-translate-dialog es-inline-translation' + (translationResult ? ' has-translation' : '')} role="dialog" aria-modal="true" aria-label="中译英"><div className="es-line"><h2 className="es-translate-title"><span className="es-translate-title-icon" aria-hidden="true"><Languages size={23} /></span>中译英</h2><button type="button" aria-label="关闭中译英" disabled={readingActive.current} onClick={closeTranslation}><X /></button></div>
+        <div className="es-chinese-editor"><div className="es-chinese-input-box"><label className="es-translation-card-label" htmlFor="es-chinese-draft">中文内容</label><textarea id="es-chinese-draft" value={chineseDraft} maxLength={80} aria-describedby="es-chinese-count" onChange={event => { stopPlayback(); setChineseDraft(event.target.value.slice(0, 80)); setReadingError(''); setTranslateStage('ready'); }} disabled={translationLocked} placeholder="输入你想说的中文" /><div className="es-chinese-input-tools"><span id="es-chinese-count" className="es-chinese-count">{chineseDraft.length}/80</span><button type="button" className="es-chinese-translate-circle" aria-label="翻译" title="翻译" disabled={translationLocked || !chineseDraft.trim()} onClick={() => { void translateChinese(); }}>译</button></div></div></div>
+        {translateStage === 'translating' && <p className="es-inline-translation-status" role="status">正在翻译…</p>}
+        {translationResult && <>
+          <div className={'es-translation-learning-card' + (!translationCurrent ? ' is-outdated' : '')}><div className="es-translation-card-label">英文表达</div><div className="es-translation-result es-translation-spoken-line"><div className="es-translation-audio-tools">{listen(translationResult?.en || answer, rate, 'translation-example', !translationCurrent)}</div><strong lang="en">{translationResult?.en || answer}</strong></div><div className="es-translation-send-row"><button type="button" className="es-secondary es-translate-text-send" disabled={replyBusy || !translationCurrent || recording} onClick={() => send(true)}>直接发送译文</button></div></div>
+          <div className="es-dialog-actions es-translation-result-actions"><div className="es-reading-hold-group"><button type="button" className={'es-primary es-start-reading es-hold-mic' + (translationRecordedAt !== null ? ' is-recording' : '') + (cancelHoldKind === 'reading' ? ' is-cancelling' : '')} disabled={replyBusy || !translationCurrent}
+            onPointerDown={event => { if (event.button !== 0 || !beginReading(event.pointerId)) return; event.preventDefault(); startHold('reading', event.pointerId, event.clientY); event.currentTarget.setPointerCapture(event.pointerId); }}
+            onPointerMove={event => moveHold('reading', event.pointerId, event.clientY)}
+            onPointerUp={event => { if (readingOwner.current !== event.pointerId) return; moveHold('reading', event.pointerId, event.clientY); finishHold('reading'); }}
+            onPointerCancel={cancelReadingHold}
+            onLostPointerCapture={event => { if (readingOwner.current === event.pointerId) cancelReadingHold(); }}
+            onKeyDown={event => { if (event.key === 'Escape' && readingOwner.current === 'keyboard') { event.preventDefault(); event.stopPropagation(); cancelReadingHold(); return; } if (![' ', 'Enter'].includes(event.key)) return; event.preventDefault(); if (!event.repeat && readingOwner.current === null) beginReading('keyboard'); }}
+            onKeyUp={event => { if (![' ', 'Enter'].includes(event.key)) return; event.preventDefault(); if (readingOwner.current === 'keyboard') finishHold('reading'); }}
+            onBlur={cancelReadingHold} onContextMenu={event => event.preventDefault()}><Mic size={20} />{pipeline === 'recognizing' ? '正在识别…' : translationRecordedAt !== null ? (cancelHoldKind === 'reading' ? '松开手指，取消发送' : '松开发送，上滑取消') : '长按跟读'}</button><button type="button" className="es-link es-reading-chinese-demo" disabled={replyBusy || !translationCurrent || translationRecordedAt !== null} onClick={demoChineseReading}>说中文演示</button></div></div>
         </>}
+        {translationResult && !translationCurrent && translateStage !== 'translating' && <p className="es-inline-translation-status" role="status">中文已修改，请重新翻译</p>}
+        {readingError && <p className="es-student-toast es-reading-notice" role="alert">{readingError}</p>}
         {audioError && <p className="es-audio-error" role="status">{audioError}</p>}
       </div></div>}
     </>}    {screen === 'report' && <>
-      <div className="es-report-body" ref={reportBody} inert={modalOpen}>
-        <div className="es-report-head"><div className="es-report-intro"><CheckCircle2 size={34} /><div><h1>{spokenTurns.length ? '今天，你勇敢开口了！' : turns.length ? '这次完成了文字对话' : '这次还没有完成回答'}</h1><p>{topic.title} · {activeScene.title} · 示例测评</p></div></div><div className="es-tabs">{['总览', '逐句复盘'].map((label, index) => <button type="button" key={label} aria-pressed={review === Boolean(index)} onClick={() => setReview(Boolean(index))}>{label}</button>)}</div></div>
-        {!turns.length ? <div className="es-card">完成一轮对话后，这里会显示练习表现。</div> : review ? <>
-          <div className="es-card"><h2>逐句测评</h2><table><thead><tr><th>轮次</th><th>我的表达</th><th>语法</th><th>发音</th><th>朗读</th></tr></thead><tbody>{turns.map((turn, index) => <tr key={index}><td>{index + 1}</td><td lang="en">{turn.answer}{turn.usedHint && <small> · 使用过回答提示</small>}</td><td><button type="button" className="es-review-score" aria-label={'查看第' + (index + 1) + '句语法测评'} onClick={event => openAssessment(turn, event.currentTarget)}>{turn.grammar}/10</button></td><td>{turn.textOnly ? '—' : <button type="button" className="es-review-score" aria-label={'查看第' + (index + 1) + '句发音测评'} onClick={event => openAssessment(turn, event.currentTarget)}>{turn.pronunciation}/100</button>}</td><td>{listen(turn.answer)}</td></tr>)}</tbody></table></div>
-          <div className="es-card es-amber"><h2>下次只改这一处</h2>先说主要信息，再补一句原因，例如 “because …”。</div>
-          <div className="es-card"><h2>下次热身词</h2><div className="es-warmup">{activeScene.words.map(word => <span key={word}>{word}{listen(word)}</span>)}</div></div>
-        </> : <>
-          <div className="es-card es-score"><div><span><Award size={18} /> 综合分</span><strong>{spokenTurns.length ? Math.round((average('grammar') * 10 + average('pronunciation')) / 2) : '—'}</strong><small>{spokenTurns.length ? '示例评分，仅供参考' : '无录音，暂无口语综合分'}</small></div><div>{reportMeasures.map(([label, score]) => <div className="es-meter" key={label}><span>{label}</span>{score === null ? <span className="es-meter-empty" /> : <progress max={100} value={score} />}<span>{score ?? '—'}</span></div>)}</div></div>
-          <div className="es-card es-stats"><span><MessageCircle size={23} /><b>{turns.length} 轮</b>对话</span><span><Mic size={23} /><b>{words} 词</b>累计开口</span><span><AudioLines size={23} /><b>{spokenTurns.length ? Math.round(words / spokenTurns.length) : 0} 词</b>平均句长</span></div>
-          <div className="es-card es-green"><h2><Sparkles size={18} />聊得好的句子</h2><div className="es-line"><strong lang="en">{turns[0].answer}</strong>{listen(turns[0].answer)}</div><small>回答直接，意思清楚。</small></div>
-          <div className="es-card es-amber"><h2><Lightbulb size={18} />可以这样说</h2>在原来的回答后补一句 “because it makes me happy.”，把原因说完整。</div>
-        </>}
+      <div className="es-report-body es-new-report" ref={reportBody} inert={modalOpen}>
+        {pipeline === 'reporting' ? <div className="es-local-loading" role="status"><Sparkles size={35} /><h2>正在整理本次练习</h2><p>汇总语法、发音反馈与任务完成情况…</p></div> : !turns.length ? <div className="es-local-loading"><MessageCircle size={35} /><h2>这次还没有完成回答</h2><p>先完成一次表达，再来查看练习报告。</p></div> : <SpeakingReportView key={session.id} session={session} renderAudio={text => listen(text)} renderOriginalAudio={originalAudio} />}
+        {historyError && <p className="es-audio-error" role="status">{historyError}</p>}
       </div>
-      <footer className="es-footer" inert={modalOpen}><button type="button" className="es-secondary" onClick={() => { stopPlayback(); setScreen('topics'); }}>换个主题</button><button type="button" className="es-primary" onClick={() => selectTopic(session.topic, session.scene ?? 0)}>再聊一次</button></footer>
+      <footer className="es-footer" inert={modalOpen}><button type="button" className="es-secondary" disabled={pipeline === 'reporting'} onClick={() => { stopPlayback(); setScreen('topics'); }}>换个主题</button><button type="button" className="es-primary" disabled={pipeline === 'reporting'} onClick={() => selectTopic(session.topic, session.scene ?? 0, session.customScene)}>再聊一次</button></footer>
     </>}
-    {assessmentTurn && <SentenceAssessment turn={assessmentTurn} returnFocusTo={assessmentTrigger.current} audioError={audioError} onClose={() => { stopPlayback(); setAssessmentTurn(null); }} renderAudio={text => listen(text, 1, 'assessment-audio')} />}
+    {assessmentTurn && <SentenceAssessment turn={assessmentTurn} evaluation={sentenceEvaluations[turns.indexOf(assessmentTurn)]} returnFocusTo={assessmentTrigger.current} audioError={audioError} onClose={() => { stopPlayback(); setAssessmentTurn(null); }} renderAudio={text => listen(text, 1, 'assessment-audio')} />}
   </section>;
 }

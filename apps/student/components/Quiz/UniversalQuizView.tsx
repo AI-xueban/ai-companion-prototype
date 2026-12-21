@@ -30,6 +30,7 @@ import { getMistakeReasons, recordMistakeReasons } from '../../services/mistakeR
 export type QuizMode = 'practice' | 'exam' | 'mistake_review' | 'analysis' | 'browse';
 
 export interface UniversalQuizQuestion {
+    practiceRequest?: Record<string, unknown>;
     id: string;
     type: 'single_choice' | 'multiple_choice' | 'fill_in_blank' | 'true_false' | string;
     content: {
@@ -110,7 +111,16 @@ export function normalizeQuizSubmitPayload(payload: any): QuizSubmitPayload {
     return { answers: (payload ?? {}) as Record<string, any> };
 }
 
+export interface QuizViewDraft {
+    answers: Record<string, any>;
+    questionIndex: number;
+    elapsedTime: number;
+}
+
 interface UniversalQuizViewProps {
+    readOnlyReview?: boolean;
+    initialDraft?: QuizViewDraft;
+    onDraftChange?: (draft: QuizViewDraft) => void;
     allowSimilarPractice?: boolean;
     mode: QuizMode;
     questions: UniversalQuizQuestion[];
@@ -226,6 +236,9 @@ const QuizConfirmDialog: React.FC<QuizConfirmDialogProps> = ({
 
 // --- Main Component ---
 export const UniversalQuizView: React.FC<UniversalQuizViewProps> = ({
+    readOnlyReview = false,
+    initialDraft,
+    onDraftChange,
     allowSimilarPractice = true,
     mode,
     questions,
@@ -246,9 +259,12 @@ export const UniversalQuizView: React.FC<UniversalQuizViewProps> = ({
     const isStepping = variant === 'stepping';
     const isReviewMode = mode === 'analysis' || Boolean(sessionReview);
     // Core State
-    const [currentIndex, setCurrentIndex] = useState(initialQuestionIndex);
-    const [answers, setAnswers] = useState<Record<string, any>>({});
-    const [elapsedTime, setElapsedTime] = useState(0);
+    const [currentIndex, setCurrentIndex] = useState(() => Math.min(Math.max(0, initialDraft?.questionIndex ?? initialQuestionIndex), Math.max(0, questions.length - 1)));
+    const [answers, setAnswers] = useState<Record<string, any>>(() => initialDraft?.answers ?? {});
+    const [elapsedTime, setElapsedTime] = useState(initialDraft?.elapsedTime ?? 0);
+    const draftChangeRef = useRef(onDraftChange);
+    draftChangeRef.current = onDraftChange;
+    useEffect(() => { draftChangeRef.current?.({ answers, questionIndex: currentIndex, elapsedTime }); }, [answers, currentIndex, elapsedTime]);
     const [isTimerRunning, setIsTimerRunning] = useState(mode === 'exam' || mode === 'practice');
     const [isPaused, setIsPaused] = useState(false);
     
@@ -617,7 +633,7 @@ export const UniversalQuizView: React.FC<UniversalQuizViewProps> = ({
     };
 
     const handleBackPress = () => {
-        if (mode === 'browse') {
+        if (mode === 'browse' || (readOnlyReview && isReviewMode)) {
             onClose();
             return;
         }
@@ -784,6 +800,9 @@ export const UniversalQuizView: React.FC<UniversalQuizViewProps> = ({
                     </div>
                 </div>
 
+                {mode === 'practice' && currentQ.practiceRequest && !showAnalysis && (
+                    <QuestionFeedbackEntry key={currentQ.id} question={currentQ} userAnswer={answers[currentQ.id]} scene="practice" variant="prominent" className="!justify-start" />
+                )}
                 {isPaperSourceQuestion && currentQ.content.originalImageUrl && (
                     <div className="flex justify-end -mt-2">
                         <PaperSourceImageControls imageUrl={currentQ.content.originalImageUrl} />
@@ -829,6 +848,7 @@ export const UniversalQuizView: React.FC<UniversalQuizViewProps> = ({
             {isReviewMode ? (
                 <div className="flex-1 min-h-0 rounded-2xl border border-slate-200 bg-white/95 p-3 shadow-sm">
                     <QuizReviewPanel
+                        readOnly={readOnlyReview}
                         allowSimilarPractice={allowSimilarPractice}
                         question={currentQ}
                         userAnswer={reviewUserAnswer}
@@ -1562,9 +1582,9 @@ export const UniversalQuizView: React.FC<UniversalQuizViewProps> = ({
             <QuizConfirmDialog
                 isOpen={showExitConfirm}
                 icon={<LogOut size={34} strokeWidth={3} />}
-                title={'退出后，本次作答记录不保存哦，\n下次进入将重新开始作答。'}
+                title={onDraftChange ? '先返回聊天？\n本次会话内可保留作答并继续。' : '退出后，本次作答记录不保存哦，\n下次进入将重新开始作答。'}
                 cancelLabel="继续作答"
-                confirmLabel="坚持退出"
+                confirmLabel={onDraftChange ? '返回聊天' : '坚持退出'}
                 onCancel={() => setShowExitConfirm(false)}
                 onConfirm={handleExit}
             />

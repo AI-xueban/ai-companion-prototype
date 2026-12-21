@@ -1,12 +1,13 @@
 const MENU = [
   { key: 'home', label: '首页', icon: '🏠', route: null },
-  { key: 'school', label: '学校信息管理', icon: '🏫', route: null },
+  { key: 'school', label: '学校信息管理', icon: '🏫', route: 'school' },
   {
     key: 'user', label: '用户管理', icon: '👤', expanded: true,
     children: [
-      { key: 'teacher-accounts', label: '教师账号', route: null },
-      { key: 'student-accounts', label: '学生账号', route: null },
+      { key: 'teacher-accounts', label: '教师账号', route: 'teacher-accounts' },
+      { key: 'student-accounts', label: '学生账号', route: 'student-accounts' },
       { key: 'face-library', label: '人脸信息管理', route: 'face-library' },
+      { key: 'personnel-records', label: '人员变更记录', route: 'personnel-records' },
       { key: 'admin-accounts', label: '后台账号', route: null },
     ]
   },
@@ -24,6 +25,7 @@ const MENU = [
   {
     key: 'teaching-business', label: '教学业务', icon: '▤', expanded: true,
     children: [
+      { key: 'question-feedback', label: '题目反馈', route: 'question-feedback' },
       { key: 'homework-management', label: '作业与打卡', route: 'homework-management' },
     ]
   },
@@ -65,7 +67,12 @@ const MENU = [
 ];
 
 const ROUTE_META = {
+  'school': { title: '学校信息管理', breadcrumb: ['学校信息管理'] },
+  'teacher-accounts': { title: '教师账号', breadcrumb: ['用户管理', '教师账号'] },
+  'student-accounts': { title: '学生账号', breadcrumb: ['用户管理', '学生账号'] },
+  'personnel-records': { title: '人员变更记录', breadcrumb: ['用户管理', '人员变更记录'] },
   'cabinet-version': { title: '柜机升级', breadcrumb: ['设备管理', '柜机升级'] },
+  'question-feedback': { title: '题目反馈', breadcrumb: ['教学业务', '题目反馈'] },
   'homework-management': { title: '作业与打卡', breadcrumb: ['教学业务', '作业与打卡'] },
   'mall': { title: '捐赠与爱心池', breadcrumb: ['金币运营', '捐赠与爱心池'] },
   'home-config': { title: '首页配置', breadcrumb: ['内容运营', '万象视界管理', '首页配置'] },
@@ -275,6 +282,3 @@ function renderContentTableRows(items, actions) {
     </tr>
   `).join('');
 }
-
-
-

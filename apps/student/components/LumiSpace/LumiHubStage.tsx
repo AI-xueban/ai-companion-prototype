@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowRight, Camera, FileText, Languages, Lightbulb, Mic } from 'lucide-react';
+import { ArrowRight, Camera, FileText, Languages, Lightbulb, Mic, RefreshCw, Send } from 'lucide-react';
+import { LumiChatTools } from './LumiChatTools';
 import {
   KIND_TAG,
   type HubCuriosityCard,
@@ -18,6 +19,11 @@ interface LumiHubStageProps {
   onOpenVoice: () => void;
   onContinue?: () => void;
   onRefreshInvites?: () => void;
+  canRefreshInvites?: boolean;
+  activeTopic?: HubCuriosityCard;
+  knowledgeOpener?: string;
+  conversation?: { text: string; replies: string[]; continuing: boolean; onContinue: () => void };
+  onSendText?: (text: string) => void;
 }
 
 /** 伙伴式会面页：人物负责在场感，话题负责降低开口门槛，输入入口承接所有真实意图。 */
@@ -32,13 +38,32 @@ export const LumiHubStage: React.FC<LumiHubStageProps> = ({
   onOpenVoice,
   onContinue,
   onRefreshInvites,
+  canRefreshInvites = true,
+  activeTopic,
+  knowledgeOpener,
+  conversation,
+  onSendText,
 }) => {
+  // Keep the previous arrangement available for side-by-side review.
+  const [isCharacterLeftLayout] = useState(() => new URLSearchParams(window.location.search).get('lumiLayout') !== 'current');
+  const [draft, setDraft] = useState('');
   const pullStartY = useRef<number | null>(null);
   const [pullHint, setPullHint] = useState(false);
   const left = pack.secondary[0];
   const right = pack.secondary[1];
   const cardTag = (card: HubCuriosityCard) => card.tag || KIND_TAG[card.kind];
   const exitTransition = { duration: 0.32, ease: [0.22, 1, 0.36, 1] as const };
+  const replyLabels: Record<string, string> = { '我的心愿怎么样了？': '聊聊我的心愿', '我最近数学学得怎么样？': '看看最近学习', '今天先不聊学习': '先聊别的', '我的作文作品怎么样了？': '聊聊这篇作文', '我的帮助偏好是什么？': '换种讲法', '找一道移项的基础题': '试一道题', '找优学派的移项讲解视频': '看看讲解' };
+  const conversationActions = conversation && (conversation.continuing
+    ? <button type="button" onClick={conversation.onContinue} className="rounded-full bg-violet-600 px-3 py-2 text-xs font-semibold text-white">接着刚才聊<ArrowRight size={12} className="ml-1 inline" /></button>
+    : conversation.replies.map(reply => <button type="button" key={reply} onClick={() => onSendText?.(reply)} className={`min-h-8 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-500 ${isCharacterLeftLayout ? 'border-[#CBC1EE] bg-[#F6F2FF] text-[#68558D] hover:border-brand hover:bg-white' : 'border-violet-200 bg-white/95 text-violet-700 hover:bg-violet-50'}`}>{isCharacterLeftLayout ? (replyLabels[reply] ?? reply) : reply}</button>));
+  const openingLines = (conversation?.text ?? '嗨，我在。\n今天想聊点什么？').split('\n').filter(Boolean);
+  const hasSuggestedReplies = Boolean(conversation?.continuing || conversation?.replies.length);
+  const tools = [
+    { label: '生成试题', Icon: FileText },
+    { label: '翻译', Icon: Languages },
+    { label: '1对1解题', Icon: Lightbulb },
+  ].map(({ label, Icon }) => <button key={label} type="button" role={isCharacterLeftLayout ? 'menuitem' : undefined} disabled className={`inline-flex items-center gap-2 text-xs font-semibold ${isCharacterLeftLayout ? 'min-h-10 w-full justify-start rounded-lg px-3 text-slate-500' : 'justify-center rounded-full border border-white/70 bg-white/90 px-3 py-1.5 text-slate-700 shadow-sm backdrop-blur-md'}`}><Icon size={15} strokeWidth={2} aria-hidden="true" />{label}</button>);
 
   const onTouchStart = (e: React.TouchEvent) => {
     pullStartY.current = e.touches[0].clientY;
@@ -61,9 +86,10 @@ export const LumiHubStage: React.FC<LumiHubStageProps> = ({
       onTouchMove={onTouchMove}
       onTouchEnd={onTouchEnd}
       className="absolute inset-x-0 top-0 bottom-16 z-10 overflow-hidden pointer-events-none"
+      data-layout={isCharacterLeftLayout ? 'character-left' : 'current'}
     >
       {/* 继续条单独一行；换一换已收到顶栏与菜单同一行 */}
-      {continueTitle ? (
+      {!isCharacterLeftLayout && continueTitle && !conversation?.continuing ? (
       <motion.div
           animate={isExiting ? { opacity: 0, y: 42 } : { opacity: 1, y: 0 }}
           transition={exitTransition}
@@ -90,16 +116,40 @@ export const LumiHubStage: React.FC<LumiHubStageProps> = ({
       <button
         type="button"
         onClick={onOpenFreeChat}
-        className="absolute left-1/2 top-[40%] z-10 h-[30%] w-[22%] -translate-x-1/2 -translate-y-1/2 rounded-[42%] pointer-events-auto"
+        className={`absolute top-[40%] z-10 h-[30%] w-[22%] -translate-x-1/2 -translate-y-1/2 rounded-[42%] pointer-events-auto ${isCharacterLeftLayout ? 'left-[26%]' : 'left-1/2'}`}
         aria-label="点小晤，直接聊天"
       />
 
-      <motion.section
+      {isCharacterLeftLayout && <motion.section
+        aria-label="和小晤聊聊"
+        animate={isExiting ? { opacity: 0, x: 80, y: 28 } : { opacity: 1, x: 0, y: 0 }}
+        transition={exitTransition}
+        className="lumi-companion-start absolute right-[6%] top-[15%] bottom-[96px] z-20 flex w-[49%] flex-col justify-center pointer-events-auto"
+      >
+        <article className="lumi-invitation-bubble" aria-label="最近近况开场">
+        <div className="lumi-invitation-content">
+          <span className="lumi-invitation-name">小晤同学</span>
+          <section aria-label="小晤主动开场" aria-live="polite" className="flex flex-col items-start gap-1.5">
+            <p className="lumi-companion-opening">{openingLines.join('\n')}</p>
+          </section>
+        </div>
+        </article>
+        <article className="lumi-invitation-bubble lumi-knowledge-bubble" aria-label="知识趣问开场">
+          <p className="lumi-companion-opening">{knowledgeOpener}</p>
+        </article>
+      </motion.section>}
+
+      {!isCharacterLeftLayout && <motion.section
         animate={isExiting ? { opacity: 0, x: -150, y: 64 } : { opacity: 1, x: 0, y: 0 }}
         transition={exitTransition}
-        className="absolute left-[5%] top-[18%] z-20 w-[34%] max-w-[290px] pointer-events-auto"
+        className={`absolute z-20 pointer-events-auto ${isCharacterLeftLayout ? 'right-[5%] top-[12%] w-[50%]' : 'left-[5%] top-[18%] w-[34%] max-w-[290px]'}`}
       >
-        <p className="text-[11px] font-semibold tracking-[0.18em] text-white/75">小晤同学</p>
+        {conversation ? <section aria-label="小晤主动开场" className={`relative border border-white/80 bg-white/95 text-slate-800 shadow-sm ${isCharacterLeftLayout ? 'rounded-[22px] p-3' : 'rounded-2xl rounded-tl-sm p-4'}`}>
+          {isCharacterLeftLayout && <span aria-hidden="true" className="absolute -left-1.5 top-10 h-3 w-3 rotate-45 rounded-sm bg-white" />}
+          <div className="mb-1 flex items-center justify-between text-xs text-slate-500"><span className="font-semibold text-violet-600">小晤同学</span><span>示例学生</span></div>
+          <p className={`whitespace-pre-line ${isCharacterLeftLayout ? 'text-[18px] font-semibold leading-[1.45]' : 'text-sm leading-relaxed'}`} aria-live="polite">{conversation.text}</p>
+          <div className="mt-3 flex flex-wrap items-center gap-2" aria-label="回复小晤">{conversationActions}</div>
+        </section> : <><p className="text-[11px] font-semibold tracking-[0.18em] text-white/75">小晤同学</p>
         <h2 className="mt-1 text-[24px] font-black leading-tight text-white drop-shadow-md">
           嗨，我在。
           <br />
@@ -107,9 +157,10 @@ export const LumiHubStage: React.FC<LumiHubStageProps> = ({
         </h2>
         <p className="mt-2 max-w-[250px] text-[11px] font-medium leading-relaxed text-white/80 drop-shadow-sm">
           不用想好怎么说。聊心情、问问题，或者一起解决一件事都可以。
-        </p>
-      </motion.section>
+        </p></>}
+      </motion.section>}
 
+      {!isCharacterLeftLayout && <>
       {/* 一条主邀约：它是聊天引子，不是能力入口。 */}
       <motion.div
         animate={isExiting ? { opacity: 0, x: 150, y: 54 } : { opacity: 1, x: 0, y: 0 }}
@@ -146,35 +197,24 @@ export const LumiHubStage: React.FC<LumiHubStageProps> = ({
           </button>
         ) : null)}
       </motion.div>
+      </>}
 
       {/* 统一表达入口：功能快捷入口暂只展示，输入区进入会话并直接聚焦。 */}
-      <div className="absolute bottom-3 left-3 right-3 z-20 pointer-events-auto">
-        <motion.div
+      <div className={`absolute z-20 pointer-events-auto ${isCharacterLeftLayout ? 'lumi-companion-start-input bottom-5 left-[43%] right-[6%]' : 'bottom-3 left-3 right-3'}`}>
+        {!isCharacterLeftLayout && <motion.div
           animate={isExiting ? { opacity: 0, y: 42 } : { opacity: 1, y: 0 }}
           transition={exitTransition}
-          className="mx-auto mb-2 flex w-full max-w-[620px] items-center justify-center gap-2"
+          aria-label="聊天工具"
+          className={`mx-auto flex w-full max-w-[620px] items-center gap-1 ${isCharacterLeftLayout ? 'mb-1 justify-start px-2' : 'mb-2 justify-center'}`}
         >
-          {[
-            { label: '组卷', Icon: FileText },
-            { label: '翻译', Icon: Languages },
-            { label: '1对1解题', Icon: Lightbulb },
-          ].map(({ label, Icon }) => (
-            <button
-              key={label}
-              type="button"
-              disabled
-              className="inline-flex items-center justify-center gap-1.5 rounded-full border border-white/70 bg-white/90 px-3 py-1.5 text-[12px] font-semibold text-slate-700 shadow-sm backdrop-blur-md"
-            >
-              <Icon size={15} strokeWidth={2} aria-hidden="true" />
-              {label}
-            </button>
-          ))}
-        </motion.div>
+          {tools}
+        </motion.div>}
         <motion.div
           layoutId="lumi-composer"
           transition={{ layout: { type: 'spring', stiffness: 190, damping: 28, mass: 0.9 } }}
-          className="mx-auto flex min-h-[52px] w-full max-w-[620px] items-center gap-3 rounded-[26px] border border-white/75 bg-white/95 px-4 text-left shadow-[0_12px_34px_rgba(15,23,42,0.26)] backdrop-blur-xl"
+          className="mx-auto flex min-h-[52px] w-full max-w-[620px] items-center gap-3 rounded-[26px] border border-white/75 bg-white/95 px-4 text-left shadow-sm backdrop-blur-xl"
         >
+          <div className="contents">
           <button
             type="button"
             onClick={onOpenCamera}
@@ -183,7 +223,10 @@ export const LumiHubStage: React.FC<LumiHubStageProps> = ({
           >
             <Camera size={17} strokeWidth={2.2} />
           </button>
-          <motion.button
+          {onSendText ? <form className="flex min-w-0 flex-1 items-center gap-2 self-stretch" onSubmit={event => { event.preventDefault(); if (draft.trim()) { onSendText(draft.trim()); setDraft(''); } }}>
+            <input aria-label="跟小晤说说" value={draft} onChange={event => setDraft(event.target.value)} placeholder={isCharacterLeftLayout ? '跟小晤说说……' : '直接接话，或问问小晤……'} className="min-w-0 flex-1 bg-transparent py-3 text-sm text-slate-700 outline-none placeholder:text-slate-400" />
+            {draft.trim() && <button type="submit" aria-label="发送" className="rounded-full bg-brand p-2 text-white"><Send size={16} /></button>}
+          </form> : <motion.button
             type="button"
             onClick={onOpenTextChat}
             whileTap={{ scale: 0.985 }}
@@ -191,7 +234,8 @@ export const LumiHubStage: React.FC<LumiHubStageProps> = ({
             className="min-w-0 flex-1 self-stretch text-left text-[13px] font-semibold text-slate-400"
           >
             跟小晤说说，想到什么都可以……
-          </motion.button>
+          </motion.button>}
+          {isCharacterLeftLayout && <LumiChatTools disabled={isExiting} />}
           <button
             type="button"
             onClick={onOpenVoice}
@@ -200,6 +244,7 @@ export const LumiHubStage: React.FC<LumiHubStageProps> = ({
           >
             <Mic size={17} strokeWidth={2.4} />
           </button>
+          </div>
         </motion.div>
 
       </div>

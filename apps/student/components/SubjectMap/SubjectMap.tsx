@@ -36,6 +36,8 @@ import { SyncTeacherAdCard, getTeacherAd } from './SyncTeacherAdCard';
 import type { CatalogLessonView } from './SyncCatalogLessonPage';
 import { SyncSelfTestPage } from './SyncSelfTestPage';
 import { PracticeSetupDialog, type QuestionTypeCount } from './PracticeSetupDialog';
+import { coveredPracticeScope } from '../../services/questionStock';
+import { useQuestionStock } from '../../hooks/useQuestionStock';
 import { PaperPrintFlow, type PaperPrintJob } from './PaperPrintFlow';
 import { PracticeShortageDialog } from './PracticeShortageDialog';
 import {
@@ -61,6 +63,7 @@ import { isVideoPendingUnit } from '../../data/videoPendingDemo';
 import {
   buildFallbackSelfTestTree,
   buildSelfTestTree,
+  locateSelfTestTarget,
   DEFAULT_PRACTICE_SCENARIO,
   getChineseUnitTestInfo,
   getEnglishUnitTestInfo,
@@ -79,6 +82,7 @@ import {
   markSyncPracticeDone,
   markSyncVideoPlayed,
   saveLastSyncLesson,
+  subscribeSyncBookProgress,
 } from '../../services/syncProgressStore';
 import { makeSectionVideoItemId } from '../../services/syncMicroLessonProgress';
 
@@ -493,7 +497,8 @@ export const SubjectMap: React.FC<SubjectMapProps> = ({
       if (assemblePaperTimerRef.current) window.clearTimeout(assemblePaperTimerRef.current);
     }, []);
     const [unitSetupDifficulty, setUnitSetupDifficulty] = useState<PracticeDifficulty>('中等');
-    const [unitSetupScenario, setUnitSetupScenario] = useState<PracticeScenarioCode>(DEFAULT_PRACTICE_SCENARIO);
+    const [unitSetupEpoch, setUnitSetupEpoch] = useState(0);
+    const [unitSetupCount, setUnitSetupCount] = useState<number | undefined>();
     const [englishShortageKind, setEnglishShortageKind] = useState<PracticeShortageKind | null>(null);
     const [shortageOverlay, setShortageOverlay] = useState<{
       source: 'unit' | 'section';
@@ -512,6 +517,7 @@ export const SubjectMap: React.FC<SubjectMapProps> = ({
     const [catalogLessonFilterId, setCatalogLessonFilterId] = useState<string | null>(null);
     const [selectedCatalogLesson, setSelectedCatalogLesson] = useState<(CatalogLessonView & { id: string }) | null>(null);
     const [progressTick, setProgressTick] = useState(0);
+    useEffect(() => subscribeSyncBookProgress(() => setProgressTick(tick => tick + 1)), []);
     const [englishTextbookVersion, setEnglishTextbookVersion] = useState(() => resolveTextbookVersion('英语', ['沪教版', '人教版'], schoolSystem));
     const [catalogVersion, setCatalogVersion] = useState(() => resolveTextbookVersion(activeSubject, ['人教版'], schoolSystem));
     const chineseTextbookVersions = useMemo(
@@ -711,6 +717,14 @@ export const SubjectMap: React.FC<SubjectMapProps> = ({
         ),
       );
     }, [showSyncAssessment, activeSubject, userGrade, activeTerm, syncTextbookVersion, schoolSystem, isCatalogSubject, catalogUnits, syncCatalogs, syncLessonsByUnit]);
+    const unitStockScope = useMemo(() => locateSelfTestTarget(selfPracticeTree, currentParentTitle).chapterId,
+      [selfPracticeTree, currentParentTitle]);
+    const unitStock = useQuestionStock(selfPracticeTree, unitStockScope ? [unitStockScope] : [], currentShortageKind);
+    useEffect(() => { setUnitSetupCount(undefined); setUnitSetupDifficulty('中等'); }, [unitStockScope, unitTestMode]);
+    const availableShortageShift = (difficulty: Parameters<typeof shiftDifficulty>[0], direction: -1 | 1) => {
+      const next = shiftDifficulty(difficulty, direction);
+      return next && (shortageOverlay?.source !== 'unit' || (unitStock.status === 'ready' && (unitStock.counts?.[difficultyLevelOf(next) - 1] ?? 0) > 0)) ? next : null;
+    };
     const unitTestInfo = useMemo(() => {
       if (!showSyncAssessment) return null;
       if (activeSubject === '数学') {
@@ -905,6 +919,7 @@ export const SubjectMap: React.FC<SubjectMapProps> = ({
         durationMinutes: Math.max(Math.ceil(payload.questionCount * 1.5), 10),
         levelType: 'practice',
         quizType: 'standard',
+        practiceRequest: { ...payload, subject: activeSubject, grade: userGrade, term: activeTerm, textbookEdition: syncTextbookVersion },
         questionCount: payload.questionCount,
         practiceDifficulty: payload.difficultyLevel,
         practiceDifficultyLabel: payload.difficulty,
@@ -916,6 +931,7 @@ export const SubjectMap: React.FC<SubjectMapProps> = ({
     };
     const startUnitTest = (
       setup: {
+        allowPracticed?: boolean;
         questionCount: number;
         difficulty: string;
         difficultyLevel: 1 | 2 | 3 | 4 | 5;
@@ -928,7 +944,13 @@ export const SubjectMap: React.FC<SubjectMapProps> = ({
       options?: { ignoreStock?: boolean; mode?: 'online' | 'print' },
     ) => {
       if (!unitTestInfo) return;
+      const effectiveScope = options?.mode !== 'print' && unitStock.coveragePoints
+        ? coveredPracticeScope(unitStock.coveragePoints, setup.difficultyLevel) : undefined;
+      if (options?.mode !== 'print' && unitStock.coveragePoints && !effectiveScope) return;
       const finishStart = () => {
+        if (options?.mode !== 'print' && !options?.ignoreStock && (unitStock.status !== 'ready'
+          || !unitStock.counts?.[setup.difficultyLevel - 1]
+          || setup.questionCount < 1 || setup.questionCount > Math.min(20, unitStock.counts[setup.difficultyLevel - 1]))) return;
         const kind = currentShortageKind;
         const difficulty = setup.difficulty as PracticeDifficulty;
         if (kind && !options?.ignoreStock) {
@@ -988,7 +1010,7 @@ export const SubjectMap: React.FC<SubjectMapProps> = ({
         }
         const task: Partial<Task> & { title: string } = {
           id: `${activeSubject}-unit-test-${unitTestInfo.scopeTitle}`,
-          title: `${unitTestInfo.scopeTitle} · 单元测试 · ${setup.questionCount}题 · ${setup.difficulty} · ${setup.scenarioLabel}`,
+          title: `${unitTestInfo.scopeTitle} · 单元测试 · ${setup.questionCount}题 · ${setup.difficulty}`,
           subject: activeSubject,
           durationMinutes: Math.max(Math.ceil(setup.questionCount * 1.5), 10),
           levelType: 'practice',
@@ -999,6 +1021,15 @@ export const SubjectMap: React.FC<SubjectMapProps> = ({
           practiceScenario: setup.scenario,
           practiceScenarioLabel: setup.scenarioLabel,
           aiReasoning: KG_SCOPE_UNIT_TEST,
+          syncPracticeMark: !effectiveScope?.coverage.omitted.length ? { bookKey: syncBookKey, practiceKey: `unit:${unitTestInfo.scopeTitle}` } : undefined,
+          practiceRequest: {
+            allowPracticed: setup.allowPracticed === true,
+            subject: activeSubject, grade: userGrade, term: activeTerm, textbookEdition: syncTextbookVersion,
+            originalSelectedIds: unitStockScope ? [unitStockScope] : [],
+            selectedIds: effectiveScope?.selectedIds ?? (unitStockScope ? [unitStockScope] : []),
+            pointNos: effectiveScope?.pointNos, coverage: effectiveScope?.coverage,
+            difficulty: setup.difficulty, difficultyLevel: setup.difficultyLevel, questionCount: setup.questionCount,
+          },
         };
         setIsUnitTestSetupOpen(false);
         setShortageOverlay(null);
@@ -1007,8 +1038,6 @@ export const SubjectMap: React.FC<SubjectMapProps> = ({
           return;
         }
         onStartLevel?.(task);
-        markSyncPracticeDone(syncBookKey, `unit:${unitTestInfo.scopeTitle}`);
-        setProgressTick((tick) => tick + 1);
       };
       if (options?.ignoreStock || options?.mode === 'print') {
         finishStart();
@@ -1037,8 +1066,6 @@ export const SubjectMap: React.FC<SubjectMapProps> = ({
         });
         return;
       }
-      setUnitSetupDifficulty('中等');
-      setUnitSetupScenario(DEFAULT_PRACTICE_SCENARIO);
       setUnitTestMode(mode);
       setIsAssemblingPaper(false);
       setIsUnitTestSetupOpen(true);
@@ -2263,24 +2290,29 @@ export const SubjectMap: React.FC<SubjectMapProps> = ({
       )}
 
       {isUnitTestSetupOpen && unitTestInfo && createPortal(
-        <div className="absolute inset-0 z-[600]">
+        <div className="absolute inset-0 z-[600]" inert={Boolean(shortageOverlay)} aria-hidden={shortageOverlay ? true : undefined}>
           <PracticeSetupDialog
+            key={unitSetupEpoch}
             open
             selectedCount={isCatalogSubject ? (catalogUnit?.lessons.length ?? 0) : currentChapterTopics.length}
             chapterCount={1}
             leafNoun={activeSubject === '语文' ? '篇课文' : activeSubject === '英语' ? '个课时' : '个小节'}
             subject={activeSubject}
+            selectionSummary="已选 1 个章节"
             selectedScopeLabels={[unitTestInfo.scopeTitle]}
             paperTitleContext={{ version: syncTextbookVersion, grade: userGrade, term: activeTerm }}
             recommendedCount={unitTestInfo.questionCount}
+            stock={unitTestMode === 'online' ? unitStock : undefined}
+            coveragePoints={unitTestMode === 'online' ? unitStock.coveragePoints : undefined}
             questionMax={unitTestMode === 'print' ? 20 : UNIT_TEST_QUESTION_MAX}
             startLabel={unitTestMode === 'print' ? '生成并打印' : '开始测试'}
             cancelLabel="暂不测试"
-            title={unitTestMode === 'print' ? '试卷设置' : '开始单元测试，先选好题量、难度和场景'}
+            title={unitTestMode === 'print' ? '试卷设置' : '单元测试'}
             guideText={undefined}
             assembling={isAssemblingPaper}
             initialDifficulty={unitSetupDifficulty}
-            initialScenario={unitSetupScenario}
+            initialQuestionCount={unitSetupCount}
+            onDraftChange={draft => { setUnitSetupCount(draft.questionCount); setUnitSetupDifficulty(draft.difficulty); }}
             onBackToScope={() => {
               if (assemblePaperTimerRef.current) window.clearTimeout(assemblePaperTimerRef.current);
               setIsAssemblingPaper(false);
@@ -2314,11 +2346,11 @@ export const SubjectMap: React.FC<SubjectMapProps> = ({
             variant={shortageOverlay.variant}
             scopeLabel={shortageOverlay.source === 'section' ? '当前小节' : (activeSubject === '英语' ? '本单元' : '本章')}
             difficulty={shortageOverlay.difficulty}
-            scenarioLabel={shortageOverlay.scenarioLabel}
+            scenarioLabel={shortageOverlay.source === 'unit' ? '' : shortageOverlay.scenarioLabel}
             availableCount={shortageOverlay.availableCount}
             requestedCount={shortageOverlay.requestedCount}
-            canLower={Boolean(shiftDifficulty(shortageOverlay.difficulty, -1))}
-            canRaise={Boolean(shiftDifficulty(shortageOverlay.difficulty, 1))}
+            canLower={Boolean(availableShortageShift(shortageOverlay.difficulty, -1))}
+            canRaise={Boolean(availableShortageShift(shortageOverlay.difficulty, 1))}
             showRetryDone={shortageOverlay.variant === 'no_new'}
             cancelLabel={
               isHardBlockShortageKind(shortageOverlay.kind)
@@ -2329,7 +2361,7 @@ export const SubjectMap: React.FC<SubjectMapProps> = ({
             }
             onLower={() => {
               if (isHardBlockShortageKind(shortageOverlay.kind)) return;
-              const next = shiftDifficulty(shortageOverlay.difficulty, -1);
+              const next = availableShortageShift(shortageOverlay.difficulty, -1);
               if (!next) return;
               const availableCount = getDemoStock(shortageOverlay.kind, next);
               if (shortageOverlay.source === 'section') {
@@ -2349,6 +2381,7 @@ export const SubjectMap: React.FC<SubjectMapProps> = ({
                 return;
               }
               setUnitSetupDifficulty(next);
+              setUnitSetupEpoch(epoch => epoch + 1);
               if (availableCount <= 0) {
                 setShortageOverlay({ ...shortageOverlay, difficulty: next, variant: 'no_new', availableCount: 0 });
                 setIsUnitTestSetupOpen(true);
@@ -2359,7 +2392,7 @@ export const SubjectMap: React.FC<SubjectMapProps> = ({
             }}
             onRaise={() => {
               if (isHardBlockShortageKind(shortageOverlay.kind)) return;
-              const next = shiftDifficulty(shortageOverlay.difficulty, 1);
+              const next = availableShortageShift(shortageOverlay.difficulty, 1);
               if (!next) return;
               const availableCount = getDemoStock(shortageOverlay.kind, next);
               if (shortageOverlay.source === 'section') {
@@ -2379,6 +2412,7 @@ export const SubjectMap: React.FC<SubjectMapProps> = ({
                 return;
               }
               setUnitSetupDifficulty(next);
+              setUnitSetupEpoch(epoch => epoch + 1);
               if (availableCount <= 0) {
                 setShortageOverlay({ ...shortageOverlay, difficulty: next, variant: 'no_new', availableCount: 0 });
                 setIsUnitTestSetupOpen(true);
@@ -2416,6 +2450,7 @@ export const SubjectMap: React.FC<SubjectMapProps> = ({
               }
               startUnitTest({
                 questionCount,
+                allowPracticed: true,
                 difficulty: shortageOverlay.difficulty,
                 difficultyLevel: difficultyLevelOf(shortageOverlay.difficulty),
                 scenario: shortageOverlay.scenario,
@@ -2453,6 +2488,7 @@ export const SubjectMap: React.FC<SubjectMapProps> = ({
               || undefined)
         }
         pageTitle="精准练习"
+        layerClassName="z-[650]"
         startLabel="开始练习"
         onBack={() => setIsSelfPracticeOpen(false)}
         onStart={startSelfPractice}

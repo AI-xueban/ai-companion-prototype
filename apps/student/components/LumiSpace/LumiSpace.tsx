@@ -2,8 +2,9 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Send, Mic, Gamepad2, Sparkles, X, ArrowRight, Menu, Camera, Image, Plus, MessageSquare, History, Edit2, Trash2, Check, Volume2, Loader2, AlertCircle, RotateCcw, ChevronLeft, RefreshCw, FileDown } from 'lucide-react';
+import { Send, Mic, Gamepad2, Sparkles, X, ArrowRight, Menu, Camera, Image, Plus, MessageSquare, History, Edit2, Trash2, Check, Volume2, Loader2, AlertCircle, RotateCcw, ChevronLeft, RefreshCw, FileDown, Info } from 'lucide-react';
 import bgFallback from '@/assets/AIfriend-v0.1-frame1.png';
+import './lumiConversation.css';
 import { ShredderGame } from './Games/ShredderGame';
 import { BreathingGame } from './Games/BreathingGame';
 import { DayPlan, Task } from '../../types';
@@ -34,6 +35,7 @@ import { flattenQuestionsFromShots, needsQuestionPicker } from '../../data/aiSol
 import { AISolveProcessingOverlay } from '../Dashboard/AISolveProcessingOverlay';
 import { QuestionPickerOverlay } from '../Dashboard/QuestionPickerOverlay';
 import { LumiHubStage } from './LumiHubStage';
+import { LumiChatTools } from './LumiChatTools';
 import { PaperDraftWorkspace, type PaperDraftSeed } from './PaperDraftWorkspace';
 import { buildPaperQuestions, createCombinedPaperDocument, makePaperQuestion, type PaperPdfQuestion } from './lumiPaperPdf';
 import { PrintedFileCapacityError, savePaperDocument, retryPrintedFile, type PaperContentMode } from '../../services/printedFileService';
@@ -44,7 +46,6 @@ import { PaperPdfViewer } from './PaperPdfViewer';
 import { loadAcademicContext } from '../../services/academicContextStore';
 import { getAvailableTextbookVersions, resolveTextbookVersion } from '../../services/textbookVersionStore';
 import {
-    CURIOSITY_PACKS,
     FREE_CHAT_OPENER,
     type HubCuriosityCard,
 } from './lumiHubData';
@@ -56,14 +57,23 @@ import {
 
 import { LumiInlineDemo, type InlineDemoSnapshot } from './LumiInlineDemo';
 import type { LumiInlineDemoKind } from '../../data/lumiInlineDemos';
+import { LEARNING_QUERY_PROMPTS, LEARNING_CHAT_OPENER, classifyLearningQuery, buildLearningQueryResult, type LearningQueryResult, type LearningQueryScenario, type LearningQueryKind, type LearningVideoVisit } from '../../services/lumiLearningQueryDemo';
+import { LumiLearningQueryCard, LumiDemoPracticeResult, LumiDemoVideoResult, type LumiDemoPracticeOutcome } from './LumiLearningQueryCard';
+import { LumiLearningWorkspace, type LumiLearningSelection } from './LumiLearningWorkspace';
+import { buildTopicRecommendations, selectConversationTopic, selectKnowledgeTopic, selectTopicPack, getTopicDemoScenario, subscribeTopicDemo } from '../../services/lumiTopicRecommendations';
+import { createCompanionTurn, replyToCompanion, type CompanionTurn } from '../../services/lumiCompanionDialogue';
 
 // Chat Data Types
 interface Message {
+    companionTurn?: CompanionTurn;
     interrupted?: boolean;
     id: string;
     sender: 'lumi' | 'user';
     text: string;
-    type?: 'text' | 'system' | 'game-recommendation' | 'image' | 'quick-reply' | 'search-status' | 'search-answer' | 'paper-status' | 'paper-task';
+    type?: 'text' | 'system' | 'game-recommendation' | 'image' | 'quick-reply' | 'search-status' | 'search-answer' | 'paper-status' | 'paper-task' | 'learning-status' | 'learning-result' | 'learning-practice-result' | 'learning-video-result';
+    learningResult?: LearningQueryResult;
+    learningPracticeOutcome?: LumiDemoPracticeOutcome;
+    learningVideoVisit?: LearningVideoVisit;
     imageUrl?: string;
     imageUrls?: string[];
     /** 发送时各张图的分类 */
@@ -101,8 +111,12 @@ interface HistoryItem {
     date: string;
     preview: string;
     messages?: Message[];
+    /** Identifies homepage-origin dialogue fixtures while keeping their own full chat page. */
+    companionScene?: boolean;
     /** 演示：打开空会话时预填要求，发送后开始组卷 */
     draftPrompt?: string;
+    /** Current-page draft, kept separately from demo prompts. */
+    draftText?: string;
     paperClarificationDemo?: boolean;
     /** 演示：打开后本会话还剩 N 轮用户消息，发完后输入锁定 */
     sessionTurnRemaining?: number;
@@ -280,6 +294,10 @@ const classifyPaperActivation = (text: string): PaperActivationLevel => {
 };
 
 const INITIAL_HISTORY: HistoryItem[] = [
+    { id: 'h-learning-query', title: '学习问答与资源查询', date: '今天', preview: '查学情、搜题练习、找优学派视频', isDemo: true, messages: [
+        { id: 'learning-demo-label', sender: 'lumi', type: 'system', text: '示例学生：七年级数学上册，人教版。查询与播放均为原型演示。' },
+        { id: 'learning-demo-opener', sender: 'lumi', type: 'text', text: LEARNING_CHAT_OPENER },
+    ] },
     { id: 'h-inline-print', title: '演示生成试题', date: '今天', preview: '生成试题、保存 PDF 与打印', isDemo: true },
     { id: 'h-inline-image', title: '演示生成图片', date: '今天', preview: '对话中生成图片、再生成及输入修改', isDemo: true },
     {
@@ -471,7 +489,30 @@ export const LumiSpace: React.FC<LumiSpaceProps> = ({
     const pendingPaperRequestRef = useRef<string | null>(null);
 
     const inlineDemoSendRef = useRef<((text: string) => void) | null>(null);
+    const inlineDemoStopRef = useRef<(() => void) | null>(null);
+    const [inlineDemoGenerating, setInlineDemoGenerating] = useState(false);
     const inlineDemoSnapshots = useRef<Partial<Record<LumiInlineDemoKind, InlineDemoSnapshot>>>({});
+    const [inlineDemoSuggestionHost, setInlineDemoSuggestionHost] = useState<HTMLDivElement | null>(null);
+    const [learningScenario, setLearningScenario] = useState<LearningQueryScenario>('ready');
+    const [learningSelection, setLearningSelection] = useState<LumiLearningSelection | null>(null);
+    const [pendingHubSend, setPendingHubSend] = useState(false);
+    const [topicDemoScenario, setTopicDemoScenario] = useState(getTopicDemoScenario);
+    const [topicPractice, setTopicPractice] = useState<LumiDemoPracticeOutcome | undefined>();
+    const [topicVideo, setTopicVideo] = useState<LearningVideoVisit | undefined>();
+    const [latestTopicActivity, setLatestTopicActivity] = useState<'practice' | 'video' | undefined>();
+    const [topicLearningPaused, setTopicLearningPaused] = useState(false);
+    const [consumedTopicEvents, setConsumedTopicEvents] = useState<string[]>([]);
+    const [topicPaging, setTopicPaging] = useState({ signature: '', page: 0 });
+    const [isTopicEvidenceOpen, setIsTopicEvidenceOpen] = useState(false);
+    useEffect(() => subscribeTopicDemo(() => {
+        setTopicDemoScenario(getTopicDemoScenario());
+        setTopicPractice(undefined);
+        setTopicVideo(undefined);
+        setLatestTopicActivity(undefined);
+        setTopicLearningPaused(false);
+        setConsumedTopicEvents([]);
+        setTopicPaging({ signature: '', page: 0 });
+    }), []);
 
     // History State
     const [history, setHistory] = useState<HistoryItem[]>(INITIAL_HISTORY);
@@ -520,12 +561,30 @@ export const LumiSpace: React.FC<LumiSpaceProps> = ({
     const [checkInStep, setCheckInStep] = useState(0);
     const [checkInData, setCheckInData] = useState<any>({});
     const [surface, setSurface] = useState<'hub' | 'session'>(checkInMode ? 'session' : 'hub');
+    const [isCharacterLeftLayout] = useState(() => new URLSearchParams(window.location.search).get('lumiLayout') !== 'current');
     const [sessionTitle, setSessionTitle] = useState<string | null>(null);
-    const [curiosityPack, setCuriosityPack] = useState(CURIOSITY_PACKS[0]);
     const [sessionTouched, setSessionTouched] = useState(false);
+    const activeTopicConversation = history.find(item => item.id === activeHistoryId && (!item.isDemo || item.id === 'h-learning-query'));
+    const topicContinuation = activeTopicConversation && (sessionTouched || messages.some(message => message.sender === 'user'))
+        ? activeTopicConversation
+        : history.find(item => item.id === 'h-learning-query' && item.messages?.some(message => message.sender === 'user'));
+    const topicModel = buildTopicRecommendations(topicDemoScenario, { practice: topicPractice, video: topicVideo }, consumedTopicEvents, { avoidLearning: topicLearningPaused, latestActivity: latestTopicActivity });
+    const topicPage = topicPaging.signature === topicModel.signature ? topicPaging.page : 0;
+    const curiosityPack = selectTopicPack(topicModel, topicPage, !topicContinuation);
+    const showTopicContinuation = Boolean(topicContinuation && (!isCharacterLeftLayout || topicPage === 0));
+    const openingTopic = isCharacterLeftLayout
+        ? selectConversationTopic(topicModel, topicPage - (topicContinuation ? 1 : 0))
+        : topicModel.candidates[0];
+    const currentTopic = openingTopic?.recommendation;
+    const hubOpener = currentTopic?.opener ?? openingTopic?.text ?? '这一轮的话题先聊到这儿。\n现在想说什么，都可以。';
+    const hubReplies = currentTopic?.replies ?? [];
+    const knowledgeTopic = selectKnowledgeTopic(topicModel, consumedTopicEvents);
     const [continueTitle, setContinueTitle] = useState<string | null>(null);
     const [isHubTransitioning, setIsHubTransitioning] = useState(false);
     const isHub = surface === 'hub' && !checkInMode && !activeGame;
+    const usesCompanionScene = isCharacterLeftLayout && isHub;
+    const isFullChatPage = !isHub && !checkInMode && !isInCheckIn && !activeGame;
+    const latestLearningReplyId = [...messages].reverse().find(message => message.sender === 'lumi' && (message.learningResult || message.learningPracticeOutcome || message.learningVideoVisit))?.id;
     const messagesRef = useRef(messages);
     const sessionTitleRef = useRef(sessionTitle);
     const activeHistoryIdRef = useRef(activeHistoryId);
@@ -546,9 +605,9 @@ export const LumiSpace: React.FC<LumiSpaceProps> = ({
     }, [isCameraOpen, isQuestionPickerOpen, onCameraFlowOpenChange, processingShotIds]);
 
     useEffect(() => {
-        onChromeHiddenChange?.(isDrawerOpen || !isHub || isHubTransitioning);
+        onChromeHiddenChange?.(isDrawerOpen || Boolean(learningSelection) || !isHub || isHubTransitioning);
         return () => onChromeHiddenChange?.(false);
-    }, [isDrawerOpen, isHub, isHubTransitioning, onChromeHiddenChange]);
+    }, [isDrawerOpen, isHub, isHubTransitioning, usesCompanionScene, learningSelection, onChromeHiddenChange]);
 
     useEffect(() => () => {
         if (hubTransitionTimerRef.current) clearTimeout(hubTransitionTimerRef.current);
@@ -563,10 +622,11 @@ export const LumiSpace: React.FC<LumiSpaceProps> = ({
                     title: sessionTitle || item.title,
                     preview: item.id === 'h-inline-print' ? '对话中生成题目、保存 PDF、去打印' : item.id === 'h-inline-image' ? '对话中生成、保存图片及继续修改' : previewFromMessages(messages),
                     messages,
+                    draftText: inputText,
                 }
                 : item
         )));
-    }, [activeHistoryId, messages, sessionTitle]);
+    }, [activeHistoryId, messages, sessionTitle, inputText]);
 
     const handleSolveProcessingComplete = useCallback(() => {
         const shotIds = processingShotIdsRef.current;
@@ -723,7 +783,7 @@ export const LumiSpace: React.FC<LumiSpaceProps> = ({
         setLumiEmotion('idle');
         const snapshot = streamSnapshotRef.current;
         setMessages((current) => current.flatMap((msg) => {
-            if (msg.type === 'search-status') return [];
+            if (msg.type === 'search-status' || msg.type === 'learning-status') return [];
             if (msg.interrupted) return [msg];
             const streamable = msg.sender === 'lumi' && !!msg.text
                 && (msg.type === 'text' || msg.type === 'quick-reply' || msg.type === 'search-answer');
@@ -1741,8 +1801,45 @@ export const LumiSpace: React.FC<LumiSpaceProps> = ({
         }, 1500);
     };
 
+    const queueLearningQuery = (query: string, kind: LearningQueryKind, retry = false, replaceId?: string) => {
+        if (['learning', 'questions', 'videos', 'tasks', 'works', 'mistakes'].includes(kind)) setTopicLearningPaused(false);
+        setIsAwaitingReply(true);
+        const statusId = replaceId ?? `learning-query-${Date.now()}`;
+        const status: Message = { id: statusId, sender: 'lumi', type: 'learning-status', text: kind === 'questions' ? '正在找题目…' : kind === 'videos' ? '正在找视频…' : '正在查询学习记录…' };
+        setMessages(current => replaceId
+            ? current.map(message => message.id === replaceId ? status : message)
+            : [...current, status]);
+        scheduleChatReply(() => {
+            const recent = [...messagesRef.current].reverse();
+            const result = buildLearningQueryResult(query, kind, retry ? 'ready' : learningScenario, {
+                practice: recent.find(message => message.learningPracticeOutcome)?.learningPracticeOutcome ?? topicPractice,
+                video: recent.find(message => message.learningVideoVisit)?.learningVideoVisit ?? topicVideo,
+            });
+            setMessages(current => current.map(message => message.id === statusId ? { ...message, type: 'learning-result', text: result.answer, learningResult: result } : message));
+            setLumiEmotion('idle');
+        }, 650);
+    };
+
+    const handleLearningAction = (query: string, retry = false, replaceId?: string) => {
+        if (isLumiReplying || isSessionTurnLimited) return;
+        const kind = classifyLearningQuery(query);
+        if (!kind) return;
+        chatRunRef.current += 1;
+        if (!retry) {
+            setMessages(current => [...current, { id: `learning-user-${Date.now()}`, sender: 'user', type: 'text', text: query }]);
+            setSessionTurnCount(current => current + 1);
+        }
+        setSessionTouched(true);
+        queueLearningQuery(query, kind, retry, replaceId);
+    };
+
+    const openLearningPractice = (questions: NonNullable<Message['learningPracticeOutcome']>['questions']) => {
+        setLearningSelection({ kind: 'practice', id: `${activeHistoryId ?? 'free'}-${questions.map(question => question.id).join('-')}`, questions });
+    };
+
     const handleSendMessage = () => {
         if (inlineDemoKind && inlineDemoSendRef.current) {
+            if (inlineDemoGenerating) return;
             inlineDemoSendRef.current(inputText.trim());
             setInputText('');
             return;
@@ -1806,6 +1903,38 @@ export const LumiSpace: React.FC<LumiSpaceProps> = ({
         if (photosToSend.length > 0) {
             setIsAwaitingReply(true);
             handlePhotoMessageReply(photosToSend, classifications, userText);
+            return;
+        }
+
+        const lastLumiMessage = [...messagesRef.current].reverse().find(message => message.sender === 'lumi');
+        if (!isInCheckIn && !activeTopicConversation?.companionScene && /(?:不聊|不想聊|先不聊|换个话题|聊点别的|别主动找我)/.test(userText)) {
+            setTopicLearningPaused(true);
+            setIsAwaitingReply(true);
+            scheduleChatReply(() => {
+                setMessages(current => [...current, { id: `change-topic-${Date.now()}`, sender: 'lumi', type: 'text', text: /别主动找我/.test(userText) ? '好，这段对话里我不再主动开启学习话题。你想聊时再叫我。' : '好，先放下学习。今天有没有一件让你开心或想吐槽的小事？' }]);
+                setLumiEmotion('idle');
+            }, 450);
+            return;
+        }
+        const learningKind = !isInCheckIn && !pendingPaperRequestRef.current
+            ? classifyLearningQuery(userText, lastLumiMessage?.learningResult?.kind)
+            : null;
+        if (!isInCheckIn && !pendingPaperRequestRef.current && activeTopicConversation?.companionScene) {
+            const previous = [...messagesRef.current].reverse().find(message => message.companionTurn)?.companionTurn ?? createCompanionTurn();
+            const opener = messagesRef.current.find(message => message.id.startsWith('hub-opening-'))?.text ?? '';
+            const response = replyToCompanion(userText, previous, opener);
+            if (response) {
+                setTopicLearningPaused(Boolean(response.state.paused));
+                setIsAwaitingReply(true);
+                scheduleChatReply(() => {
+                    setMessages(current => [...current, { id: `companion-${Date.now()}`, sender: 'lumi', type: 'text', text: response.text, companionTurn: response.state }]);
+                    setLumiEmotion('idle');
+                }, 450);
+                return;
+            }
+        }
+        if (learningKind) {
+            queueLearningQuery(userText, learningKind);
             return;
         }
 
@@ -2170,6 +2299,9 @@ export const LumiSpace: React.FC<LumiSpaceProps> = ({
     };
 
     const resetSessionChrome = () => {
+        setIsTopicEvidenceOpen(false);
+        setLearningSelection(null);
+        setLearningScenario('ready');
         chatRunRef.current += 1;
         chatTimersRef.current.forEach(clearTimeout);
         chatTimersRef.current.clear();
@@ -2207,7 +2339,7 @@ export const LumiSpace: React.FC<LumiSpaceProps> = ({
                     ...item,
                     title: title || item.title,
                     preview: item.id === 'h-inline-print' ? '对话中生成题目、保存 PDF、去打印' : item.id === 'h-inline-image' ? '对话中生成、保存图片及继续修改' : previewFromMessages(currentMessages),
-                    messages: currentMessages,
+                    messages: currentMessages.filter(message => message.type !== 'learning-status'),
                 }
                 : item
         ));
@@ -2228,6 +2360,7 @@ export const LumiSpace: React.FC<LumiSpaceProps> = ({
                     date: '刚刚',
                     preview: previewFromMessages(nextMessages),
                     messages: nextMessages,
+                    companionScene: usesCompanionScene,
                 },
                 ...saved,
             ];
@@ -2369,7 +2502,12 @@ export const LumiSpace: React.FC<LumiSpaceProps> = ({
             setHistory((prev) => commitSessionToHistory(prev, currentId, currentTitle, currentMessages));
         }
         const failureDemoTaskId = item.paperPdfFailureDemo ? `${item.id}-${Date.now()}` : undefined;
-        const loaded: Message[] = item.id === 'h-inline-print' || item.id === 'h-inline-image' ? [] : item.paperClarificationDemo
+        const loaded: Message[] = item.id === 'h-learning-query' && !item.messages?.some(message => message.sender === 'user')
+            ? [
+                { id: 'learning-demo-label', sender: 'lumi', type: 'system', text: '示例学生：七年级数学上册，人教版。查询与播放均为原型演示。' },
+                { id: 'learning-demo-opener', sender: 'lumi', type: 'text', text: hubOpener },
+            ]
+            : item.id === 'h-inline-print' || item.id === 'h-inline-image' ? [] : item.paperClarificationDemo
             ? [{
                 id: `${item.id}-choose-${Date.now()}`, sender: 'lumi', type: 'quick-reply',
                 text: '组卷前必须确定年级、科目和出版社；能从对话或当前课本唯一获取时直接使用。本演示模拟缺失信息无法从上下文获取，选择场景后发送示例，小晤只追问缺失项，多项缺失会合并询问。',
@@ -2392,14 +2530,19 @@ export const LumiSpace: React.FC<LumiSpaceProps> = ({
                 : item.messages?.length
                     ? item.messages
                     : [{ id: `${item.id}-l`, sender: 'lumi', text: item.preview || '我们接着聊。', type: 'text' }];
+        const resumedMessages = item.id === 'h-learning-query' ? loaded.filter(message => message.type !== 'learning-status') : loaded;
         const interactiveMessages = item.paperDemoScenarioId
-            ? loaded.map((message) => message.type === 'quick-reply'
+            ? resumedMessages.map((message) => message.type === 'quick-reply'
                 ? {
                     ...message,
                     onQuickReply: (reply: string) => handlePaperDemoAction(item.paperDemoScenarioId!, reply),
                 }
                 : message)
-            : loaded;
+            : resumedMessages;
+        if (item.id === 'h-learning-query' || interactiveMessages.some(message => message.id.startsWith('hub-opening-'))) {
+            // This opener is already visible on the hub; do not replay or truncate it when replying.
+            setStreamState(Object.fromEntries(interactiveMessages.filter(message => message.sender === 'lumi' && message.text).map(message => [message.id, { shown: message.text, done: true }])));
+        }
         const demoPrompt = item.draftPrompt && !loaded.length
             ? item.draftPrompt
             : item.paperDemoScenarioId
@@ -2408,7 +2551,7 @@ export const LumiSpace: React.FC<LumiSpaceProps> = ({
         setActiveHistoryId(item.id);
         setSessionTitle(item.title);
         setMessages(interactiveMessages);
-        setInputText(demoPrompt);
+        setInputText(item.draftText ?? demoPrompt);
         setSessionTurnCount(
             typeof item.sessionTurnRemaining === 'number'
                 ? Math.max(0, SESSION_TURN_LIMIT - item.sessionTurnRemaining)
@@ -2501,13 +2644,14 @@ export const LumiSpace: React.FC<LumiSpaceProps> = ({
             setHistory((prev) => commitSessionToHistory(prev, currentId, currentTitle, currentMessages));
         }
         const activeItem = currentId ? history.find((item) => item.id === currentId) : undefined;
-        const isQuotaDemo = Boolean(activeItem && (activeItem.isDemo || isQuotaDemoHistory(activeItem)));
+        const isQuotaDemo = Boolean(activeItem && activeItem.id !== 'h-learning-query' && (activeItem.isDemo || isQuotaDemoHistory(activeItem)));
         // Token 限额演示会话不出现在首页「继续」
         if (!isQuotaDemo && (sessionTouched || currentMessages.some((msg) => msg.sender === 'user'))) {
             setContinueTitle(currentTitle || '刚才的对话');
         } else {
             setContinueTitle(null);
         }
+        setTopicPaging({ signature: '', page: 0 });
         setSurface('hub');
     };
 
@@ -2525,6 +2669,52 @@ export const LumiSpace: React.FC<LumiSpaceProps> = ({
         leaveHub(() => startNewSession('随便聊聊', [
             { id: `free-${Date.now()}`, sender: 'lumi', text: FREE_CHAT_OPENER, type: 'text' },
         ]));
+    };
+
+    // The visible opener and its replies belong to the same conversation as the query results.
+    const handleHubSend = (text: string) => {
+        if (isHubTransitioning) return;
+        if (isCharacterLeftLayout) {
+            const wantsKnowledge = /魔术|猜数|机关|书里的角色/.test(text) && !/不想|不感兴趣|别玩/.test(text);
+            if (showTopicContinuation && topicContinuation && !wantsKnowledge) {
+                openHistoryItem(topicContinuation);
+            } else {
+                const selected = wantsKnowledge ? knowledgeTopic : openingTopic;
+                const opener = selected?.recommendation?.opener ?? selected?.text ?? hubOpener;
+                const context = selected?.recommendation;
+                const openingId = `hub-opening-${Date.now()}`;
+                startNewSession(selected?.text ?? '随便聊聊', [
+                    { id: openingId, sender: 'lumi', type: 'text', text: opener, companionTurn: createCompanionTurn(wantsKnowledge ? (/魔术|猜数/.test(opener) ? 'magic' : 'imagination') : 'recent') },
+                ]);
+                setStreamState({ [openingId]: { shown: opener, done: true } });
+                if (context) setConsumedTopicEvents(current => [...new Set([...current, context.eventId])]);
+            }
+            setInputText(text);
+            setPendingHubSend(true);
+            return;
+        }
+        const item = history.find(entry => entry.id === 'h-learning-query');
+        if (!item) return;
+        openHistoryItem(item);
+        if (currentTopic && !topicContinuation) setConsumedTopicEvents(current => [...new Set([...current, currentTopic.eventId])]);
+        setInputText(text);
+        setPendingHubSend(true);
+    };
+
+    useEffect(() => {
+        if (!pendingHubSend || surface !== 'session') return;
+        setPendingHubSend(false);
+        handleSendMessage();
+    }, [pendingHubSend, surface]);
+
+    const recordLearningVideoReturn = (visit: LearningVideoVisit) => {
+        setSessionTouched(true);
+        setTopicVideo(visit);
+        setLatestTopicActivity('video');
+        setLearningSelection(null);
+        setMessages(current => current.some(message => message.id === visit.id) ? current : [...current, { id: visit.id, sender: 'lumi', type: 'learning-video-result', text: `本次视频播放位置已保留。`, learningVideoVisit: visit,
+            companionTurn: activeTopicConversation?.companionScene ? {...createCompanionTurn('equation'), stage:'video-return', understanding:'孩子打开并返回观看；播放进度不表示理解，先听本人反馈。', unknown:'哪一步有帮助、哪里仍需换讲法。'} : undefined,
+        }]);
     };
 
     const handleOpenTextChat = () => {
@@ -2549,18 +2739,30 @@ export const LumiSpace: React.FC<LumiSpaceProps> = ({
     };
 
     const handleShuffleCuriosity = () => {
-        setCuriosityPack((prev) => {
-            const index = CURIOSITY_PACKS.findIndex((item) => item.id === prev.id);
-            return CURIOSITY_PACKS[(index + 1) % CURIOSITY_PACKS.length];
-        });
+        if (isCharacterLeftLayout ? !showTopicContinuation && !openingTopic : curiosityPack.status === 'exhausted') return;
+        setTopicPaging({ signature: topicModel.signature, page: topicPage + 1 });
     };
 
     const handleOpenCuriosity = (card: HubCuriosityCard) => {
+        if (card.id === 'topics-seen') { handleOpenTextChat(); return; }
+        if (card.recommendation) {
+            const context = card.recommendation;
+            const kind = classifyLearningQuery(context.query) ?? 'learning';
+            const result = buildLearningQueryResult(context.query, kind, 'ready', { practice: topicPractice, video: topicVideo });
+            leaveHub(() => {
+                setConsumedTopicEvents(current => [...new Set([...current, context.eventId])]);
+                startNewSession(card.text, [
+                    { id: `topic-sample-${Date.now()}`, sender: 'lumi', type: 'system', text: '根据当前示例学生的可用记录推荐；不写入正式学情。' },
+                    { id: `topic-open-${Date.now()}`, sender: 'lumi', type: 'learning-result', text: context.opener, learningResult: { ...result, answer: context.opener, evidence: context.evidence, suggestions: context.replies } },
+                ]);
+            });
+            return;
+        }
         leaveHub(() => startNewSession(card.text, [
             {
                 id: `curious-${card.id}-${Date.now()}`,
                 sender: 'lumi',
-                text: `${card.text}\n你先猜，还是要我直接讲？`,
+                text: card.text,
                 type: 'text',
             },
         ]));
@@ -2677,14 +2879,15 @@ export const LumiSpace: React.FC<LumiSpaceProps> = ({
     const viewport = typeof document !== 'undefined' ? document.getElementById('app-viewport') : null;
 
     return (
-        <div className="w-full h-full relative overflow-hidden flex flex-col bg-slate-900 text-white">
+        <div className="w-full h-full relative overflow-hidden flex flex-col bg-slate-900 text-white" data-lumi-page={isFullChatPage ? 'chat' : isHub ? 'home' : undefined} data-companion-layout={usesCompanionScene ? 'continuous' : undefined} data-companion-surface={usesCompanionScene ? 'invitation' : undefined}>
             
             {/* 1. Scene Background Video */}
-            <div className="absolute inset-0 z-0">
+            <div className="lumi-scene absolute inset-0 z-0" style={usesCompanionScene ? { backgroundColor: '#DCE4EE' } : undefined}>
                 <img
                     src={bgFallback}
                     alt="小晤伴学角色"
                     className="absolute inset-0 w-full h-full object-cover"
+                    style={usesCompanionScene ? { transform: 'translateX(-24%)', maskImage: 'linear-gradient(to right, #000 82%, transparent 100%)' } : undefined}
                 />
                 {import.meta.env.VITE_LUMI_TALKING_VIDEO_URL && (
                     <video
@@ -2696,11 +2899,12 @@ export const LumiSpace: React.FC<LumiSpaceProps> = ({
                         onPlaying={() => setIsBackgroundVideoPlaying(true)}
                         onPause={() => setIsBackgroundVideoPlaying(false)}
                         className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-200 ${isBackgroundVideoPlaying ? 'opacity-100' : 'opacity-0'}`}
+                        style={usesCompanionScene ? { transform: 'translateX(-24%)', maskImage: 'linear-gradient(to right, #000 82%, transparent 100%)' } : undefined}
                     >
                         <source src={import.meta.env.VITE_LUMI_TALKING_VIDEO_URL} type="video/mp4" />
                     </video>
                 )}
-                <div className="absolute inset-0 bg-black/10" />
+                <div className={`absolute inset-0 ${usesCompanionScene ? 'bg-black/[0.02]' : 'bg-black/10'}`} />
             </div>
 
             {/* 3. Main Layout Wrapper - New Three-Section Layout */}
@@ -2718,7 +2922,7 @@ export const LumiSpace: React.FC<LumiSpaceProps> = ({
                 {/* 移除pb-24，改用新的三段式布局 */}
                 {/* 3a. Fixed Top Navigation - Absolutely positioned for stability */}
                 <div 
-                    className="absolute top-0 left-0 right-0 z-20 px-4 md:px-8 pt-4 pb-2 bg-gradient-to-b from-[#E0F2FE] to-transparent"
+                    className="lumi-page-header absolute top-0 left-0 right-0 z-20 px-4 md:px-8 pt-4 pb-2 bg-gradient-to-b from-[#E0F2FE] to-transparent"
                     ref={(el) => {
                         // #region agent log
                         if (el) {
@@ -2730,22 +2934,23 @@ export const LumiSpace: React.FC<LumiSpaceProps> = ({
                 >
                     <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
-                            {isHub ? (
+                            {isHub || isFullChatPage ? (
                             <motion.button
                                 onClick={() => setIsDrawerOpen(true)}
                                 animate={isHubTransitioning ? { opacity: 0, x: -72, y: 42 } : { opacity: 1, x: 0, y: 0 }}
                                 transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
-                                className="p-2 bg-white/60 backdrop-blur-md rounded-full shadow-sm hover:bg-white transition-all text-gray-600 border border-white/50"
+                                className="p-2 bg-white/60 backdrop-blur-md rounded-full shadow-sm hover:bg-white transition-all text-gray-600 border border-white/50 disabled:opacity-40"
                                 aria-label="打开菜单"
                             >
                                 <Menu size={16} />
                             </motion.button>
                             ) : null}
-                            {!isHub && !checkInMode ? (
+                            {isFullChatPage && <span className="lumi-chat-page-title text-sm font-semibold text-slate-700">小晤同学</span>}
+                            {!isHub && !usesCompanionScene && !checkInMode ? (
                                 <motion.button
                                     type="button"
                                     onClick={openHub}
-                                    aria-label="返回"
+                                    aria-label="返回小晤首页"
                                     initial={{ opacity: 0, x: -8 }}
                                     animate={{ opacity: 1, x: 0 }}
                                     transition={{ duration: 0.22, delay: 0.16, ease: [0.22, 1, 0.36, 1] }}
@@ -2756,17 +2961,35 @@ export const LumiSpace: React.FC<LumiSpaceProps> = ({
                             ) : null}
                         </div>
 
-                        {isHub ? (
-                            <motion.button
+                        {usesCompanionScene ? <div className="flex items-center gap-2 text-xs text-slate-600">
+                            <span>示例学生</span>
+                            {!isHub && <button type="button" onClick={handleNewChat} className="flex min-h-8 items-center gap-1 rounded-full bg-white/90 px-3 text-slate-700"><Plus size={14} />新建对话</button>}
+                            {isHub && <button type="button" aria-label="查看话题推荐依据" onClick={() => setIsTopicEvidenceOpen(true)} className="rounded-full bg-white/80 p-2"><Info size={15} /></button>}
+                        </div> : isHub ? (
+                            <div className="flex items-center gap-2">
+                            <button type="button" aria-label="查看话题推荐依据" onClick={() => setIsTopicEvidenceOpen(true)} className="rounded-full border border-white/50 bg-white/70 p-2 text-slate-600 hover:bg-white"><Info size={16} /></button>
+                            {!isCharacterLeftLayout && <motion.button
                                 type="button"
                                 onClick={handleShuffleCuriosity}
+                                disabled={curiosityPack.status === 'exhausted'}
                                 animate={isHubTransitioning ? { opacity: 0, x: 72, y: 42 } : { opacity: 1, x: 0, y: 0 }}
                                 transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
                                 className="p-2 bg-white/60 backdrop-blur-md rounded-full shadow-sm hover:bg-white transition-all text-gray-600 border border-white/50"
                                 aria-label="换今日邀约"
                             >
                                 <RefreshCw size={16} />
-                            </motion.button>
+                            </motion.button>}
+                            </div>
+                        ) : activeHistoryId === 'h-learning-query' || messages.some(message => message.learningResult) ? (
+                            <details className="relative text-xs text-slate-700">
+                                <summary className="cursor-pointer list-none rounded-full bg-white/95 px-3 py-2 shadow-sm">演示设置</summary>
+                                <div className="absolute right-0 top-10 w-44 rounded-xl border border-slate-200 bg-white p-3 shadow-lg">
+                                    <label htmlFor="learning-query-scenario" className="mb-2 block font-semibold">下一次查询</label>
+                                    <select id="learning-query-scenario" aria-label="查询演示场景" value={learningScenario} onChange={event => setLearningScenario(event.target.value as LearningQueryScenario)} className="w-full rounded-lg border border-slate-200 p-2">
+                                        <option value="ready">正常结果</option><option value="empty">没有匹配结果</option><option value="error">查询失败，可重试</option><option value="no-access">无查看权限</option>
+                                    </select>
+                                </div>
+                            </details>
                         ) : history.some((item) => item.id === activeHistoryId && item.paperClarificationDemo) ? (
                             <button type="button" onClick={() => {
                                 const demo = history.find((item) => item.id === activeHistoryId && item.paperClarificationDemo);
@@ -2795,7 +3018,7 @@ export const LumiSpace: React.FC<LumiSpaceProps> = ({
                         isExiting={isHubTransitioning}
                         continueTitle={
                             continueTitle
-                            && !history.some((item) => item.isDemo && item.title === continueTitle)
+                            && !history.some((item) => item.isDemo && item.id !== 'h-learning-query' && item.title === continueTitle)
                                 ? continueTitle
                                 : null
                         }
@@ -2805,6 +3028,16 @@ export const LumiSpace: React.FC<LumiSpaceProps> = ({
                         onOpenCamera={handleOpenHubCamera}
                         onOpenVoice={handleOpenHubVoice}
                         onRefreshInvites={handleShuffleCuriosity}
+                        canRefreshInvites={showTopicContinuation || Boolean(openingTopic)}
+                        activeTopic={openingTopic}
+                        knowledgeOpener={knowledgeTopic.recommendation?.opener ?? knowledgeTopic.text}
+                        conversation={{
+                            text: showTopicContinuation ? '刚才聊到的地方，我还记得。\n我们接着聊，好吗？' : hubOpener,
+                            replies: hubReplies,
+                            continuing: showTopicContinuation,
+                            onContinue: () => { if (topicContinuation) leaveHub(() => openHistoryItem(topicContinuation)); },
+                        }}
+                        onSendText={handleHubSend}
                         onContinue={() => {
                             leaveHub(() => setSurface('session'));
                         }}
@@ -2820,7 +3053,9 @@ export const LumiSpace: React.FC<LumiSpaceProps> = ({
                   initial={{ opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.3, delay: 0.16, ease: [0.22, 1, 0.36, 1] }}
-                  className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-4 md:px-8 pt-[4.75rem] pb-3"
+                  className={`flex-1 min-h-0 overflow-y-auto no-scrollbar px-4 md:px-8 pt-[4.75rem] pb-3 ${usesCompanionScene ? 'lumi-companion-feed' : ''}`}
+                  role={usesCompanionScene ? 'log' : undefined}
+                  aria-label={usesCompanionScene ? '聊天记录' : undefined}
                   ref={(el) => {
                       chatContainerRef.current = el; 
                         // #region agent log
@@ -2879,6 +3114,29 @@ export const LumiSpace: React.FC<LumiSpaceProps> = ({
                                 })()}
 
                                 {/* Text / System Message */}
+                                {msg.type === 'learning-status' && <div role="status" aria-live="polite" className="flex items-center gap-2 rounded-2xl bg-white px-4 py-3 text-sm text-slate-600"><Loader2 size={15} className="animate-spin text-violet-500" />{msg.text}</div>}
+                                {msg.learningResult && <LumiLearningQueryCard
+                                    result={msg.learningResult}
+                                    compact={usesCompanionScene}
+                                    showSuggestions={!usesCompanionScene || msg.id === latestLearningReplyId}
+                                    busy={isLumiReplying}
+                                    onQuery={(query, retry) => handleLearningAction(query, retry, retry ? msg.id : undefined)}
+                                    onPractice={openLearningPractice}
+                                    onVideo={(video, resume) => setLearningSelection({ kind: 'video', id: `${video.id}-${Date.now()}`, conversationId: activeHistoryId ?? 'free', video, resume })}
+                                />}
+                                {msg.learningVideoVisit && <LumiDemoVideoResult
+                                    visit={msg.learningVideoVisit}
+                                    askFeedbackFirst={Boolean(activeTopicConversation?.companionScene)}
+                                    active={!usesCompanionScene || msg.id === latestLearningReplyId}
+                                    onQuery={handleLearningAction}
+                                    onContinue={() => setLearningSelection({ kind: 'video', id: `${msg.learningVideoVisit!.video.id}-${Date.now()}`, conversationId: activeHistoryId ?? 'free', video: msg.learningVideoVisit!.video, resume: true })}
+                                />}
+                                {msg.learningPracticeOutcome && <LumiDemoPracticeResult
+                                    outcome={msg.learningPracticeOutcome}
+                                    active={!usesCompanionScene || msg.id === latestLearningReplyId}
+                                    onQuery={handleLearningAction}
+                                    onReview={() => setLearningSelection({ kind: 'practice', id: msg.learningPracticeOutcome!.id, questions: msg.learningPracticeOutcome!.questions, review: msg.learningPracticeOutcome })}
+                                />}
                                 {(msg.type === 'text' || msg.type === 'system' || (msg.type === 'quick-reply' && msg.text)) && (
                                     <div className="max-w-[85%]">
                                         <div className={`px-5 py-3 rounded-2xl text-sm font-medium leading-relaxed shadow-sm ${
@@ -3091,9 +3349,12 @@ export const LumiSpace: React.FC<LumiSpaceProps> = ({
                         {inlineDemoKind && <LumiInlineDemo
                             key={inlineDemoKind}
                             kind={inlineDemoKind}
+                            suggestionHost={inlineDemoSuggestionHost}
+                            onStopChange={(stop) => { inlineDemoStopRef.current = stop; setInlineDemoGenerating(Boolean(stop)); }}
                             initial={inlineDemoSnapshots.current[inlineDemoKind]}
                             onSnapshot={(snapshot) => { inlineDemoSnapshots.current[inlineDemoKind] = snapshot; }}
                             registerSend={(send) => { inlineDemoSendRef.current = send; }}
+                            onSaveSuccess={showBusyToast}
                             onPrefill={(text) => { setInputText(text); window.setTimeout(() => chatInputRef.current?.focus(), 0); }}
                             onContentChange={() => messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })}
                         />}
@@ -3123,8 +3384,8 @@ export const LumiSpace: React.FC<LumiSpaceProps> = ({
             {/* 3c. Input Area — 二级会话无底栏，用常规底边距 */}
             {!activeGame && !isHub && (
                 <div 
-                    className="shrink-0 z-30 px-4 md:px-8 flex justify-center pointer-events-auto"
-                    style={{ paddingBottom: 'max(1.5rem, env(safe-area-inset-bottom))' }}
+                    className={`shrink-0 z-30 px-4 md:px-8 flex justify-center pointer-events-auto ${usesCompanionScene ? 'lumi-companion-session-input' : ''}`}
+                    style={usesCompanionScene ? undefined : { paddingBottom: 'max(1.5rem, env(safe-area-inset-bottom))' }}
                     data-lumi-input-area
                     ref={(el) => {
                         // #region agent log
@@ -3140,6 +3401,8 @@ export const LumiSpace: React.FC<LumiSpaceProps> = ({
                 >
                     {/* bottom-24 对应导航栏高度，让输入框紧贴导航栏顶部 */}
                     <div className="w-full max-w-[620px] flex flex-col gap-2">
+                    {activeHistoryId === 'h-learning-query' && !messages.some(message => message.sender === 'user') && <div className="flex flex-wrap gap-1.5" aria-label="接着和小晤聊">{LEARNING_QUERY_PROMPTS.map(prompt => <button type="button" key={prompt} disabled={isLumiReplying || isSessionTurnLimited} onClick={() => handleLearningAction(prompt)} className="rounded-full border border-white/70 bg-white/95 px-2.5 py-1.5 text-xs text-violet-700 hover:bg-violet-50 disabled:opacity-50">{prompt}</button>)}</div>}
+                    {inlineDemoKind === 'print' && <div ref={setInlineDemoSuggestionHost} className="empty:hidden" data-testid="inline-demo-suggestions" />}
                     <div className={`w-full flex items-end gap-3 ${isSessionTurnLimited ? 'justify-center' : ''}`}>
                         {isSessionTurnLimited ? (
                             <div className="w-[min(100%,28rem)] rounded-2xl border border-amber-200 bg-amber-50/95 shadow-sm px-4 py-2 flex items-center gap-3">
@@ -3274,6 +3537,7 @@ export const LumiSpace: React.FC<LumiSpaceProps> = ({
                                             exit={{ opacity: 0 }}
                                             transition={{ duration: 0.15 }}
                                             type="text"
+                                            aria-label={usesCompanionScene ? '跟小晤说说' : undefined}
                                             className="flex-1 bg-transparent border-none outline-none text-gray-700 font-bold placeholder:text-gray-400 py-2.5"
                                             placeholder={pendingPhotos.length > 0 ? '补充说明' : '按住说话，或输入...'}
                                             value={inputText}
@@ -3287,6 +3551,12 @@ export const LumiSpace: React.FC<LumiSpaceProps> = ({
                                     )}
                                 </AnimatePresence>
                                 <div className="flex items-center gap-1.5 shrink-0">
+                                    {usesCompanionScene && <LumiChatTools />}
+                                    {inlineDemoKind && inlineDemoGenerating ? (
+                                        <button type="button" aria-label="停止生成" title="停止生成" onClick={() => inlineDemoStopRef.current?.()} className="flex h-9 w-9 items-center justify-center rounded-full bg-brand text-white shadow-sm transition-all hover:bg-brand-dark active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40">
+                                            <span aria-hidden="true" className="h-3 w-3 rounded-[2px] bg-current" />
+                                        </button>
+                                    ) : <>
                                     <button
                                         type="button"
                                         onClick={handleVoiceInput}
@@ -3304,6 +3574,7 @@ export const LumiSpace: React.FC<LumiSpaceProps> = ({
                                             <Send size={18} className="ml-0.5" />
                                         </button>
                                     ) : null}
+                                    </>}
                                 </div>
                             </div>
                         </motion.div>
@@ -3364,6 +3635,12 @@ export const LumiSpace: React.FC<LumiSpaceProps> = ({
                             </div>
 
                             <div className="flex-1 overflow-y-auto px-3 py-1 scroll-smooth">
+                                {usesCompanionScene && <div className="mb-3 rounded-lg bg-slate-50 p-2 text-xs text-slate-500">
+                                    <label htmlFor="companion-query-scenario" className="mb-1 block">学习查询演示</label>
+                                    <select id="companion-query-scenario" value={learningScenario} onChange={event => setLearningScenario(event.target.value as LearningQueryScenario)} className="w-full rounded-md border border-slate-200 bg-white p-1.5 text-slate-700">
+                                        <option value="ready">正常结果</option><option value="empty">没有匹配结果</option><option value="error">查询失败，可重试</option><option value="no-access">无查看权限</option>
+                                    </select>
+                                </div>}
                                 <h3 className="text-[10px] font-medium text-gray-400 tracking-wide mb-1.5 px-1.5">最近对话</h3>
                                 
                                 {visibleHistory.length === 0 ? (
@@ -3571,6 +3848,26 @@ export const LumiSpace: React.FC<LumiSpaceProps> = ({
                 />
             ) : null}
 
+            <LumiLearningWorkspace
+                selection={learningSelection}
+                onVideoReturn={recordLearningVideoReturn}
+                onVideoPractice={visit => { recordLearningVideoReturn(visit); openLearningPractice(buildLearningQueryResult('找一道移项的基础题', 'questions').questions); }}
+                onClose={() => { setLearningSelection(null); window.setTimeout(() => chatInputRef.current?.focus(), 80); }}
+                onFinish={outcome => {
+                    setSessionTouched(true);
+                    setTopicPractice(outcome);
+                    setLatestTopicActivity('practice');
+                    setLearningSelection(null);
+                    setMessages(current => [...current, { id: outcome.id, sender: 'lumi', type: 'learning-practice-result', text: `本次示例练习${outcome.total}题，答对${outcome.correct}题。`, learningPracticeOutcome: outcome }]);
+                }}
+            />
+            {isTopicEvidenceOpen && <div className="absolute inset-0 z-[180] flex items-center justify-center bg-slate-900/40 p-6" role="dialog" aria-modal="true" aria-label="话题推荐依据">
+                <section className="flex max-h-full w-full max-w-xl flex-col rounded-2xl bg-white p-5 text-slate-700 shadow-xl">
+                    <header className="mb-3 flex items-center justify-between gap-4"><h2 className="text-base font-bold">为什么推荐这些话题</h2><button type="button" aria-label="关闭推荐依据" onClick={() => setIsTopicEvidenceOpen(false)} className="rounded-full p-2 hover:bg-slate-100"><X size={18} /></button></header>
+                    <p className="mb-3 text-sm">{curiosityPack.status === 'exhausted' ? '这批话题已经展示完；有新学习或使用记录后，会重新推荐。' : topicModel.reason}</p>
+                    <div className="min-h-0 space-y-3 overflow-y-auto">{[...(openingTopic ? [openingTopic] : []), knowledgeTopic].map(card => <article key={card.id} className="rounded-xl border border-slate-200 p-3"><h3 className="text-sm font-semibold">{card.text}</h3>{!card.recommendation?.evidence.length && <p className="mt-1 text-xs text-slate-500">通用话题，不声称来自你的个人经历。</p>}{card.recommendation?.evidence.map(record => <p key={record.id} className="mt-2 text-xs leading-relaxed text-slate-600">{record.source} · {record.time} · {record.title}<br />{record.summary}</p>)}</article>)}</div>
+                </section>
+            </div>}
         </div>
     );
 };

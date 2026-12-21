@@ -1372,6 +1372,8 @@ function confirmSaveAndPublishHotRecommend() {
 
 function renderPage(route, params) {
   switch (route) {
+    case 'question-feedback': return renderQuestionFeedbackPage();
+    case 'school': case 'teacher-accounts': case 'student-accounts': case 'personnel-records': return renderSchoolPersonnelPage(route);
     case 'homework-management': return renderHomeworkManagementPage();
     case 'home-config': return renderHomeConfigPage(params);
     case 'cabinet-carousel': return renderCarouselConfigEditPage(params);
@@ -1408,4 +1410,3 @@ function renderPage(route, params) {
     default: return renderHomeConfigPage(params);
   }
 }
-

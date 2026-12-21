@@ -14,9 +14,14 @@ window.learningPageDemo = (() => {
   }
   function context(){const c=current();if(preview&&(!c||c.key!==preview.key||c.target!==preview.target)){restore();}if(!c)return null;return {key:c.key,title:c.title,choices,active:preview?.id||'',label:choices.find(x=>x.id===preview?.id)?.label||''};}
   function select(id){const c=current();if(!c||!choices.some(x=>x.id===id))return;if(preview)restore();preview={...c,id,nodes:[...c.target.childNodes]};
-    const content={loading:'<h3>正在加载学习数据</h3><div class="dw-skeleton"></div><div class="dw-skeleton"></div>', 'load-failed':'<h3>学习数据加载失败</h3><p>请检查网络后重试。</p><button onclick="learningPageDemo.restore();pageDemoTools.sync()">重试</button>',empty:'<h3>当前范围暂无学习记录</h3><p>本期未记录到学习活动，不代表没有学习。可恢复后切换时间或查看其他范围。</p>',delayed:'<h3>部分学习数据同步延迟</h3><p>本次同步结果暂缺，请稍后刷新。未知指标不计为 0。</p><p>学习活动：暂缺　首次作答：暂缺</p><button onclick="learningPageDemo.restore();pageDemoTools.sync()">刷新</button>',denied:'<h3>当前范围暂无查看权限</h3><p>无法查看本页的学习数据，请返回有效入口。</p>'}[id];
+    const report=c.target.querySelector('guardian-growth-report');
+    if(id==='empty'&&report?.previewEmpty){
+      preview.undo=report.previewEmpty();
+      return;
+    }
+    const content={loading:'<h3>正在加载学习数据</h3><div class="dw-skeleton"></div><div class="dw-skeleton"></div>', 'load-failed':'<h3>学习数据加载失败</h3><p>请检查网络后重试。</p><button onclick="learningPageDemo.restore();pageDemoTools.sync()">重试</button>',empty:'<h3>暂无学习记录</h3>',delayed:'<h3>部分学习数据同步延迟</h3><p>本次同步结果暂缺，请稍后刷新。未知指标不计为 0。</p><p>学习活动：暂缺　首次作答：暂缺</p><button onclick="learningPageDemo.restore();pageDemoTools.sync()">刷新</button>',denied:'<h3>当前范围暂无查看权限</h3><p>无法查看本页的学习数据，请返回有效入口。</p>'}[id];
     c.target.innerHTML='<section class="dw-demo-result">'+content+'</section>';
   }
-  function restore(){if(!preview)return;const old=preview;preview=null;old.target.replaceChildren(...old.nodes);}
+  function restore(){if(!preview)return;const old=preview;preview=null;if(old.undo){old.undo();return;}old.target.replaceChildren(...old.nodes);}
   return {context,select,restore};
 })();

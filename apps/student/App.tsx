@@ -1,3 +1,9 @@
+import { CompositionFlow } from './components/Dashboard/EssayShared/CompositionFlow';
+import { CoveragePracticeReview } from './components/SubjectMap/CoveragePracticeReview';
+import type { CompositionDemoScenario } from './components/Dashboard/EssayShared/compositionBoundaryDemo';
+import { ChineseEssayFlow } from './components/Dashboard/ChineseEssay/ChineseEssayFlow';
+import { EnglishEssayFlow } from './components/Dashboard/EnglishEssay/EnglishEssayFlow';
+import './styles/composition-host.css';
 
 import React, { useEffect, useState, useRef } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -22,10 +28,6 @@ import { CoinStoreModal } from './components/Store/CoinStoreModal';
 import type { ControlExceptionDemo } from './components/Teacher/data/controlExceptionDemo';
 import { DemoControls } from './components/Demo/DemoControls'; 
 import { DeviceLockDemo, type DemoLockType } from './components/Demo/DeviceLockDemo';
-import { createWorldLockNotification, type StudentNotification } from './data/studentNotifications';
-import { ChineseEssayFlow } from './components/Dashboard/ChineseEssay/ChineseEssayFlow';
-import { EnglishEssayFlow } from './components/Dashboard/EnglishEssay/EnglishEssayFlow';
-import './styles/composition-host.css';
 import { EssayLanguageDialog } from './components/EssayLab/EssayLanguageDialog';
 import { EssayLabContainer } from './components/EssayLab/EssayLabContainer';  
 import { LumiSpace } from './components/LumiSpace/LumiSpace';
@@ -43,6 +45,7 @@ import { OnboardingOverlay } from './components/Onboarding/OnboardingOverlay';
 import { WelcomeGift } from './components/Dashboard/WelcomeGift';
 import { AssessmentResult } from './components/Assessment/AssessmentResult';
 import { TeacherApp } from './components/Teacher/TeacherApp';
+import { InternalAdminApp } from './components/InternalAdmin/InternalAdminApp';
 import type { TeacherPortalRole } from './components/Teacher/data/teacherAccess';
 import { recordNodePracticeComplete, KG_PRACTICE_PENDING_KEY, kgReturnNodeKey } from './services/knowledgeTreeService';
 import { DashboardImmersive, type HomeRailTool } from './components/Dashboard/DashboardImmersive';
@@ -53,6 +56,7 @@ import { getGradeSubjects } from './data/subjectCatalog';
 import { loadAcademicContext, saveAcademicContext, getDefaultAcademicContext } from './services/academicContextStore';
 import { saveTextbookVersion } from './services/textbookVersionStore';
 import { SelfPracticePage } from './components/Dashboard/SelfPracticePage';
+import { TextbookPracticePage } from './components/SubjectMap/TextbookPracticePage';
 import { AfterclassPracticePage } from './components/Dashboard/AfterclassPracticePage';
 import { SyncStudyPickerPage } from './components/Dashboard/SyncStudyPickerPage';
 import { SyncStudySubjectPage } from './components/Dashboard/SyncStudySubjectPage';
@@ -112,6 +116,7 @@ function taskFromStartInfo(
     levelType: taskInfo.levelType,
     quizType: taskInfo.quizType,
     questionCount: taskInfo.questionCount,
+    practiceRequest: taskInfo.practiceRequest,
     practiceDifficulty: taskInfo.practiceDifficulty,
     practiceDifficultyLabel: taskInfo.practiceDifficultyLabel,
     practiceScenario: taskInfo.practiceScenario,
@@ -138,15 +143,18 @@ const fadeVariants = {
 
 const DEMO_TOOL_RAIL_WIDTH = 96;
 
+const demoEntryParams = new URLSearchParams(window.location.search);
+const requestedCompositionDemo = demoEntryParams.get('composition-demo');
+const initialCompositionDemo: CompositionDemoScenario | undefined = APP_CONFIG.features.demoControls && ['photos','history-count','history-age','submission','feedback','score'].includes(requestedCompositionDemo || '') ? requestedCompositionDemo as CompositionDemoScenario : undefined;
+const initialCompositionLanguage = initialCompositionDemo==='feedback'||demoEntryParams.get('language') === 'english' ? 'english' : 'chinese';
 const App: React.FC = () => {
   // --- Global Mode State ---
-  const [appMode, setAppMode] = useState<'student' | 'teacher'>('student');
+  const [appMode, setAppMode] = useState<'student' | 'teacher' | 'internal'>('student');
   const [controlException, setControlException] = useState<ControlExceptionDemo | undefined>();
   const [teacherEntryRole, setTeacherEntryRole] = useState<TeacherPortalRole>('teacher');
   const [demoLockScreen, setDemoLockScreen] = useState<DemoLockType | null>(null);
   const [lowBatteryDemoNext, setLowBatteryDemoNext] = useState<'reminder' | 'lock'>('reminder');
   const [worldLocked, setWorldLocked] = useState(false);
-  const [worldLockNotifications, setWorldLockNotifications] = useState<StudentNotification[]>([]);
 
   // --- Global Journey State ---
   const [journeyPhase, setJourneyPhase] = useState<UserJourneyPhase>('dashboard');
@@ -168,6 +176,7 @@ const App: React.FC = () => {
   // --- Dashboard State ---
   const [dayPlan, setDayPlan] = useState<DayPlan | null>(null);
   const [activeTab, setActiveTab] = useState('today');
+  const [practiceLinkOpen, setPracticeLinkOpen] = useState(() => ['unit', 'precision'].includes(new URLSearchParams(window.location.search).get('practice') || ''));
   const [currentTask, setCurrentTask] = useState<Task | null>(null);
   const [forceQuizOnly, setForceQuizOnly] = useState(false); // 控制是否跳过视频，直接做题
   const [activeSubject, setActiveSubject] = useState<SubjectType>('数学');
@@ -179,7 +188,9 @@ const App: React.FC = () => {
   useEffect(() => {
     if (activeSubject === '语文' || activeSubject === '英语') setPersonalizedView('map');
   }, [activeSubject]);
-  const [compositionLanguage, setCompositionLanguage] = useState<'chinese' | 'english' | 'choose' | null>(null);
+  const [compositionLanguage, setCompositionLanguage] = useState<'chinese' | 'english' | 'choose' | null>(initialCompositionDemo ? initialCompositionLanguage : null);
+  const [compositionDemo,setCompositionDemo]=useState<CompositionDemoScenario|undefined>(initialCompositionDemo);
+  const [compositionDemoRun,setCompositionDemoRun]=useState(0);
   const [currentUserPersona, setCurrentUserPersona] = useState<UserPersona>('average');
   const [learningStrategy, setLearningStrategy] = useState<'sync-mode' | 'exam-mode'>('sync-mode');
   const [isStoreOpen, setIsStoreOpen] = useState(false);
@@ -219,7 +230,7 @@ const App: React.FC = () => {
   const [achievementUnlockOverrides, setAchievementUnlockOverrides] = useState<Record<string, boolean>>({});
   const [lastQuizDemoResult, setLastQuizDemoResult] = useState<RewardGrantResult | null>(null);
   const [newbieLeagueOpenSignal, setNewbieLeagueOpenSignal] = useState(0);
-  // 星光学榜·状态 C：已获得 XP，但当前年级人数不足 19 人，本周榜单暂未开启
+  // 星光学榜：同年级只有本人时展示个人周成绩
   const [leagueSparse, setLeagueSparse] = useState(false);
   const [shouldSkipMapWizard, setShouldSkipMapWizard] = useState(false);
   const [openFocusSignal, setOpenFocusSignal] = useState(0);
@@ -452,8 +463,8 @@ const App: React.FC = () => {
   };
 
   const handleResetDemoData = () => {
+      setCompositionLanguage(null);
       setWorldLocked(false);
-      setWorldLockNotifications([]);
       resetDemoPersistentState();
       resetMockStateForDemo();
       setDonationStageDemoStatus('募集中');
@@ -495,7 +506,7 @@ const App: React.FC = () => {
       setDataVersion((version) => version + 1);
   };
 
-  // 演示：星光学榜·状态 C —— 已获得 XP，但年级人数不足 19 人，本周榜单暂未开启
+  // 演示：同年级只有本人，保留段位并展示个人成绩
   const handleDemoLeagueSparse = () => {
       resetBlockingOverlays();
       setAppMode('student');
@@ -710,6 +721,15 @@ const App: React.FC = () => {
       setForceQuizOnly(false);
       setJourneyPhase('dashboard');
 
+      // The direct entry owns its selection context; do not also reopen the ordinary practice page.
+      if (practiceLinkOpen) {
+          setIsSelfPracticeOpen(false);
+          setResumeView(null);
+          setPracticeReturnChoice(null);
+          setActiveTab('subject');
+          return;
+      }
+
       if (shouldReturnToPersonalizedPath) {
           expeditionSession.returnScreen = 'path';
           setPersonalizedLearningSignal((value) => value + 1);
@@ -824,7 +844,7 @@ const App: React.FC = () => {
   };
 
   const demoControls = APP_CONFIG.features.demoControls ? (
-    <DemoControls
+    <DemoControls onOpenCompositionScore={() => { setAppMode('student'); setJourneyPhase('dashboard'); setCompositionDemo('score'); setCompositionDemoRun(run=>run+1); setCompositionLanguage('chinese'); }} onOpenComposition={(language,scenario) => { setAppMode('student'); setJourneyPhase('dashboard'); setCompositionDemo(scenario); setCompositionDemoRun(run=>run+1); setCompositionLanguage(language); }}
       onControlException={scenario => { setControlException(scenario); setTeacherEntryRole('school-admin'); setAppMode('teacher'); }}
       onSwitchPersona={handlePersonaSwitch}
       onSwitchMode={setAppMode}
@@ -855,7 +875,6 @@ const App: React.FC = () => {
       onDemoWorldLockToggle={() => {
         const nextLocked = !worldLocked;
         setWorldLocked(nextLocked);
-        setWorldLockNotifications((current) => [createWorldLockNotification(nextLocked), ...current]);
       }}
     />
   ) : null;
@@ -874,6 +893,13 @@ const App: React.FC = () => {
             />
           </>
       );
+  }
+
+  if (appMode === 'internal') {
+    return <>
+      <InternalAdminApp onSwitchBack={() => setAppMode('student')} />
+      {demoControls}
+    </>;
   }
 
   return (
@@ -915,7 +941,7 @@ const App: React.FC = () => {
         {compositionLanguage === 'choose' ? (
           <EssayLanguageDialog onClose={() => setCompositionLanguage(null)} onSelect={setCompositionLanguage} />
         ) : compositionLanguage && <div className="composition-host" role="dialog" aria-modal="true" aria-label={compositionLanguage === 'chinese' ? '中文作文批改' : '英文作文批改'}>
-          {compositionLanguage === 'chinese' ? <ChineseEssayFlow studentId={currentUserPersona} onBack={() => setCompositionLanguage(null)} onScenarioChange={scenario => setCompositionLanguage(scenario === 'homework' ? null : scenario)} /> : <EnglishEssayFlow studentId={currentUserPersona} onBack={() => setCompositionLanguage(null)} onScenarioChange={scenario => setCompositionLanguage(scenario === 'homework' ? null : scenario)} />}
+          {compositionDemo ? <CompositionFlow key={compositionLanguage+':'+compositionDemo+':'+compositionDemoRun} language={compositionLanguage} demoScenario={compositionDemo} studentId={currentUserPersona} onBack={()=>setCompositionLanguage(null)} onScenarioChange={()=>setCompositionLanguage(null)}/> : compositionLanguage === 'chinese' ? <ChineseEssayFlow studentId={currentUserPersona} onBack={() => setCompositionLanguage(null)} onScenarioChange={scenario => setCompositionLanguage(scenario === 'homework' ? null : scenario)} /> : <EnglishEssayFlow studentId={currentUserPersona} onBack={() => setCompositionLanguage(null)} onScenarioChange={scenario => setCompositionLanguage(scenario === 'homework' ? null : scenario)} />}
         </div>}
         <AnimatePresence mode="popLayout" initial={false}>
             {journeyPhase === 'startup_animation' && (
@@ -980,7 +1006,7 @@ const App: React.FC = () => {
             )}
 
             {journeyPhase === 'dashboard' && (
-                <motion.div key="dashboard" variants={pushVariants} initial="initial" animate="animate" exit="exit" transition={{ type: 'spring', damping: 25, stiffness: 200 }} className="absolute inset-0 flex flex-col">
+                <motion.div inert={!!compositionLanguage || practiceLinkOpen} aria-hidden={compositionLanguage || practiceLinkOpen ? true : undefined} key="dashboard" variants={pushVariants} initial="initial" animate="animate" exit="exit" transition={{ type: 'spring', damping: 25, stiffness: 200 }} className="absolute inset-0 flex flex-col">
                     {activeTab !== 'today' && activeTab !== 'me' && activeTab !== 'partner' && !isPersonalizedSubpage && !(activeTab === 'subject' && mapMode === 'sync' && personalizedScreen === 'textbook-video') && (
                         <TopStatusBar 
                             key={`status-${dataVersion}`} 
@@ -1002,14 +1028,15 @@ const App: React.FC = () => {
                     {activeTab === 'today' ? (
                         <div className="flex-1 relative overflow-hidden">
                             <DashboardImmersive 
-                                showMoreAppsEntry={!demoLockScreen && !rewardAccount && !isDailyConquerActive && !isCharityPageOpen && !isTextbooksPageOpen && !isSettingsOpen && !isStoreOpen && !isReportOpen && !isMoodModalOpen && !isEssayLabOpen && !showQuestionBankModal && !isSelfPracticeOpen && !isLessonPracticeOpen && !isSyncStudyPickerOpen && !isSyncStudySubjectOpen && !showOnboardingOverlay && !showWelcomeGift}
+                                showMoreAppsEntry={!compositionLanguage && !isPersonalizedSubpage && !demoLockScreen && !rewardAccount && !isDailyConquerActive && !isCharityPageOpen && !isTextbooksPageOpen && !isSettingsOpen && !isStoreOpen && !isReportOpen && !isMoodModalOpen && !isEssayLabOpen && !showQuestionBankModal && !isSelfPracticeOpen && !isLessonPracticeOpen && !isSyncStudyPickerOpen && !isSyncStudySubjectOpen && !showOnboardingOverlay && !showWelcomeGift}
                                 key={`immersive-${currentUserPersona}-${newbieLeagueOpenSignal}-${dataVersion}`}
                                 userName={userName}
                                 userLevel={personaProgress.level}
                                 nextLevelXp={personaProgress.nextLevelXp}
                                 xp={userStats.xpToday}
                                 coins={userStats.coins}
-                                weeklyXp={currentUserPersona === 'newbie' ? userStats.weeklyXp : (userStats.weeklyXp || 2100)}
+                                weeklyXp={userStats.weeklyXp}
+                                totalXp={userStats.totalXp ?? userStats.xpToday}
                                 userPersona={currentUserPersona}
                                 userGrade={userGrade}
                                 schoolSystem={schoolSystem}
@@ -1033,9 +1060,8 @@ const App: React.FC = () => {
                                 onNotificationLayerOpenChange={setIsNotificationLayerOpen}
                                 onDiscoveryFullPageOpenChange={setIsDiscoveryFullPageOpen}
                                 worldLocked={worldLocked}
-                                worldLockNotifications={worldLockNotifications}
                                 onOpenHomeTool={handleOpenHomeTool}
-                                onOpenEssayLab={() => setCompositionLanguage('choose')}
+                                onOpenEssayLab={() => { setCompositionDemo(undefined); setCompositionLanguage('choose'); }}
                                 onGoStudy={() => {
                                     if (isJuniorGrade(userGrade, schoolSystem)) {
                                         setIsSyncStudyPickerOpen(true);
@@ -1170,8 +1196,8 @@ const App: React.FC = () => {
                     </div>
                     )}
                     <AnimatePresence initial={false}>
-                        {!isPersonalizedSubpage && !demoLockScreen && !rewardAccount && !isDailyConquerActive && !isMistakeVaultDetailOpen && !isSyncSectionPageOpen && !(activeTab === 'subject' && mapMode === 'sync' && personalizedScreen !== 'main') && !isCharityPageOpen && !isTextbooksPageOpen && !isCameraFlowOpen && !isTutorLayerOpen && !isNotificationLayerOpen && !isDiscoveryFullPageOpen && !isSettingsOpen && !isStoreOpen && !isReportOpen && !isMoodModalOpen && !isEssayLabOpen && !showQuestionBankModal && !isSelfPracticeOpen && !isLessonPracticeOpen && !isSyncStudyPickerOpen && !isSyncStudySubjectOpen && !isLumiChromeHidden && (
-                            <BottomNav activeTab={activeTab} onTabChange={setActiveTab} />
+                        {!compositionLanguage && !isPersonalizedSubpage && !demoLockScreen && !rewardAccount && !isDailyConquerActive && !isMistakeVaultDetailOpen && !isSyncSectionPageOpen && !(activeTab === 'subject' && mapMode === 'sync' && personalizedScreen !== 'main') && !isCharityPageOpen && !isTextbooksPageOpen && !isCameraFlowOpen && !isTutorLayerOpen && !isNotificationLayerOpen && !isDiscoveryFullPageOpen && !isSettingsOpen && !isStoreOpen && !isReportOpen && !isMoodModalOpen && !isEssayLabOpen && !showQuestionBankModal && !isSelfPracticeOpen && !isLessonPracticeOpen && !isSyncStudyPickerOpen && !isSyncStudySubjectOpen && !isLumiChromeHidden && (
+                            !practiceLinkOpen && <BottomNav activeTab={activeTab} onTabChange={setActiveTab} />
                         )}
                     </AnimatePresence>
                 </motion.div>
@@ -1266,6 +1292,12 @@ const App: React.FC = () => {
             defaultSubject={activeSubject}
             demoTrigger={null} 
         />
+
+        {practiceLinkOpen && <TextbookPracticePage
+            open={practiceLinkOpen && journeyPhase === 'dashboard'}
+            onBack={() => { setPracticeLinkOpen(false); setActiveTab('subject'); }}
+            onStart={handleSubjectMapStartLevel}
+        />}
 
         <SelfPracticePage
             open={isSelfPracticeOpen}
@@ -1483,4 +1515,6 @@ const App: React.FC = () => {
   );
 };
 
-export default App;
+export default function AppEntry() {
+  return new URLSearchParams(window.location.search).get('review') === 'coverage' ? <CoveragePracticeReview /> : <App />;
+}

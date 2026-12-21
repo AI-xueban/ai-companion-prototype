@@ -1,0 +1,195 @@
+/* Homepage invitations retain the original scene; formal dialogue has its own full page. */
+[data-companion-layout="continuous"]::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  top: 60px;
+  bottom: 76px;
+  left: 42%;
+  right: 3%;
+  border: 1px solid rgba(255, 255, 255, .85);
+  border-radius: 16px;
+  background: rgba(246, 247, 252, .95);
+  pointer-events: none;
+  opacity: 1;
+  transition: opacity .25s ease;
+}
+[data-companion-surface="invitation"]::after {
+  opacity: 0;
+}
+[data-companion-layout="continuous"] .lumi-companion-start {
+  top: 92px;
+  bottom: auto;
+  left: 44%;
+  right: 5%;
+  width: auto;
+  justify-content: flex-start;
+  gap: 14px;
+}
+[data-companion-layout="continuous"] .lumi-invitation-bubble {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  width: 100%;
+  border: 1px solid rgba(255, 255, 255, .9);
+  border-radius: 19px 19px 19px 5px;
+  background: rgba(252, 251, 255, .96);
+  padding: 17px 20px;
+}
+[data-companion-layout="continuous"] .lumi-invitation-bubble::before {
+  content: "";
+  position: absolute;
+  left: -6px;
+  top: 37px;
+  width: 13px;
+  height: 13px;
+  border-radius: 2px;
+  background: #fcfbff;
+  transform: rotate(45deg);
+}
+[data-companion-layout="continuous"] .lumi-invitation-name {
+  display: block;
+  margin-bottom: 9px;
+  color: #8270b0;
+  font-size: 12px;
+  font-weight: 600;
+}
+[data-companion-layout="continuous"] .lumi-companion-opening {
+  margin: 0;
+  width: 100%;
+  padding: 0;
+  color: #484c61;
+  font-size: 16px;
+  line-height: 1.7;
+  white-space: pre-line;
+}
+[data-companion-layout="continuous"] .lumi-knowledge-bubble::before {
+  top: 23px;
+}
+[data-lumi-page="chat"] {
+  background: #f7f8fc;
+  color: #41495d;
+}
+[data-lumi-page="chat"] .lumi-scene {
+  display: none;
+}
+[data-lumi-page="chat"] .lumi-page-header {
+  min-height: 65px;
+  background: #fff;
+  border-bottom: 1px solid #eceef4;
+}
+[data-lumi-page="chat"] .lumi-page-header button[aria-label="返回小晤首页"] {
+  order: -2;
+  width: 32px;
+  height: 32px;
+  box-shadow: none;
+}
+[data-lumi-page="chat"] .lumi-chat-page-title {
+  order: -1;
+  font-size: 16px;
+}
+[data-companion-layout="continuous"] .lumi-companion-start [aria-label="回复建议，选择后发送"] {
+  align-items: flex-start;
+  margin-top: 14px;
+}
+[data-companion-layout="continuous"] .lumi-companion-start [aria-label="回复建议，选择后发送"] > div {
+  justify-content: flex-start;
+}
+[data-companion-layout="continuous"] .lumi-companion-start [aria-label="回复建议，选择后发送"] button {
+  min-height: 34px;
+  border-color: #e8e1f1;
+  background: #f5f1fb;
+  color: #75638c;
+  font-weight: 500;
+}
+[data-companion-layout="continuous"] .lumi-companion-start [aria-label="回复建议，选择后发送"] button:first-child {
+  border-color: #6c5dd3;
+  background: #6c5dd3;
+  color: white;
+}
+[data-companion-layout="continuous"] .lumi-companion-start [aria-label="回复建议，选择后发送"] button:hover {
+  border-color: #9d8bd0;
+  background: #ede6fb;
+  color: #655297;
+}
+[data-companion-layout="continuous"] .lumi-companion-start [aria-label="回复建议，选择后发送"] button:first-child:hover {
+  background: #5b4cc4;
+  color: white;
+}
+[data-companion-layout="continuous"] .lumi-invitation-footer {
+  margin-top: 8px;
+}
+[data-companion-layout="continuous"] .lumi-companion-feed {
+  position: absolute;
+  top: 72px;
+  bottom: 158px;
+  left: 44%;
+  right: 5%;
+  padding: 4px 0 12px;
+  scrollbar-gutter: stable;
+}
+[data-companion-layout="continuous"] .lumi-companion-feed > div {
+  max-width: none;
+  padding-bottom: 0;
+}
+[data-companion-layout="continuous"] .lumi-companion-feed [aria-label="本次练习结果"],
+[data-companion-layout="continuous"] .lumi-companion-feed [aria-label="本次观看记录"] {
+  max-width: 100%;
+  padding: 12px;
+}
+[data-companion-layout="continuous"] .lumi-companion-start-input {
+  left: 9%;
+  right: 9%;
+  bottom: 20px;
+}
+[data-companion-layout="continuous"] .lumi-companion-session-input {
+  position: absolute;
+  left: 44%;
+  right: 5%;
+  bottom: 84px;
+  padding: 0;
+}
+[data-companion-layout="continuous"] .lumi-companion-session-input input {
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 400;
+}
+.lumi-query-compact {
+  width: 100%;
+  border-radius: 12px;
+  background: white;
+  padding: 13px;
+  color: #374151;
+  font-size: 14px;
+  line-height: 1.7;
+}
+.lumi-query-compact > .lumi-query-answer {
+  margin: 0;
+}
+.lumi-query-sources {
+  margin-top: 9px;
+  color: #64748b;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.lumi-query-sources > summary {
+  cursor: pointer;
+  color: #7763b4;
+  padding: 3px 0;
+}
+.lumi-query-sources > summary:focus-visible {
+  outline: 2px solid #8b80f9;
+  outline-offset: 3px;
+}
+.lumi-query-compact article {
+  padding: 10px;
+}
+.lumi-query-compact article > div:first-child > div:first-child {
+  width: 48px;
+  height: 38px;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-companion-layout="continuous"] * { scroll-behavior: auto; }
+  [data-companion-layout="continuous"]::after { transition: none; }
+}

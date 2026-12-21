@@ -46,11 +46,11 @@ native.retryHomeworkNotification(task.id,teacher.userId,true);assert.equal(nativ
 native.retryHomeworkNotification(task.id,teacher.userId);assert.equal(native.getHomeworkTask(task.id).notification.status,'pending');
 
 // Native teacher: custom title, mixed per-class recipients and time edits.
-const t=page('teacher/homework');t.data.scope=view;t.data.readOnly=false;t.data.draft={...t.data.draft,...input(),titleCustomized:true,classIds:['c1','c2'],recipientModes:{c1:'all',c2:'selected'},targetStudentIds:[]};
+const t=page('teacher/homework');t.data.mode='compose';t.data.scope=view;t.data.readOnly=false;t.data.draft={...t.data.draft,...input(),titleCustomized:true,classIds:['c1','c2'],recipientModes:{c1:'all',c2:'selected'},targetStudentIds:[]};
 // Draft lifecycle: another draft retains the first, storage failure cannot replace it.
-const drafts=page('teacher/homework');drafts.data.scope=view;drafts.data.readOnly=false;drafts.startCompose();drafts.changeTitle(event({},'第一份草稿'));drafts.newTeacherDraft();
+const drafts=page('teacher/homework');drafts.data.scope=view;drafts.data.readOnly=false;drafts.startCompose();drafts.changeTitle(event({},'第一份草稿'));drafts.saveComposeDraft();drafts.newTeacherDraft();
 assert.equal(drafts.data.otherDrafts.length,1);assert.equal(drafts.data.otherDrafts[0].title,'第一份草稿');
-drafts.changeTitle(event({},'第二份草稿'));drafts.resumeOtherDraft(event({id:drafts.data.otherDrafts[0].id}));assert.equal(drafts.data.draft.title,'第一份草稿');assert.equal(drafts.data.otherDrafts[0].title,'第二份草稿');
+drafts.changeTitle(event({},'第二份草稿'));drafts.saveComposeDraft();drafts.resumeOtherDraft(event({id:drafts.data.otherDrafts[0].id}));assert.equal(drafts.data.draft.title,'第一份草稿');assert.equal(drafts.data.otherDrafts[0].title,'第二份草稿');
 writeFailure=true;drafts.newTeacherDraft();assert.equal(drafts.data.draft.title,'第一份草稿');writeFailure=false;
 drafts.deleteTeacherDraft();assert.equal(drafts.data.hasDraft,true);assert.equal(drafts.data.draftDeleteOpen,true);assert.equal(drafts.data.draftDeleteTitle,'第一份草稿');drafts.closeDraftOverlay();assert.equal(drafts.data.hasDraft,true);drafts.deleteTeacherDraft();drafts.confirmDraftDeletion();assert.equal(drafts.data.hasDraft,false);
 drafts.openTeacherDrafts();assert.equal(drafts.data.draftRows.length,1);const nativeDraftId=drafts.data.draftRows[0].id;
@@ -69,9 +69,9 @@ for(const [name,controller] of [['teacher/homework',t],['guardian/homework',page
   for(const binding of template.matchAll(/(?:bind(?:tap|change|input|blur|load|touchstart|touchend|touchcancel)|catchtap|bind:[\w-]+)="([a-zA-Z]\w*)"/g))assert.equal(typeof controller[binding[1]],'function',`${name}: missing handler ${binding[1]}`);
 }
 t.refreshDraft();assert.equal(t.data.draft.title,'自定义多页任务');t.previewPublish();assert.match(t.data.composeError,/至少选择一人/);
-const c2=roster.DEMO_STUDENTS.find(s=>s.classId==='c2').id;t.data.draft.targetStudentIds=[c2];t.data.recognitionStale=false;t.previewPublish();assert.equal(t.data.previewTargetCount,roster.DEMO_STUDENTS.filter(s=>s.classId==='c1').length+1);assert.match(t.data.previewStudents,/部分 · 1 人/);
+const c2=roster.DEMO_STUDENTS.find(s=>s.classId==='c2').id;t.data.draft.targetStudentIds=[c2];t.data.recognitionStale=false;t.previewPublish();assert.equal(t.data.previewTargetCount,roster.DEMO_STUDENTS.filter(s=>s.classId==='c1').length+1);assert.equal(t.data.previewOpen,true);assert.equal(t.data.classes.find(row=>row.id==='c2').count,1);const previewDraft=JSON.stringify(t.data.draft);t.togglePreview();assert.equal(t.data.previewExpanded,true);t.togglePreview();assert.equal(t.data.previewExpanded,false);t.closePreview();assert.equal(JSON.stringify(t.data.draft),previewDraft);
 t.data.draft.supplementTouched=true;t.data.draft.submitDeadline=day(15);t.data.datePickerTarget='deadline';t.data.datePickerValue=day(4);t.confirmDatePicker();assert.equal(t.data.draft.submitDeadline,day(15));
-t.data.previewOpen=true;t.data.draft.deadline=day(-1);t.confirmPublish();assert.equal(t.data.previewOpen,false);assert.match(t.data.composeError,/截止时间已过/);
+t.data.previewOpen=true;t.data.draft.deadline=day(-1);const nativeDraftPreviewStorageBefore=JSON.stringify([...storage]);t.confirmPublish();assert.equal(t.data.previewOpen,true);assert.equal(JSON.stringify([...storage]),nativeDraftPreviewStorageBefore);t.closePreview();t.confirmPublish();assert.equal(t.data.previewOpen,false);assert.match(t.data.composeError,/截止时间已过/);
 
 // Native family: failed second photo is recoverable, and one atomic submission counts once.
 const active=native.publishHomework(input());profile={userId:'guardian-demo-001',displayName:'家长',roles:['guardian'],activeStudentId:child};
@@ -103,7 +103,7 @@ native.manageHomework(series.id,'stop',{reason:'课程调整',fromCycle:2},teach
 const phases=native.listHomeworkTasks().filter(t=>t.seriesId===series.seriesId);assert.equal(phases.length,3);assert.equal(phases.filter(t=>t.stoppedAt).length,2);assert.equal(native.getHomeworkTask(series.id).stoppedAt,undefined);
 
 // Browser controllers: the same recipient/time/management rules and multi-photo versions.
-const webStorage=new Map();let full=false;const web={document:{body:{},addEventListener(){},querySelector:()=>null,querySelectorAll:()=>[],getElementById:()=>null},MutationObserver:class{observe(){}},setTimeout:()=>1,clearTimeout(){},window:{homeworkGrading:rules,homeworkFilters:load('homeworkFilters'),homeworkLearning:load('homeworkLearning'),homeworkTutor:load('homeworkTutor'),confirm:()=>true,prompt:()=>''},schoolDemoRoster:roster,location:{search:'?review=1'},URLSearchParams,localStorage:{getItem:k=>webStorage.get(k)||null,setItem:(k,v)=>{if(full)throw Error('quota');webStorage.set(k,v);},removeItem:k=>webStorage.delete(k)},teacherDesk(){},parentRefresh(){},alert(){},URL:{}};
+const webStorage=new Map();let full=false;const web={header:title=>`<header><h2>${title}</h2></header>`,requestAnimationFrame(){},document:{body:{},addEventListener(){},querySelector:()=>null,querySelectorAll:()=>[],createElement:()=>({setAttribute(){},remove(){}}),getElementById:id=>id==='app'?({appendChild(){}}):null},MutationObserver:class{observe(){}},setTimeout:()=>1,clearTimeout(){},window:{homeworkGrading:rules,homeworkFilters:load('homeworkFilters'),homeworkLearning:load('homeworkLearning'),homeworkTutor:load('homeworkTutor'),confirm:()=>true,prompt:()=>''},schoolDemoRoster:roster,location:{search:'?review=1'},URLSearchParams,localStorage:{getItem:k=>webStorage.get(k)||null,setItem:(k,v)=>{if(full)throw Error('quota');webStorage.set(k,v);},removeItem:k=>webStorage.delete(k)},teacherDesk(){},parentRefresh(){},alert(){},URL:{}};
 let source=readFileSync(new URL('./homework-prototype.js',import.meta.url),'utf8').replace('    renderTeacher() {','    browseMediaForTest:()=>studentPhotoPages(), inspect:()=>store, draft:()=>draft, pending:()=>pendingUpload, stageSingleForTest:row=>{pendingUpload=row;uploadMessage="";}, renderTeacher() {');vm.runInNewContext(source,web);const p=web.window.homeworkPrototype;p.setScope({view:'subject',classIds:['c1','c2'],teacherId:teacher.userId});p.compose();p.setSubject('英语');p.setField('description','完成两页练习');p.applyRecognition();p.setUniformType('photo');p.setTitle('浏览器双页验收');p.setSubmitDeadline(day(14));p.setDeadline(day(4));assert.equal(p.draft().submitDeadline,day(14));p.nextCompose();p.nextCompose();p.publish();const wt=p.inspect().tasks.find(t=>t.title==='浏览器双页验收');assert.ok(wt);assert.ok(!wt.items[0].expectedPages);
 p.openParent(wt.id);assert.match(p.renderParent('孩子'),/hp-inline-instructions/);p.useParentChatDemoPhoto(0); // No source sheet is open; should be a no-op.
 p.fillParentDemoPhoto(wt.id,wt.items[0].id);p.useParentChatDemoPhoto(0);p.openParentPhotoSource(wt.id,wt.items[0].id);p.showParentChatPhotos(true);p.useParentChatDemoPhoto(1);assert.equal(p.pending().photos.length,2);
@@ -112,14 +112,14 @@ full=true;p.confirmUpload();assert.ok(p.pending());assert.equal(p.inspect().subm
 const restarted={...web,window:{...web.window}};vm.runInNewContext(source,restarted);const restored=restarted.window.homeworkPrototype;restored.openParent(wt.id);restored.renderParent('孩子');assert.equal(restored.inspect().submissions.find(r=>r.taskId===wt.id).photos.length,2);assert.ok(restored.inspect().submissions.find(r=>r.taskId===wt.id).questions.length,'Non-math multi-photo results must survive reload');
 p.openTeacher(wt.id);p.openTaskManagement();p.chooseManagement('withdraw');p.setManagementField('reason','验收撤回');p.saveTaskManagement();p.saveTaskManagement();assert.ok(p.inspect().tasks.find(t=>t.id===wt.id).withdrawnAt);p.openParent(wt.id);assert.match(p.renderParent('孩子'),/老师已撤回/);assert.doesNotMatch(p.renderParent('孩子'),/onclick="homeworkPrototype.confirmUpload/);
 // Browser draft navigation and quota failure mirror native behavior.
-web.confirm=()=>{throw Error('Native browser confirm must not be used for draft deletion');};p.compose();p.setTitle('网页第一稿');p.newTeacherDraft();p.setTitle('网页第二稿');p.toTeacherList();assert.doesNotMatch(p.renderTeacher(),/网页第一稿|新建另一份|删除当前草稿/);assert.match(p.renderTeacher(),/发布作业或打卡/);p.openTeacherDrafts();assert.match(p.renderTeacher(),/网页第一稿/);assert.match(p.renderTeacher(),/最近编辑排序/);assert.equal(p.getTeacherNavigation().title,'我的草稿');
+web.confirm=()=>{throw Error('Native browser confirm must not be used for draft deletion');};p.compose();p.setTitle('网页第一稿');p.saveComposeDraft();p.newTeacherDraft();p.setTitle('网页第二稿');p.saveComposeDraft();p.toTeacherList();assert.doesNotMatch(p.renderTeacher(),/网页第一稿|新建另一份|删除当前草稿/);assert.match(p.renderTeacher(),/发布作业或打卡/);p.openTeacherDrafts();assert.match(p.renderTeacher(),/网页第一稿/);assert.match(p.renderTeacher(),/最近编辑排序/);assert.equal(p.getTeacherNavigation().title,'我的草稿');
 const archiveEntry=[...webStorage.entries()].find(([k])=>k.endsWith(':archive'));let bank=JSON.parse(archiveEntry[1]);p.resumeOtherDraft(bank[0].id);assert.equal(p.draft().title,'网页第一稿');full=true;p.newTeacherDraft();assert.equal(p.draft().title,'网页第一稿');full=false;
 p.deleteTeacherDraft();assert.equal(p.draft().title,'网页第一稿');assert.match(p.renderTeacher(),/role="dialog"/);assert.match(p.renderTeacher(),/网页第一稿/);p.closeDraftOverlay();assert.equal(p.draft().title,'网页第一稿');p.deleteTeacherDraft();p.confirmDraftDeletion();assert.notEqual(p.draft().title,'网页第一稿');
 bank=JSON.parse(webStorage.get(archiveEntry[0]));const webDraftId=bank[0].id,countBefore=p.getTeacherDraftCount(),tasksBefore=p.inspect().tasks.length;p.openDraftMenu(webDraftId);p.requestDraftDeletion();full=true;p.confirmDraftDeletion();assert.match(p.renderTeacher(),/删除失败，草稿仍保留/);assert.match(p.renderTeacher(),/role="dialog"/);assert.equal(p.getTeacherDraftCount(),countBefore);full=false;p.closeDraftOverlay();
 p.deleteOtherDraft(webDraftId);bank[0].saved.updatedAt=Date.now()+2;webStorage.set(archiveEntry[0],JSON.stringify(bank));p.confirmDraftDeletion();assert.match(p.renderTeacher(),/已变化/);p.closeDraftOverlay();p.deleteOtherDraft(webDraftId);p.confirmDraftDeletion();assert.equal(p.getTeacherDraftCount(),countBefore-1);assert.equal(p.inspect().tasks.length,tasksBefore,'Draft deletion must preserve published tasks');
 const survivingArchive=webStorage.get(archiveEntry[0]);webStorage.set(archiveEntry[0],'invalid-json');p.retryDraftList();assert.match(p.renderTeacher(),/草稿暂时无法读取/);webStorage.set(archiveEntry[0],survivingArchive);p.retryDraftList();assert.doesNotMatch(p.renderTeacher(),/草稿暂时无法读取/);
 // Draft selection: cancel is non-destructive; failed/stale batches preserve drafts.
-p.newTeacherDraft();p.setTitle('批量草稿甲');p.newTeacherDraft();p.setTitle('批量草稿乙');p.openTeacherDrafts();
+p.newTeacherDraft();p.setTitle('批量草稿甲');p.saveComposeDraft();p.newTeacherDraft();p.setTitle('批量草稿乙');p.saveComposeDraft();p.openTeacherDrafts();
 const batchCount=p.getTeacherDraftCount(),batchArchive=JSON.parse(webStorage.get(archiveEntry[0])),batchId=batchArchive.find(row=>row.saved.draft.title==='批量草稿甲').id;
 p.toggleDraftEditing();assert.match(p.renderTeacher(),/role="checkbox"/);assert.doesNotMatch(p.renderTeacher(),/继续编辑 ›/);p.toggleDraftSelection(batchId);p.toggleDraftSelection('current');assert.match(p.renderTeacher(),/已选 2 份/);
 p.toggleDraftEditing();assert.equal(p.getTeacherDraftCount(),batchCount);assert.doesNotMatch(p.renderTeacher(),/role="checkbox"/);
@@ -396,11 +396,11 @@ console.log('PASS question entry: all/correct/wrong/pending scope, stale-roster 
 
 // Confirmed decisions: actual teacher controller accepts audio in both type-setting modes.
 profile=teacher;view={view:'subject',classId:'c1',period:'7d',grade:'all'};
-const audioTeacher=page('teacher/homework');audioTeacher.data.scope=view;audioTeacher.data.readOnly=false;
+const audioTeacher=page('teacher/homework');audioTeacher.data.mode='compose';audioTeacher.data.scope=view;audioTeacher.data.readOnly=false;
 audioTeacher.data.draft={...audioTeacher.data.draft,...input(),title:'原生录音发布验收',titleCustomized:true,recipientModes:{c1:'all'},attachments:[{id:'ready-document',name:'要求.pdf',path:'/saved/要求.pdf',type:'file',size:10,source:'微信',uploadState:'complete',previewState:'pending'}]};
 audioTeacher.selectUniformType(event({type:'audio'}));assert.equal(audioTeacher.data.draft.items[0].submitType,'audio');assert.equal(audioTeacher.data.draft.items[0].gradingEnabled,false);
 audioTeacher.selectItemType(event({index:0,type:'photo'}));audioTeacher.data.draft.items[0].gradingEnabled=true;audioTeacher.selectItemType(event({index:0,type:'audio'}));assert.equal(audioTeacher.data.draft.items[0].gradingEnabled,false);
-audioTeacher.previewPublish();assert.equal(audioTeacher.data.previewOpen,true);assert.doesNotMatch(audioTeacher.data.previewItems[0].type,/自动批改/);audioTeacher.confirmPublish();assert.equal(audioTeacher.data.mode,'success');
+audioTeacher.previewPublish();assert.equal(audioTeacher.data.previewOpen,true);assert.equal(audioTeacher.data.draftItems[0].gradingEnabled,false);audioTeacher.closePreview();audioTeacher.confirmPublish();assert.equal(audioTeacher.data.mode,'success');
 const audioNative=native.listHomeworkTasks().find(task=>task.title==='原生录音发布验收');assert.equal(audioNative.items[0].submitType,'audio');assert.equal(audioNative.attachments[0].previewState,'pending');
 p.setScope({view:'subject',classIds:['c1','c2'],teacherId:teacher.userId});p.compose();p.setField('description','朗读课文并提交录音');p.applyRecognition();p.setUniformType('audio');p.setTitle('浏览器录音发布验收');p.quickDeadline(2);p.nextCompose();p.nextCompose();p.publish();const audioWeb=p.inspect().tasks.find(task=>task.title==='浏览器录音发布验收');assert.equal(audioWeb.items[0].type,'audio');assert.equal(audioWeb.items[0].gradingEnabled,false);assert.equal(audioWeb.items[0].required,true);
 console.log('PASS confirmed audio controllers: browser/native teacher publishing, uniform/per-item choices, no grading, all-required and READY-original/pending-preview publish.');
@@ -532,12 +532,20 @@ assert.equal(native.keepHomeworkFeedback(feedbackTask.id,child,'photo',fq.id,fv,
 const resolvedNative=native.getStudentSubmissions(feedbackTask.id,child).find(r=>r.itemId==='photo').questions[0];assert.equal(resolvedNative.correct,fq.correct);assert.equal(resolvedNative.parentFeedback.status,'resolved');
 assert.equal(native.submitHomeworkFeedback(feedbackTask.id,child,'photo',fq.id,fv,'其他','补充反馈'),true);
 console.log('PASS native feedback: version guard, duplicate suppression, teacher ownership, resolved reply and follow-up.');
+// Backend review and a message may coexist on one question; only an explicit feedback action replies.
+const overlapStore=storage.get('demo_homework_v1'),overlapRecord=overlapStore.submissions.find(r=>r.taskId===feedbackTask.id&&r.studentId===child),overlapQ=overlapRecord.questions[0];overlapQ.state='review';delete overlapQ.reviewReason;storage.set('demo_homework_v1',overlapStore);
+assert.equal(native.confirmMockReview(feedbackTask.id,overlapQ.id,true,'后台疑似错误核实',teacher.userId,[child],{itemId:'photo',version:fv,signature:rules.gradingSignature(overlapQ)}),true);
+const reviewedNative=native.getStudentSubmissions(feedbackTask.id,child).find(r=>r.itemId==='photo').questions[0];assert.equal(reviewedNative.state,'confirmed');assert.equal(reviewedNative.parentFeedback.status,'pending','Backend review must preserve the pending parent message');
+assert.equal(native.confirmMockReview(feedbackTask.id,reviewedNative.id,true,'已处理家长反馈',teacher.userId,[child],{itemId:'photo',version:fv,signature:rules.gradingSignature(reviewedNative),feedback:true}),true);
+assert.equal(native.getStudentSubmissions(feedbackTask.id,child).find(r=>r.itemId==='photo').questions[0].parentFeedback.status,'resolved');
+console.log('PASS native origin isolation: backend review preserves messages; explicit feedback processing resolves them.');
+
 
 // Approved continuous single-question browsing: queue remains stable after a verdict change.
 p.setScope({view:'subject',classIds:['c1','c2'],teacherId:teacher.userId});p.openTeacher('grading-demo-v1');
 let browseQuestion='',browseIds=[];
 for(const q of webQuestionIds){p.openGradeQuestion(q);p.filterGradeStudents('correct');const ids=Array.from(p.renderTeacher().matchAll(/openQuestionAnswer\((?:'|&quot;)([^'&]+)/g),m=>m[1]);if(ids.length>1){browseQuestion=q;browseIds=ids;break;}}
-assert.ok(browseIds.length>1);p.openQuestionAnswer(browseIds[0]);p.reviewCurrentAnswer();assert.match(p.renderTeacher(),/简要说明核对结果/);p.setGradeReviewDecision(false);p.confirmGradeReview();assert.match(p.renderTeacher(),/请填写复核说明/);p.setGradeReviewReason('已核对原图，计算结果错误');full=true;p.confirmGradeReview();assert.match(p.renderTeacher(),/已核对原图，计算结果错误/);assert.match(p.renderTeacher(),/失败/);full=false;p.confirmGradeReview();assert.equal(p.getTeacherMode(),'answer');assert.ok(p.renderTeacher().includes('1 / '+browseIds.length));p.changeQuestionStudent(1);assert.ok(p.renderTeacher().includes('2 / '+browseIds.length));p.openAnswerWhole();p.backToStudents();assert.equal(p.getTeacherMode(),'answer');assert.ok(p.renderTeacher().includes('2 / '+browseIds.length));p.backToQuestionList();assert.doesNotMatch(p.renderTeacher(),new RegExp('data-student-id="'+browseIds[0]+'"'));assert.match(p.renderTeacher(),/错误率/);
+assert.ok(browseIds.length>1);p.openQuestionAnswer(browseIds[0]);p.reviewCurrentAnswer();assert.match(p.renderTeacher(),/说明原作答判对或判错的依据/);p.setGradeReviewDecision(false);p.confirmGradeReview();assert.match(p.renderTeacher(),/请填写复核说明/);p.setGradeReviewReason('已核对原图，计算结果错误');full=true;p.confirmGradeReview();assert.match(p.renderTeacher(),/已核对原图，计算结果错误/);assert.match(p.renderTeacher(),/失败/);full=false;p.confirmGradeReview();assert.equal(p.getTeacherMode(),'answer');assert.ok(p.renderTeacher().includes('1 / '+browseIds.length));p.changeQuestionStudent(1);assert.ok(p.renderTeacher().includes('2 / '+browseIds.length));p.openAnswerWhole();p.backToStudents();assert.equal(p.getTeacherMode(),'answer');assert.ok(p.renderTeacher().includes('2 / '+browseIds.length));p.backToQuestionList();assert.doesNotMatch(p.renderTeacher(),new RegExp('data-student-id="'+browseIds[0]+'"'));assert.match(p.renderTeacher(),/错误率/);
 // Native uses a snapshot, preserves the current student and restores the same single-question viewer.
 profile=teacher;view={view:'subject',classId:'c1',period:'7d',grade:'all'};const nativeBrowse=page('teacher/homework');nativeBrowse.data.scope=view;nativeBrowse.data.readOnly=false;nativeBrowse.openTask('grading-demo-v1');
 const nativeQ=nativeBrowse.data.summary.questionRows[0].id;nativeBrowse.openGradeQuestion(event({id:nativeQ}));const nativeIds=nativeBrowse.data.gradeStudents.map(r=>r.id);assert.ok(nativeIds.length>1);nativeBrowse.openQuestionAnswer(event({id:nativeIds[0]}));assert.equal(nativeBrowse.data.mode,'answer');nativeBrowse.reviewQuestionAnswer();assert.equal(nativeBrowse.data.reviewDraft.reason,'');nativeBrowse.setReviewDecision(event({value:'false'}));nativeBrowse.setReviewReason(event({},'已核对，计算错误'));writeFailure=true;nativeBrowse.saveReview();assert.ok(nativeBrowse.data.reviewDraft);assert.match(nativeBrowse.data.reviewDraft.error,/保存失败/);writeFailure=false;nativeBrowse.saveReview();assert.equal(nativeBrowse.data.answerStudentId,nativeIds[0]);nativeBrowse.moveQuestionStudent(1);assert.equal(nativeBrowse.data.answerStudentId,nativeIds[1]);nativeBrowse.openAnswerWhole();nativeBrowse.backToStudents();assert.equal(nativeBrowse.data.mode,'answer');assert.equal(nativeBrowse.data.answerStudentId,nativeIds[1]);
@@ -548,19 +556,71 @@ p.openTeacher('grading-demo-v1');p.openStudents('unsubmitted');assert.doesNotMat
 nativeBrowse.setData({mode:'students'});const nativeEmpty=roster.DEMO_STUDENTS.find(s=>nativeBrowse.data.selectedTask.classIds.includes(s.classId)&&!native.getStudentSubmissions('grading-demo-v1',s.id).length);assert.ok(nativeEmpty);nativeBrowse.openStudent(event({id:nativeEmpty.id}));assert.equal(nativeBrowse.data.mode,'students');p.openStudents('completed');assert.match(p.renderTeacher(),/查看提交 ›/);
 console.log('PASS missing roster: no view link, no click action, guarded entry and submitted records still accessible.');
 
-// Overview is explicitly limited to graded attempts, excluding review/pending and unrelated task types.
-p.openTeacher('grading-demo-v1');assert.match(p.renderTeacher(),/已批改统计/);assert.match(p.renderTeacher(),/已批改 \d+ 题次/);p.openTeacher(audioWeb.id);assert.doesNotMatch(p.renderTeacher(),/已批改统计/);
+// Overview counts students; the separate accuracy metrics still use valid question results.
+p.openTeacher('grading-demo-v1');assert.match(p.renderTeacher(),/aria-label="批改情况"/);assert.match(p.renderTeacher(),/\d+ 人的作业待复核|已批 \d+\/\d+ 人|\d+人已批改/);p.openTeacher(audioWeb.id);assert.doesNotMatch(p.renderTeacher(),/aria-label="批改情况"/);
 nativeBrowse.openTask('grading-demo-v1');const gradedCount=native.getTaskStudentRows(nativeBrowse.data.selectedTask).flatMap(r=>r.submissions).flatMap(r=>r.questions).filter(rules.isFormalGrade);assert.equal(nativeBrowse.data.gradedOverview.total,gradedCount.length);assert.equal(nativeBrowse.data.gradedOverview.correct,gradedCount.filter(q=>q.correct).length);assert.equal(nativeBrowse.data.gradedOverview.wrong,gradedCount.filter(q=>!q.correct).length);
 console.log('PASS graded overview: scoped formal grades only and no grading card for audio-only tasks.');
 
 // Summary state demos are reversible and use actual grading states, not fake percentages.
 p.openTeacher('grading-demo-v1');const overviewSnapshot=JSON.stringify(p.inspect().submissions.filter(r=>r.taskId==='grading-demo-v1'));
-for(const [id,title] of [['queued','等待批改'],['processing','正在批改'],['partial','正确率'],['unknown','完成时间暂无法估算'],['delayed','批改时间较长'],['failed','批改失败'],['review','待教师复核'],['done','正确率']]){p.applyPageDemo('grade-overview-'+id,'teacher');const html=p.renderTeacher();assert.ok(html.includes(title),id);if(['queued','processing','unknown','delayed','failed','review'].includes(id))assert.ok(!html.includes("<span>正确率</span>"));p.restorePageDemo('teacher');assert.equal(JSON.stringify(p.inspect().submissions.filter(r=>r.taskId==='grading-demo-v1')),overviewSnapshot);}
+for(const [id,title,copy] of [
+  ['queued','排队等待中','预计还需 1—2 分钟开始批改'],
+  ['processing','正在批改','预计还需 1—2 分钟完成批改'],
+  ['partial','正确率','正在批改'],
+  ['unknown','正在批改','完成时间暂无法估算'],
+  ['delayed','正在批改','批改时间较长'],
+  ['failed','批改失败','暂无已批改结果'],
+  ['review','人的作业待复核','暂无已批改结果'],
+  ['done','人已批改','正确率'],
+]){
+  p.applyPageDemo('grade-overview-'+id,'teacher');
+  const html=p.renderTeacher();
+  assert.ok(html.includes(title)&&html.includes(copy),id);
+  if(id!=='partial'&&id!=='done'){
+    assert.match(html,/暂无已批改结果/);
+    assert.doesNotMatch(html,/<span>正确率<\/span>|<span>判错题次<\/span>/);
+  }
+  p.restorePageDemo('teacher');
+  assert.equal(JSON.stringify(p.inspect().submissions.filter(r=>r.taskId==='grading-demo-v1')),overviewSnapshot);
+}
+const queueStatus=rules.gradingOverviewStatus([{...reliable,questions:[{state:'queued'}]}],waitNow);
+assert.match(queueStatus.text,/开始批改时间暂无法估算。预计 3—5 分钟内完成批改（含排队）/);
+const mixedStatus=rules.gradingOverviewStatus([
+  {...reliable,questions:[{state:'queued'}],gradingWaitEstimate:{...reliable.gradingWaitEstimate,queueMinMinutes:1,queueMaxMinutes:2}},
+  {...reliable,questions:[{state:'processing'}]},
+],waitNow);
+assert.match(mixedStatus.text,/排队内容，预计还需 1—2 分钟开始批改。批改中的内容，预计还需 3—5 分钟完成批改/);
+assert.equal(rules.gradingOverviewStatus([]),null);
+const studentProgress = rules.teacherGradingProgress([
+  {studentId:'first',itemId:'one',questions:[{state:'confirmed'},{state:'confirmed'}]},
+  {studentId:'first',itemId:'two',questions:[{state:'confirmed'}]},
+  {studentId:'second',itemId:'one',questions:[{state:'review'},{state:'review'}]},
+  {studentId:'second',itemId:'two',questions:[{state:'confirmed'}]},
+], waitNow);
+assert.equal(studentProgress.label,'已批 1/2 人');
+assert.deepEqual(Array.from(studentProgress.reviewIds),['second']);
+assert.equal(rules.teacherListGradingStatus(studentProgress).action,'review');
+assert.equal(rules.teacherListGradingStatus(studentProgress).label,'待复核 1 人');
+const queuedProgress = rules.teacherGradingProgress([{...reliable,questions:[{state:'queued'}]}],waitNow);
+assert.equal(rules.teacherListGradingStatus(queuedProgress).label,'排队中');
+assert.equal(rules.teacherListGradingStatus(rules.teacherGradingProgress([{...reliable,questions:[{state:'processing'}]}],waitNow)).label,'批改中');
+assert.equal(rules.teacherListGradingStatus(rules.teacherGradingProgress([{...reliable,questions:[{state:'confirmed'}]}],waitNow)).action,'results');
+assert.equal(rules.teacherTaskWindow({deadline:'2026-01-01 08:00',submitDeadline:'2026-01-01 18:00'},Date.parse('2026-01-01T12:00')).label,'可补交');
 console.log('PASS overview states: queue, processing, partial, unknown, delay, failure, review, completed and snapshot restoration.');
 // Whole-task and item entry share the same question route; wrong-only entry keeps existing browsing.
-p.openTeacher('grading-demo-v1');assert.match(p.renderTeacher(),/按题查看 ›/);p.openQuestionResults();const wholeQuestions=p.renderTeacher();assert.match(wholeQuestions,/全部作业项/);const browseTask=p.inspect().tasks.find(t=>t.id==='grading-demo-v1');for(const item of browseTask.items.filter(i=>i.gradingEnabled===true)){p.openQuestionResults(item.id);assert.match(p.renderTeacher(),new RegExp("filterQuestionResults\\('"+item.id+"'\\)\\\" aria-pressed=\\\"true"));}p.openQuestionResults();assert.match(p.renderTeacher(),/filterQuestionResults\('all'\)" aria-pressed="true"/);nativeBrowse.openTask('grading-demo-v1');nativeBrowse.openItemGrades(event({id:'all'}));assert.equal(nativeBrowse.data.gradingItemId,'all');const allCount=nativeBrowse.data.summary.questionRows.length;assert.ok(allCount>0);for(const item of nativeBrowse.data.selectedTask.items.filter(i=>i.gradingEnabled!==false)){nativeBrowse.openItemGrades(event({id:item.id}));assert.ok(nativeBrowse.data.summary.questionRows.length<=allCount);}console.log('PASS question entry: whole task, individual item and native scope parity.');
+p.openTeacher('grading-demo-v1');assert.match(p.renderTeacher(),/查看全部批改 ›/);
+p.openQuestionResults();assert.match(p.renderTeacher(),/全部作业/);
+const browseTask=p.inspect().tasks.find(t=>t.id==='grading-demo-v1');
+for(const item of browseTask.items.filter(i=>i.gradingEnabled===true)){
+  p.openQuestionResults(item.id);assert.ok(p.renderTeacher().includes('value="'+item.id+'" selected'));
+}
+p.openQuestionResults();assert.match(p.renderTeacher(),/value="all" selected/);
+p.filterResultQuestions('wrong');assert.match(p.renderTeacher(),/aria-pressed="true" onclick="homeworkPrototype.filterResultQuestions\('wrong'\)"/);
+p.selectDetailClass('c1');assert.match(p.renderTeacher(),/aria-label="批改作业范围"/);
+p.filterResultQuestions('all');
+nativeBrowse.openTask('grading-demo-v1');nativeBrowse.openItemGrades(event({id:'all'}));assert.equal(nativeBrowse.data.gradingItemId,'all');const allCount=nativeBrowse.data.summary.questionRows.length;assert.ok(allCount>0);for(const item of nativeBrowse.data.selectedTask.items.filter(i=>i.gradingEnabled!==false)){nativeBrowse.openItemGrades(event({id:item.id}));assert.ok(nativeBrowse.data.summary.questionRows.length<=allCount);}console.log('PASS question entry: whole task, individual item and native scope parity.');
 const feedbackCurrentRecord=p.inspect().submissions.find(r=>r.taskId===closureTask.id&&r.studentId===webChild&&r.itemId===closureNew.itemId&&r.version===2);const feedbackCurrentQuestion=feedbackCurrentRecord.questions.find(q=>q.id===closureQuestion.id);
-p.openTeacher(closureTask.id);p.openCorrectionList('pending');p.openTeacherCorrection(webChild,closureNew.itemId,closureQuestion.id);assert.match(p.renderTeacher(),/原作答[\s\S]*本次订正/);p.setCorrectionDecision('again');p.setCorrectionComment('');p.sendCorrectionFeedback();assert.match(p.renderTeacher(),/填写修改建议/);assert.equal(feedbackCurrentQuestion.parentCorrections.at(-1).teacherFeedback,undefined);p.setCorrectionDecision('pass');p.toggleCorrectionLike();p.setCorrectionComment('有进步');const unchanged=feedbackCurrentQuestion.correct;p.sendCorrectionFeedback();assert.equal(feedbackCurrentQuestion.parentCorrections.at(-1).teacherFeedback.result,'pass');assert.equal(feedbackCurrentQuestion.correct,unchanged);p.openConsoleTask('parent',0,true);p.openParentQuestion(closureNew.itemId,closureQuestion.id);assert.match(p.renderParent('孩子'),/有进步/);p.openTeacher(closureTask.id);p.openTeacherCorrection(webChild,closureNew.itemId,closureQuestion.id);feedbackCurrentQuestion.parentCorrections.push({at:'2099-01-01T00:00:00Z',version:2,text:'新订正',images:[]});p.sendCorrectionFeedback();assert.match(p.renderTeacher(),/订正已更新/);assert.equal(feedbackCurrentQuestion.parentCorrections.at(-1).teacherFeedback,undefined);p.closeCorrectionList();console.log('PASS correction feedback: side-by-side content, required advice, parent feedback, original verdict retained and stale correction guard.');
+p.openTeacher(closureTask.id);p.openCorrectionList('pending');p.openTeacherCorrection(webChild,closureNew.itemId,closureQuestion.id);assert.match(p.renderTeacher(),/本次订正[\s\S]*原作答/);p.setCorrectionDecision('again');p.setCorrectionComment('');p.sendCorrectionFeedback();assert.match(p.renderTeacher(),/填写修改建议/);assert.equal(feedbackCurrentQuestion.parentCorrections.at(-1).teacherFeedback,undefined);p.setCorrectionDecision('pass');p.toggleCorrectionLike();p.setCorrectionComment('有进步');const unchanged=feedbackCurrentQuestion.correct;p.sendCorrectionFeedback();assert.equal(feedbackCurrentQuestion.parentCorrections.at(-1).teacherFeedback.result,'pass');assert.equal(feedbackCurrentQuestion.correct,unchanged);p.openConsoleTask('parent',0,true);p.openParentQuestion(closureNew.itemId,closureQuestion.id);assert.match(p.renderParent('孩子'),/有进步/);p.openTeacher(closureTask.id);p.openTeacherCorrection(webChild,closureNew.itemId,closureQuestion.id);feedbackCurrentQuestion.parentCorrections.push({at:'2099-01-01T00:00:00Z',version:2,text:'新订正',images:[]});p.sendCorrectionFeedback();assert.match(p.renderTeacher(),/订正已更新/);assert.equal(feedbackCurrentQuestion.parentCorrections.at(-1).teacherFeedback,undefined);p.closeCorrectionList();console.log('PASS correction feedback: current submission first, on-demand reference, required advice, parent feedback, original verdict retained and stale correction guard.');
 // Guided demo setup and list curation must preserve all existing business records.
 const beforeGuide=JSON.stringify({tasks:p.inspect().tasks,submissions:p.inspect().submissions});
 p.setScope({view:'subject',classIds:['c1'],teacherId:teacher.userId});
@@ -578,3 +638,21 @@ demoWindow.demoWorkspace.enabled=false;demoContext.location.search='';
 assert.equal(demoWindow.homeworkDemoConsole.filterTasks(demoTasks),demoTasks);
 console.log('PASS guided demo: new draft preserves tasks/submissions, curated view is non-mutating, normal mode keeps all data.');
 p.openTeacher(closureTask.id);p.openTeacherCorrection(webChild,closureNew.itemId,closureQuestion.id);p.setCorrectionDecision('pass');p.toggleCorrectionLike(2);p.sendCorrectionFeedback();assert.equal(feedbackCurrentQuestion.parentCorrections.at(-1).teacherFeedback.encouragement,'👏 认真订正');p.openTeacherCorrection(webChild,closureNew.itemId,closureQuestion.id);p.toggleCorrectionLike(2);p.sendCorrectionFeedback();assert.equal(feedbackCurrentQuestion.parentCorrections.at(-1).teacherFeedback.liked,false);assert.equal(feedbackCurrentQuestion.parentCorrections.at(-1).teacherFeedback.encouragement,'');console.log('PASS encouragement: selected label persists, second click removes optional encouragement.');
+
+// Confirmed item editor: transient edits never change the saved or preview draft.
+const editor=page('teacher/homework');editor.data.hasDraft=true;editor.data.scope=view;editor.data.readOnly=false;editor.data.mode='compose';editor.data.draft={...editor.data.draft,...input(),titleCustomized:true};editor.refreshDraft();editor.saveTeacherDraft(true);
+const editorBefore=JSON.stringify(editor.data.draft),editorStorage=JSON.stringify([...storage]);
+editor.openItemEditor();editor.editItemTitle(event({index:0},'未保存的文字'));editor.editItemType(event({index:0,type:'video'}));editor.onHide();
+assert.equal(JSON.stringify(editor.data.draft),editorBefore);assert.equal(JSON.stringify([...storage]),editorStorage);editor.cancelItemEditor();assert.equal(editor.data.itemEditorOpen,false);assert.equal(JSON.stringify(editor.data.draft),editorBefore);
+editor.openItemEditor();editor.editItemTitle(event({index:0},''));editor.confirmItemEditor();assert.match(editor.data.itemEditorError,/第 1 项/);assert.equal(editor.data.itemEditorOpen,true);
+editor.editItemTitle(event({index:0},'完成第8页'));editor.editItemType(event({index:0,type:'video'}));writeFailure=true;editor.confirmItemEditor();assert.equal(editor.data.itemEditorOpen,false);assert.equal(JSON.stringify([...storage]),editorStorage);editor.saveComposeDraft();assert.match(editor.data.composeError,/保存失败/);assert.equal(editor.data.draft.items[0].title,'完成第8页');writeFailure=false;editor.saveComposeDraft();assert.equal(editor.data.itemEditorOpen,false);assert.equal(editor.data.draft.items[0].title,'完成第8页');assert.equal(editor.data.draft.items[0].gradingEnabled,false);assert.match(editor.data.draft.description,/完成第8页/);
+editor.openItemEditor();editor.appendEditorItem();editor.editItemTitle(event({index:1},'第二项'));editor.confirmItemEditor();assert.equal(editor.data.draft.items.length,2);editor.cancelIndividualMode();assert.equal(editor.data.settingMode,'uniform');assert.ok(editor.data.draft.items.every(i=>i.submitType===editor.data.uniformType));
+console.log('PASS native item editor: cancellation, onHide isolation, validation, storage rollback/retry, mixed modes and content sync.');
+
+// Whole homework keeps all selected submission methods required.
+profile=teacher;view={view:'subject',classId:'c1',period:'7d',grade:'all'};
+const wholeNative=page('teacher/homework');wholeNative.data.scope=view;wholeNative.data.readOnly=false;wholeNative.startCompose();wholeNative.data.uniformType='photo';wholeNative.data.draft.description='完成整份练习并讲解';wholeNative.toggleWholeType(event({type:'video'}));wholeNative.toggleWholeType(event({type:'none'}));
+assert.equal(wholeNative.data.draft.wholeSubmissionTypes.join(','),'photo,video,none');assert.equal(wholeNative.data.draft.items.length,3);wholeNative.applyRecognition();assert.equal(wholeNative.data.draft.items.length,3);assert.equal(wholeNative.data.draft.items.find(i=>i.submitType==='video').gradingEnabled,false);wholeNative.saveComposeDraft();assert.equal(wholeNative.data.mode,'compose');
+const wholeNativeTask=native.publishHomework({...input(),wholeSubmissionTypes:wholeNative.data.draft.wholeSubmissionTypes,items:wholeNative.data.draft.items});
+assert.equal(wholeNativeTask.wholeSubmissionTypes.length,3);native.submitHomeworkItem(wholeNativeTask.id,wholeNativeTask.items[0].id,child,{path:'/saved/whole.jpg',name:'whole.jpg',expectedVersion:0});assert.equal(native.summarizeHomework(wholeNativeTask).completed,0);native.submitHomeworkItem(wholeNativeTask.id,wholeNativeTask.items[1].id,child,{path:'/saved/whole.mp4',name:'whole.mp4',expectedVersion:0});assert.equal(native.summarizeHomework(wholeNativeTask).completed,0);native.submitHomeworkItem(wholeNativeTask.id,wholeNativeTask.items[2].id,child,{name:'确认完成',expectedVersion:0});assert.equal(native.summarizeHomework(wholeNativeTask).completed,1);
+console.log('PASS native whole submission: selections survive recognition and save; only all required methods complete the task.');

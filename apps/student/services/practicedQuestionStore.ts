@@ -42,11 +42,13 @@ function shuffle<T>(items: T[]): T[] {
 }
 
 /** 先去掉已做并打乱；不够题量用剩余全部；一题都不剩才允许重复抽一套新顺序。 */
-export function pickUnseenQuestions<T extends { id: string }>(pool: T[], count: number): T[] {
+export function pickUnseenQuestions<T extends { id: string }>(pool: T[], count: number, options?: { allowRepeat?: boolean }): T[] {
   if (count <= 0 || pool.length === 0) return pool.slice(0, Math.max(0, count));
   const seen = getPracticedQuestionIds();
-  const fresh = shuffle(pool.filter((item) => !seen.has(item.id)));
+  const candidates = options?.allowRepeat === false ? [...new Map(pool.map(item => [item.id, item])).values()] : pool;
+  const fresh = shuffle(candidates.filter((item) => !seen.has(item.id)));
   if (fresh.length >= count) return fresh.slice(0, count);
   if (fresh.length > 0) return fresh;
+  if (options?.allowRepeat === false) return [];
   return shuffle(pool).slice(0, count);
 }
