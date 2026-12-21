@@ -7,10 +7,17 @@ export interface JuniorTextbookChapter {
   grade: string;
   term: string;
   chapter: string;
+  sections?: string[];
 }
 
 /** 来源：初中学科数据 docx。人教版（统编版）已统一显示为人教版。 */
 export const JUNIOR_TEXTBOOK_CHAPTERS: JuniorTextbookChapter[] = [
+  // 菁优网 10.20 book2
+  {"subject":"数学","version":"沪教五四版（2024）","system":"五四学制","grade":"九年级","term":"上册","chapter":"第27章 二次函数","sections":["27.1 二次函数的概念","27.2 二次函数的图像与性质","27.3 确定二次函数的表达式","27.4 二次函数与一元二次方程","27.5 二次函数的简单应用"]},
+  {"subject":"数学","version":"沪教五四版（2024）","system":"五四学制","grade":"九年级","term":"上册","chapter":"第28章 相似三角形","sections":["28.1 成比例的线段","28.2 相似三角形","28.3 相似多边形","28.4 位似多边形"]},
+  {"subject":"数学","version":"沪教五四版（2024）","system":"五四学制","grade":"九年级","term":"上册","chapter":"第29章 三角初步","sections":["29.1 锐角的正弦、余弦与正切","29.2 解直角三角形"]},
+  {"subject":"数学","version":"沪教五四版（2024）","system":"五四学制","grade":"九年级","term":"上册","chapter":"第30章 投影与视图","sections":["30.1 投影","30.2 三视图","30.3 立体模型的制作"]},
+  {"subject":"数学","version":"沪教五四版（2024）","system":"五四学制","grade":"九年级","term":"上册","chapter":"综合与实践","sections":["探寻测量高度的方法","城市原点"]},
   {"subject":"化学","version":"人教版","system":"六三学制","grade":"九年级","term":"上册","chapter":"第一单元 走进化学世界"},
   {"subject":"化学","version":"人教版","system":"六三学制","grade":"九年级","term":"上册","chapter":"第二单元 我们周围的空气"},
   {"subject":"化学","version":"人教版","system":"六三学制","grade":"九年级","term":"上册","chapter":"第三单元 物质构成的奥秘"},

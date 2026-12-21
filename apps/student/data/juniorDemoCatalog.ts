@@ -296,7 +296,7 @@ function generatedBook(subject: string, grade: string, term: string, version: st
     layout: layoutOf(subject),
     units: rows.map((row, index) => {
       const id = `u${index + 1}`;
-      const titles = lessonTitles(subject, grade, term, row.chapter, version);
+      const titles = row.sections ?? lessonTitles(subject, grade, term, row.chapter, version);
       return {
         id,
         title: row.chapter,
@@ -526,7 +526,7 @@ export function getDemoMathTopics(
   }
   return rows.flatMap((row) => {
     const catalogLabel = row.chapter.replace(/\s+/g, ' ').replace(/^第/, '第').replace(/章\s+/, '章 · ');
-    const sections = fallbackSections(row.chapter);
+    const sections = row.sections ?? fallbackSections(row.chapter);
     return sections.map((section) => {
       const topic = topicOf(section) || section;
       return {
