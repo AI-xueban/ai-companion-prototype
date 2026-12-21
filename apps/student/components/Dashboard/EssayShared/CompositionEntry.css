@@ -1,0 +1,41 @@
+/* One workspace owns the entire essay: photo, pages, settings and submission. */
+.composition-host .cmp-root .cmp-entry-header{gap:12px;min-height:64px;padding:10px 20px}
+.cmp-entry-header h1{flex:1;min-width:0;font-size:20px;font-weight:650;line-height:1.4;color:var(--twj-text)}
+.cmp-entry-header .cmp-history-link{min-height:44px;padding:6px 10px;border:0;background:transparent;font-size:13px}
+.cmp-quota-indicator{flex:none;white-space:nowrap;display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--twj-primary);padding:5px 10px;background:var(--twj-secondary);border-radius:999px}
+.cmp-quota-indicator.is-exhausted{color:var(--twj-text-secondary)}.cmp-quota-indicator strong{font-weight:650}
+.cmp-entry-stage{flex:1;min-height:0;display:flex;padding:0 20px 16px;overflow:auto;overscroll-behavior:contain;scrollbar-width:none}
+.cmp-start-card{width:100%;min-height:300px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;background:var(--twj-card);border:1px solid white;border-radius:24px;box-shadow:var(--twj-card-shadow)}
+.cmp-start-art{position:relative;display:grid;place-items:center;width:96px;height:100px;margin-bottom:18px;border-radius:24px;background:var(--twj-secondary);color:var(--twj-primary)}
+.cmp-start-art>span{position:absolute;right:-8px;bottom:3px;width:36px;height:36px;display:grid;place-items:center;border:3px solid var(--twj-card);border-radius:12px;background:var(--twj-primary);color:white}
+.cmp-root .cmp-start-card h2{font-size:23px;font-weight:650;color:var(--twj-text)}
+.cmp-root .cmp-start-card p{font-size:14px;line-height:1.8;color:var(--twj-text-secondary);margin-top:8px}
+.composition-host .cmp-root .cmp-start-card .cmp-primary{min-height:48px;min-width:166px;margin-top:26px;font-size:15px;gap:9px}
+.cmp-start-card>small{margin-top:13px;color:var(--twj-text-secondary);font-size:12px}
+.cmp-capture-review{width:100%;min-height:0;display:grid;grid-template-rows:minmax(160px,1fr) auto;gap:10px}
+.cmp-sheet-card{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--twj-card);border:1px solid white;border-radius:24px;overflow:hidden;box-shadow:var(--twj-card-shadow)}
+.cmp-sheet-card header{display:flex;align-items:center;gap:8px;padding:4px 16px;flex:none}
+.cmp-root .cmp-sheet-card h2{font-size:15px;font-weight:600;color:var(--twj-text)}
+.cmp-sheet-card header>span{font-size:12px;color:var(--twj-text-secondary);margin-right:auto}
+.composition-host .cmp-root .cmp-sheet-card header>button{border:0;background:transparent;min-height:40px;font-size:12px}
+.cmp-photo-canvas{flex:1;min-height:0;display:flex;justify-content:center;align-items:center;background:color-mix(in srgb,var(--twj-secondary) 45%,transparent);padding:6px 12px 12px}
+.cmp-page-frame{position:relative;height:100%;max-width:100%;}
+.composition-host .cmp-root .cmp-sheet-preview{width:100%;height:100%;padding:0;border:0;border-radius:4px;background:transparent;display:block;overflow:hidden}
+.cmp-sheet-preview img{display:block;width:100%;height:100%;object-fit:contain}
+.composition-host .cmp-root .cmp-page-delete{position:absolute;right:5px;top:5px;width:40px;height:40px;padding:0;border-radius:50%;border:1px solid #fff;background:rgb(255 255 255 / 94%);color:var(--twj-text-secondary);box-shadow:0 2px 8px #1023401a}
+.cmp-review-bottom{display:flex;align-items:stretch;gap:12px;min-width:0}.cmp-review-bottom>.cmp-pages-bar{flex:1;min-width:0}.cmp-review-bottom>.cmp-confirm-settings{flex:0 1 auto;max-width:58%}
+.cmp-pages-bar{display:flex;align-items:center;gap:12px;min-width:0;padding:0 4px}
+.cmp-pages-count{display:flex;flex-direction:column;gap:1px;flex:none;min-width:68px}.cmp-pages-count strong{font-size:13px;font-weight:550;color:var(--twj-text)}.cmp-pages-count small{font-size:11px;color:var(--twj-text-secondary)}
+.cmp-pages-list{display:flex;gap:8px;overflow:auto;min-width:0;max-width:100%;padding:3px;scrollbar-width:thin}
+.composition-host .cmp-root .cmp-pages-list>button{position:relative;width:44px;height:58px;min-height:58px;flex:none;padding:2px;border-radius:8px;border:2px solid transparent;background:white}
+.composition-host .cmp-root .cmp-pages-list>button[aria-pressed=true]{border-color:var(--twj-primary)}.cmp-pages-list img{width:100%;height:100%;object-fit:cover;border-radius:4px}.cmp-pages-list span{position:absolute;left:3px;bottom:3px;padding:0 4px;border-radius:4px;background:#16293ac7;color:white;font-size:10px}
+.composition-host .cmp-root .cmp-add-page{flex:none;display:flex;flex-direction:column;gap:2px;width:78px;height:62px;min-height:62px;padding:4px;border:1px dashed var(--twj-primary);border-radius:12px;background:var(--twj-card);font-size:11px}
+.cmp-page-order{display:flex;gap:4px;margin-left:auto}.cmp-page-order button{min-width:40px;padding:0}
+.cmp-confirm-settings{display:flex;align-items:center;flex-wrap:wrap;gap:12px;padding:10px 14px;background:var(--twj-card);border:1px solid white;border-radius:20px;box-shadow:var(--twj-card-shadow);min-width:0}
+.cmp-confirm-values{display:flex;align-items:center;gap:20px;flex:1}.cmp-confirm-values>div{display:flex;align-items:center;gap:8px}.cmp-confirm-values dt{font-size:12px;color:var(--twj-text-secondary)}.cmp-confirm-values dd{margin:0;font-size:14px;color:var(--twj-text);font-weight:550}
+.cmp-confirm-settings>label{min-width:100px;flex:1;font-size:12px}.cmp-confirm-settings .student-select-host{display:block}.cmp-confirm-settings label.cmp-confirm-optimize{display:flex;align-items:center;gap:7px;min-width:140px;flex:0 0 auto}
+.composition-host .cmp-root .cmp-confirm-submit{margin-left:auto;min-height:46px;min-width:148px;font-size:14px;flex:none}
+.cmp-root .cmp-quota-message{flex-basis:100%;font-size:12px;color:var(--twj-text-secondary)}.cmp-quota-message button{margin-left:6px}.cmp-confirm-revision{flex-basis:100%;font-size:12px;color:var(--twj-text-secondary)}
+.cmp-visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.hm-portrait .cmp-review-bottom{flex-direction:column}.hm-portrait .cmp-review-bottom>.cmp-confirm-settings{max-width:none}.hm-portrait .cmp-capture-review{grid-template-rows:minmax(280px,1fr) auto}.hm-portrait .cmp-confirm-settings{gap:14px;padding:16px}.hm-portrait .cmp-pages-list>button{width:52px!important;height:70px!important}.hm-portrait .cmp-sheet-card header{min-height:48px}.hm-portrait .cmp-sheet-card header>button{font-size:13px!important}
+@container composition (max-width:600px){.cmp-entry-header h1{font-size:18px}.cmp-entry-header .cmp-history-link{font-size:12px}.cmp-quota-indicator{font-size:11px;padding:4px 7px}.cmp-confirm-values{gap:12px}.cmp-confirm-submit{min-width:120px!important}}

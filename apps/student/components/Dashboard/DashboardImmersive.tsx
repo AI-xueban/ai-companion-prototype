@@ -9,7 +9,7 @@ import { StudentNotificationRail } from './StudentNotificationRail';
 import { ThirdPartyAppRail } from './ThirdPartyAppRail';
 import { ZhiyueHomeworkFlow } from './ZhiyueHomework/ZhiyueHomeworkFlow';
 import { ArticleReader } from '../Learning/ArticleReader';
-import bgFallback from '@/assets/AIfriend-v0.1-frame1.png';
+import { StarHome } from './StarHome';
 import { DayPlan, Task, MoodOption, UserPersona } from '../../types';
 import { LEAGUE_TIER_CONFIGS } from '../../services/geminiService';
 import userAvatar from '@/assets/girl_v0.1-head.png';
@@ -392,6 +392,7 @@ interface DashboardImmersiveProps {
   onDiscoveryFullPageOpenChange?: (open: boolean) => void;
   worldLocked?: boolean;
   worldLockNotifications?: StudentNotification[];
+  onOpenEssayLab: () => void;
   onOpenHomeTool?: (tool: HomeRailTool) => void;
   onGoStudy?: () => void;
 }
@@ -425,6 +426,7 @@ export const DashboardImmersive: React.FC<DashboardImmersiveProps> = ({
   onDiscoveryFullPageOpenChange,
   worldLocked = false,
   worldLockNotifications = [],
+  onOpenEssayLab,
   onOpenHomeTool,
   onGoStudy,
 }) => {
@@ -434,7 +436,6 @@ export const DashboardImmersive: React.FC<DashboardImmersiveProps> = ({
   const isNewbiePersona = userPersona === 'newbie';
   const isPreL1 = userLevel < 1;
   const isJuniorStudent = isJuniorGrade(userGrade || '', schoolSystem as UiSchoolSystem);
-  const homeRightEntries = [...(isJuniorStudent ? JUNIOR_HOME_RAIL : ELEMENTARY_HOME_RAIL), ENGLISH_SPEAKING_ENTRY];
   const [englishSpeakingOpen, setEnglishSpeakingOpen] = useState(false);
   const [activePanel, setActivePanel] = useState<'tasks' | 'league' | 'stats' | 'tutor' | 'discovery_full' | null>(null);
   const [worldLockDialogOpen, setWorldLockDialogOpen] = useState(false);
@@ -671,112 +672,35 @@ export const DashboardImmersive: React.FC<DashboardImmersiveProps> = ({
   };
 
   return (
-    <div className="relative w-full h-full overflow-hidden font-sans select-none bg-slate-900 text-white">
-      
-      {/* ================= Layer 0: Scene Background ================= */}
-      <div className="absolute inset-0 z-0">
-        <img src={bgFallback} alt="小晤伴学角色" className="absolute inset-0 w-full h-full object-cover" />
-        {import.meta.env.VITE_LUMI_IDLE_VIDEO_URL && (
-          <video
-            autoPlay
-            muted
-            loop
-            playsInline
-            poster={bgFallback}
-            className="absolute inset-0 w-full h-full object-cover"
-          >
-            <source src={import.meta.env.VITE_LUMI_IDLE_VIDEO_URL} type="video/mp4" />
-          </video>
-        )}
-      </div>
-
+    <div className="star-home relative w-full h-full overflow-hidden font-sans select-none text-slate-800">
       {/* ================= Layer 2: HUD Interface ================= */}
       {/* 用户菜单打开时抬到 z-50，高于左侧工具栏 z-30，避免弹窗被挡住 */}
-      <div className={`relative w-full h-full flex flex-col justify-between pointer-events-none overflow-hidden p-6 pt-6 pb-20 lg:px-8 lg:pt-6 ${
+      <div className={`relative w-full h-full pointer-events-none overflow-hidden ${
         isUserMenuOpen ? 'z-[50]' : 'z-20'
       }`}>
         
         {/* --- Top HUD --- */}
-        <header className="flex justify-between items-start w-full max-w-5xl mx-auto pointer-events-auto">
-           {/* Left: User & Mood */}
-           <div className="flex items-center gap-3">
-               {/* User + League fused pill */}
-               <div className="relative z-[100]">
-                   <div
-                        className={`flex items-center gap-1 backdrop-blur-2xl border rounded-full p-1 pr-1.5 shadow-[0_4px_24px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.2)] ring-1 ring-white/10 transition-all duration-200
-                            ${isUserMenuOpen || activePanel === 'league'
-                                ? 'bg-white/20 border-white/40 shadow-[0_6px_28px_rgba(0,0,0,0.4),inset_0_1px_0_rgba(255,255,255,0.3)]'
-                                : 'bg-white/10 border-white/30 hover:bg-white/15 hover:border-white/35 hover:shadow-[0_6px_28px_rgba(0,0,0,0.4),inset_0_1px_0_rgba(255,255,255,0.25)]'}
-                        `}
-                   >
-                       <button
-                            type="button"
-                            onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
-                            aria-label={`${userName}，等级 ${userLevel}`}
-                            aria-expanded={isUserMenuOpen}
-                            className="flex items-center gap-2.5 rounded-full pl-0 pr-2 py-0 cursor-pointer"
-                       >
-                           <div className="w-10 h-10 rounded-full overflow-hidden flex items-center justify-center shadow-lg ring-2 ring-white/20 bg-white/5">
-                               <img
-                                   src={userAvatar}
-                                   alt={userName}
-                                   className="w-full h-full object-cover"
-                               />
-                           </div>
-                           <div className="flex flex-col items-start">
-                               <span className={`text-xs font-bold tracking-wider ${isPreL1 ? 'text-white/40' : 'text-white/60'}`}>
-                                   LV.{userLevel}
-                               </span>
-                               <div className="w-14 h-1.5 bg-white/20 rounded-full overflow-hidden mt-0.5">
-                                   <div
-                                        className={`h-full transition-all duration-500 ${isPreL1 ? 'bg-white/25' : 'bg-brand shadow-[0_0_8px_rgba(108,93,211,0.5)]'}`}
-                                        style={{ width: `${currentLevelProgress}%` }}
-                                   ></div>
-                               </div>
-                           </div>
-                       </button>
-
-                       <div className="w-px h-7 bg-white/20 mx-0.5" />
-
-                       <button
-                            type="button"
-                            onClick={() => {
-                                setIsUserMenuOpen(false);
-                                togglePanel('league');
-                            }}
-                            aria-label={isLeagueLocked ? '星际联赛，待解锁' : isLeagueSparse ? '星光学榜，本周暂未开启，下周自动上榜' : `打开星际联赛，${currentTier?.label ?? '联赛'}，当前第 ${myLeagueRank} 名`}
-                            aria-pressed={activePanel === 'league'}
-                            className={`flex items-center gap-1.5 rounded-full pl-1.5 pr-2.5 py-1.5 transition-colors ${
-                                activePanel === 'league' ? (isLeagueSparse ? 'bg-indigo-400/20' : 'bg-amber-400/20') : 'hover:bg-white/10'
-                            }`}
-                       >
-                           <span
-                               className={`relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-base shadow-inner ${
-                                   isLeagueLocked
-                                       ? 'bg-white/10 grayscale opacity-70'
-                                       : isLeagueSparse
-                                          ? 'bg-gradient-to-br from-indigo-300 to-indigo-500 shadow-[0_0_12px_rgba(99,102,241,0.35)]'
-                                          : 'bg-gradient-to-br from-amber-300 to-orange-500 shadow-[0_0_12px_rgba(251,191,36,0.35)]'
-                               }`}
-                           >
-                               {currentTier?.icon ?? '🏆'}
-                               {isLeagueLocked && (
-                                   <span className="absolute -right-1 -bottom-0.5 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-slate-900 text-amber-200 border border-white/20">
-                                       <Lock size={8} strokeWidth={3} />
-                                   </span>
-                               )}
-                           </span>
-                           <span className="flex flex-col items-start leading-none">
-                               <span className={`text-[10px] font-black tracking-tight ${isLeagueLocked ? 'text-white/40' : isLeagueSparse ? 'text-indigo-100' : 'text-amber-100'}`}>
-                                   {isLeagueLocked ? '待解锁' : isLeagueSparse ? '待开启' : (currentTier?.label.replace('联赛', '') ?? '联赛')}
-                               </span>
-                               <span className={`text-[11px] font-black mt-0.5 ${isLeagueLocked ? 'text-white/30' : isLeagueSparse ? 'text-white/80' : 'text-white'}`}>
-                                   {isLeagueLocked ? '联赛' : isLeagueSparse ? `${weeklyXp}XP` : `#${myLeagueRank}`}
-                               </span>
-                           </span>
-                       </button>
-                   </div>
-
+        <header className="star-hud">
+          <div className="relative z-[100]">
+            <div className="star-profile">
+              <button type="button" onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
+                aria-label={`${userName}，等级 ${userLevel}`} aria-expanded={isUserMenuOpen}>
+                <img className="star-avatar" alt="" src={userAvatar} />
+                <span className="star-identity">
+                  <strong>{userName}</strong>
+                  <small>LV.{userLevel}</small>
+                  <span className="star-progress"><span style={{ width: `${currentLevelProgress}%` }} /></span>
+                </span>
+              </button>
+              <button type="button" onClick={() => { setIsUserMenuOpen(false); togglePanel('league'); }}
+                aria-label="打开星光学榜" aria-pressed={activePanel === 'league'}>
+                <span className="star-medal">🏆</span>
+                <span className="star-identity">
+                  <strong>星光学榜</strong>
+                  <small>{isLeagueLocked ? '下周参赛' : isLeagueSparse ? '个人周成绩' : `第 ${myLeagueRank} 名`}</small>
+                </span>
+              </button>
+            </div>
                    {/* User Menu Popover */}
                    <AnimatePresence>
                         {isUserMenuOpen && (
@@ -858,113 +782,49 @@ export const DashboardImmersive: React.FC<DashboardImmersiveProps> = ({
                             </>
                         )}
                    </AnimatePresence>
-               </div>
-
-               {/* Mood Pill */}
-               <div className="relative">
-                   <button 
-                        id="guide-mood-checkin"
-                        onClick={onOpenMood}
-                        aria-label={selectedMoods.length === 0 ? '记录心情' : `修改心情，已记录 ${selectedMoods.length} 项`}
-                        className={`group flex items-center gap-1.5 backdrop-blur-2xl rounded-full pl-3 pr-2.5 py-1.5 transition-all duration-200 active:scale-95 shadow-[0_4px_24px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.2)] ring-1 ring-white/10 ${
-                            selectedMoods.length === 0 
-                                ? 'bg-white/10 border-white/25 hover:bg-white/15 hover:border-white/35 border-dashed'
-                                : 'bg-white/10 border-white/30 hover:bg-white/15 hover:border-white/35 border-solid'
-                        }`}
-                   >
-                       {selectedMoods.length === 0 ? (
-                           <div className="flex items-center gap-1.5 opacity-80 group-hover:opacity-100">
-                               <SmilePlus size={18} className="text-white" />
-                               <span className="text-sm font-bold">记录心情</span>
-                           </div>
-                       ) : (
-                           <div className="flex items-center -space-x-1 px-1">
-                               {selectedMoods.map((m, i) => (
-                                   <span key={m.value} className="text-lg leading-none filter drop-shadow-sm relative z-[1]" style={{ zIndex: selectedMoods.length - i }}>
-                                       {m.icon}
-                                   </span>
-                               ))}
-                           </div>
-                       )}
-                       <ChevronDown size={14} className="text-white/60 group-hover:text-white transition-colors" />
-                   </button>
-               </div>
-           </div>
-
-           {/* Right: Stats & Notification */}
-           <div className="flex items-center gap-3">
-               <button 
-                    onClick={onOpenRewardAccount || onOpenStore}
-                    aria-label={`查看我的金币，当前 ${coins} 金币`}
-                    className="h-9 rounded-full flex items-center justify-center transition-all duration-200 active:scale-95 select-none backdrop-blur-2xl bg-white/10 border border-white/30 pl-3 pr-3 gap-2 shadow-[0_4px_24px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.2)] ring-1 ring-white/10 hover:bg-white/15 hover:border-white/35 hover:shadow-[0_6px_28px_rgba(0,0,0,0.4),inset_0_1px_0_rgba(255,255,255,0.25)]"
-                >
-                   <div className="relative">
-                       <div className="absolute inset-0 bg-yellow-400 blur-[8px] opacity-40 animate-pulse"></div>
-                       <Coins size={16} className="text-yellow-400 relative z-10" strokeWidth={2.5} />
-                   </div>
-                   <span className="text-xs font-black text-yellow-100 tracking-tight">{coins}</span>
-               </button>
-
-               <button
-                    onClick={() => {
-                        setActivePanel(null);
-                        onOpenCharity?.();
-                    }}
-                    aria-label={`打开爱心公益，当前${isCharityRunning ? '进行中' : '已结束'}`}
-                    className={`h-9 rounded-full flex items-center justify-center transition-all duration-200 active:scale-95 select-none backdrop-blur-2xl pl-3 pr-3 gap-2 ring-1 ring-white/10 ${
-                      isCharityRunning
-                        ? 'bg-rose-500/15 border border-rose-300/30 shadow-[0_4px_24px_rgba(244,63,94,0.24),inset_0_1px_0_rgba(255,255,255,0.2)] hover:bg-rose-500/25 hover:border-rose-200/45 hover:shadow-[0_6px_28px_rgba(244,63,94,0.32),inset_0_1px_0_rgba(255,255,255,0.25)]'
-                        : 'bg-white/8 border border-white/15 shadow-[0_4px_24px_rgba(0,0,0,0.2),inset_0_1px_0_rgba(255,255,255,0.12)] hover:bg-white/12 hover:border-white/25'
-                    }`}
-                >
-                   <div className="relative">
-                       {isCharityRunning ? (
-                         <div className="absolute inset-0 bg-rose-400 blur-[8px] opacity-40 animate-pulse" />
-                       ) : null}
-                       <Heart
-                         size={16}
-                         className={`relative z-10 ${isCharityRunning ? 'text-rose-200' : 'text-white/35'}`}
-                         fill="currentColor"
-                         strokeWidth={2.5}
-                       />
-                   </div>
-                   <div className="flex flex-col items-start leading-none gap-0.5">
-                       <span className={`text-[10px] font-black tracking-tight ${isCharityRunning ? 'text-rose-100' : 'text-white/55'}`}>爱心</span>
-                       <span className={`text-[9px] font-bold ${isCharityRunning ? 'text-emerald-200' : 'text-white/40'}`}>
-                         {isCharityRunning ? '进行中' : '已结束'}
-                       </span>
-                   </div>
-               </button>
-               
-               <div className="relative">
-                   <button
-                       type="button"
-                       onClick={handleMessageToggle}
-                       aria-label={messageAttentionCount > 0 ? `查看消息，${messageAttentionCount} 条需关注` : '查看消息'}
-                       aria-expanded={isMessageOpen}
-                       aria-controls="student-notification-rail"
-                       className={`relative z-50 flex h-12 w-12 cursor-pointer touch-manipulation items-center justify-center rounded-full border border-white/30 bg-white/10 shadow-[0_4px_24px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.2)] ring-1 ring-white/10 backdrop-blur-2xl transition-all duration-200 hover:border-white/35 hover:bg-white/15 hover:shadow-[0_6px_28px_rgba(0,0,0,0.4),inset_0_1px_0_rgba(255,255,255,0.25)] active:scale-95 group ${isMessageOpen ? 'bg-white/20 border-white/40 shadow-glow-sm' : ''}`}
-                   >
-                       <Bell size={20} className="text-white/80 group-hover:text-white" />
-                       {messageAttentionCount > 0 && (
-                         <span className="pointer-events-none absolute right-1.5 top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full border border-white/80 bg-red-500 px-1 text-[9px] font-bold leading-none text-white shadow-[0_0_5px_rgba(239,68,68,0.5)]">
-                           {messageAttentionCount > 9 ? '9+' : messageAttentionCount}
-                         </span>
-                       )}
-                   </button>
-               </div>
-           </div>
+          </div>
+          <button type="button" id="guide-mood-checkin" className="star-mood" onClick={onOpenMood}
+            aria-label={selectedMoods.length === 0 ? '记录心情' : `修改心情，已记录 ${selectedMoods.length} 项`}>
+            {selectedMoods.length ? (
+              <span className="star-emotions">{selectedMoods.map(m => <span key={m.value}>{m.icon}</span>)}</span>
+            ) : (
+              <><SmilePlus size={17} />记录心情</>
+            )}
+            <ChevronDown size={13} />
+          </button>
+          <div className="star-status">
+            <button type="button" onClick={onOpenRewardAccount || onOpenStore} className="star-balance"
+              aria-label={`查看我的金币，当前 ${coins} 金币`}>
+              <Coins size={16} />{coins}
+            </button>
+            <button type="button" className="star-charity" onClick={() => { setActivePanel(null); onOpenCharity?.(); }}
+              aria-label={`打开爱心公益，当前${isCharityRunning ? '进行中' : '已结束'}`}>
+              <Heart size={16} fill="currentColor" />
+              <span>爱心<small className={isCharityRunning ? 'is-running' : ''}>{isCharityRunning ? '进行中' : '已结束'}</small></span>
+            </button>
+            <button type="button" className="star-bell" onClick={handleMessageToggle} aria-expanded={isMessageOpen}
+              aria-controls="student-notification-rail"
+              aria-label={messageAttentionCount > 0 ? `查看消息，${messageAttentionCount} 条需关注` : '查看消息'}>
+              <Bell size={20} />
+              {messageAttentionCount > 0 && <span className="star-unread">{messageAttentionCount > 9 ? '9+' : messageAttentionCount}</span>}
+            </button>
+          </div>
         </header>
 
-        {/* --- Bottom: iOS Style Voice Interaction --- */}
-        {/* 侧栏打开时隐藏，避免叠在联赛/任务面板上 */}
-        {activePanel !== 'league' && activePanel !== 'tasks' && activePanel !== 'stats' && (
-        <div className="flex flex-col items-center pb-0 pointer-events-auto gap-4 relative z-20">
-            <VoiceTranscriptionBubble 
-              onCameraPress={handleCameraPress}
-            />
-        </div>
-        )}
+        <StarHome
+          showMore={showMoreAppsEntry}
+          junior={isJuniorStudent}
+          locked={worldLocked}
+          onDiscovery={() => worldLocked ? setWorldLockToast(true) : togglePanel('discovery_full')}
+          onHomework={handleOpenHomeworkGrade}
+          onTutor={handleOpenAISolve}
+          onKnowledge={() => onOpenHomeTool?.('mistake')}
+          onPractice={() => onOpenHomeTool?.(isJuniorStudent ? 'practice' : 'lesson-practice')}
+          onSync={() => onOpenHomeTool?.('sync')}
+          onEssay={onOpenEssayLab}
+          onSpeaking={() => setEnglishSpeakingOpen(true)}
+          onMore={() => setIsThirdPartyOpen(true)}
+        />
 
       </div>
 
@@ -1361,7 +1221,7 @@ export const DashboardImmersive: React.FC<DashboardImmersiveProps> = ({
       </AnimatePresence>
 
       <ThirdPartyAppRail
-        showEntry={showMoreAppsEntry && activePanel === null && !readingArticleId && !isFullLeagueOpen && !isCharityOpen && !isUserMenuOpen && !isMessageOpen && !isCameraOpen && processingShotIds === null && !isQuestionPickerOpen && !isZhiyueOpen}
+        showEntry={false}
         isOpen={isThirdPartyOpen}
         apps={THIRD_PARTY_APPS}
         onToggle={() => setIsThirdPartyOpen((open) => !open)}
@@ -1374,98 +1234,6 @@ export const DashboardImmersive: React.FC<DashboardImmersiveProps> = ({
           }
         }}
       />
-
-      {/* --- LEFT SIDEBAR: 独立层级（讲题页/联赛侧栏打开时隐藏，避免叠压） --- */}
-      {activePanel !== 'tutor' && activePanel !== 'league' && (
-      <div className="absolute left-4 top-0 bottom-16 flex flex-col justify-center gap-3.5 pointer-events-auto z-30">
-        <button
-          type="button"
-          onClick={handleOpenHomeworkGrade}
-          aria-label="智阅作业"
-          className="group flex items-center gap-3 rounded-2xl border bg-white px-3 py-2.5 ring-1 ring-white transition-all duration-300 active:scale-[0.97]"
-          style={{ borderColor: '#B8F0D4', boxShadow: '0 6px 18px rgba(16,185,129,0.14)' }}
-        >
-          <span
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl"
-            style={{ background: 'linear-gradient(135deg, #6EE7B7 0%, #10B981 100%)', boxShadow: '0 3px 10px rgba(16,185,129,0.35)' }}
-          >
-            <ClipboardCheck size={22} className="text-white" />
-          </span>
-          <span className="pr-1 text-[14px] font-bold leading-none text-slate-800">智阅作业</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={handleOpenAISolve}
-          aria-label="灵镜讲题"
-          className="group flex items-center gap-3 rounded-2xl border bg-white px-3 py-2.5 ring-1 ring-white transition-all duration-300 active:scale-[0.97]"
-          style={{ borderColor: '#B8DEFF', boxShadow: '0 6px 18px rgba(91,168,255,0.14)' }}
-        >
-          <span
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl"
-            style={{ background: 'linear-gradient(135deg, #8EC8FF 0%, #4A9EFF 100%)', boxShadow: '0 3px 10px rgba(74,158,255,0.35)' }}
-          >
-            <Brain size={22} className="text-white" />
-          </span>
-          <span className="pr-1 text-[14px] font-bold leading-none text-slate-800">灵镜讲题</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => worldLocked ? setWorldLockToast(true) : togglePanel('discovery_full')}
-          aria-label="打开万象视界"
-          aria-pressed={activePanel === 'discovery_full'}
-          className={`group flex items-center gap-3 rounded-2xl border bg-white px-3 py-2.5 ring-1 transition-all duration-300 active:scale-[0.97] ${
-            activePanel === 'discovery_full' ? 'ring-[#FFE0D6]' : 'ring-white'
-          }`}
-          style={{
-            borderColor: activePanel === 'discovery_full' ? '#FFAB91' : '#FFD5C8',
-            boxShadow: '0 6px 18px rgba(255,143,107,0.14)',
-          }}
-        >
-          <span
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl"
-            style={{ background: 'linear-gradient(135deg, #FFB08A 0%, #FF7A59 100%)', boxShadow: '0 3px 10px rgba(255,122,89,0.35)' }}
-          >
-            <Telescope size={22} className="text-white" />
-          </span>
-          <span className="pr-1 text-[14px] font-bold leading-none text-slate-800">万象视界</span>
-        </button>
-      </div>
-      )}
-
-      {/* --- RIGHT SIDEBAR: 学段高频工具，跳转已有流程 --- */}
-      {activePanel !== 'tutor' && !isMessageOpen && homeRightEntries.length > 0 && (
-      <div className="pointer-events-none absolute right-4 top-0 bottom-16 z-30 flex w-max flex-col items-stretch justify-center gap-5">
-        {homeRightEntries.map((entry) => {
-          const Icon = entry.Icon;
-          return (
-            <button
-              key={entry.id}
-              type="button"
-              aria-label={entry.label}
-              onClick={() => {
-                if (entry.id === 'english-speaking') setEnglishSpeakingOpen(true);
-                else onOpenHomeTool?.(entry.id);
-              }}
-              className="pointer-events-auto group flex w-full flex-row-reverse items-center justify-between gap-3 rounded-2xl border bg-white px-3 py-2.5 ring-1 ring-white transition-all duration-300 active:scale-[0.97]"
-              style={{ borderColor: entry.borderColor, boxShadow: entry.buttonShadow }}
-            >
-              <span
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl"
-                style={{ background: entry.iconGradient, boxShadow: entry.iconShadow }}
-              >
-                <Icon size={22} className="text-white" />
-              </span>
-              <span className="min-w-0 flex-1 pl-1 text-left leading-none">
-                <span className="block text-[14px] font-bold text-slate-800">{entry.label}</span>
-                <span className="mt-1 block text-[10px] font-medium leading-tight text-slate-400">{entry.subtitle}</span>
-              </span>
-            </button>
-          );
-        })}
-      </div>
-      )}
 
       <StudentNotificationRail
         isOpen={isMessageOpen}
