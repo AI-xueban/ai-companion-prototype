@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, ChevronLeft, ChevronRight, LayoutGrid, Mail, RefreshCw, UserRound } from 'lucide-react';
-import { AgreementDialog, agreements, type Agreement } from './AgreementDialog';
+import { Check, ChevronLeft, ChevronRight, LayoutGrid, Mail, UserRound } from 'lucide-react';
+import { AgreementPage, agreements, type Agreement } from './AgreementPage';
 import { SupportMailboxPage } from './SupportMailboxPage';
 
 interface SettingsModalProps {
@@ -56,6 +56,8 @@ export function SettingsModal({ isOpen, onClose, onLogout, studentName, grade }:
     requestAnimationFrame(() => trigger.current?.focus({ preventScroll: true }));
   };
   const logout = panel === 'logout';
+  const agreement = typeof panel === 'object' ? panel : null;
+  const showPage = panel === 'mail' || !!agreement;
 
   return createPortal(
     <section aria-label="设置中心" className="absolute inset-0 z-[101] pointer-events-auto text-slate-900"
@@ -68,7 +70,7 @@ export function SettingsModal({ isOpen, onClose, onLogout, studentName, grade }:
         if (panel) returnToSettings();
         else onClose();
       }}>
-      <div inert={!!panel} className="flex h-full flex-col px-5 pt-3 pb-4">
+      <div inert={!!panel} className={showPage ? 'hidden' : 'flex h-full flex-col px-5 pt-3 pb-4'}>
         <header className="flex h-10 items-center gap-2">
           <button type="button" ref={back} aria-label="关闭设置中心" onClick={onClose}
             className="grid h-9 w-9 place-items-center rounded-full bg-white/80 hover:bg-white">
@@ -79,7 +81,7 @@ export function SettingsModal({ isOpen, onClose, onLogout, studentName, grade }:
             className="ml-auto rounded-full bg-white/80 px-5 py-2 text-sm hover:bg-white">退出登录</button>
         </header>
 
-        <div className="mt-3 flex flex-col gap-3">
+        <div className="mt-5 flex flex-col gap-4">
           <div className={row + ' h-16'}>
             <RowTitle icon={UserRound} color="bg-violet-100 text-violet-600">学生信息</RowTitle>
             <div className="ml-6 flex min-w-0 items-center gap-6">
@@ -105,10 +107,6 @@ export function SettingsModal({ isOpen, onClose, onLogout, studentName, grade }:
               ))}
             </div>
           </div>
-          <div className={row + ' h-12'}>
-            <RowTitle icon={RefreshCw} color="bg-emerald-100 text-emerald-600">当前版本</RowTitle>
-            <span className="ml-6 text-sm">V2.1.4</span>
-          </div>
           <button type="button" aria-label="客服信箱" onClick={open('mail')} className={row + ' h-12 hover:bg-white'}>
             <RowTitle icon={Mail} color="bg-sky-100 text-sky-600">客服信箱</RowTitle>
             <span className="ml-6 text-sm text-slate-600">发送意见和反馈</span>
@@ -119,20 +117,23 @@ export function SettingsModal({ isOpen, onClose, onLogout, studentName, grade }:
             归还设备
           </button>
         </div>
-        <nav aria-label="协议与隐私" className="mt-auto flex items-center justify-center pb-2 text-[13px] text-slate-600">
-          {agreements.map((item, index) => (
-            <React.Fragment key={item.title}>
-              {index > 0 && <span aria-hidden="true" className="h-3 w-px bg-slate-400/60" />}
-              <button type="button" onClick={open(item)} aria-haspopup="dialog"
-                className="h-11 rounded-lg px-5 hover:text-indigo-700 active:bg-white/50 focus-visible:ring-2 focus-visible:ring-indigo-500">
-                {item.title}
-              </button>
-            </React.Fragment>
-          ))}
-        </nav>
+        <footer className="mt-auto pb-2 text-center">
+          <nav aria-label="协议与隐私" className="flex items-center justify-center text-[13px] text-slate-600">
+            {agreements.map((item, index) => (
+              <React.Fragment key={item.title}>
+                {index > 0 && <span aria-hidden="true" className="h-3 w-px bg-slate-400/60" />}
+                <button type="button" onClick={open(item)}
+                  className="h-11 w-28 rounded-lg hover:text-indigo-700 active:bg-white/50 focus-visible:ring-2 focus-visible:ring-indigo-500">
+                  {item.title}
+                </button>
+              </React.Fragment>
+            ))}
+          </nav>
+          <p className="text-xs tracking-wide text-slate-500"><span className="sr-only">当前版本 </span>V2.1.4</p>
+        </footer>
       </div>
       {panel === 'mail' && <SupportMailboxPage onBack={returnToSettings} />}
-      {panel && typeof panel === 'object' && <AgreementDialog agreement={panel} onClose={returnToSettings} />}
+      {agreement && <AgreementPage agreement={agreement} onBack={returnToSettings} />}
       {(logout || panel === 'return') && (
         <div className="absolute inset-0 grid place-items-center bg-slate-950/40">
           <div role="dialog" aria-modal="true" aria-labelledby="device-action-title" className="w-[360px] rounded-2xl bg-white p-6">
