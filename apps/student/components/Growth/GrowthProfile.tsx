@@ -426,7 +426,7 @@ export const GrowthProfile: React.FC<GrowthProfileProps> = ({
                 <button 
                     type="button"
                     onClick={onOpenSettings}
-                    aria-label="打开控制中心"
+                    aria-label="打开设置中心"
                     className="p-2 bg-white/10 rounded-full text-white hover:bg-white/20 transition-colors backdrop-blur-md shadow-sm border border-white/10"
                 >
                     <Settings size={16} />

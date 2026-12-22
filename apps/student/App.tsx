@@ -168,8 +168,6 @@ const App: React.FC = () => {
   // New State for Review Mode
   const [isReportOpen, setIsReportOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
-  const [isEyeCareMode, setIsEyeCareMode] = useState(false);
-  const [isFocusMode, setIsFocusMode] = useState(false);
   const [isAITutorOpen, setIsAITutorOpen] = useState(false);
   const [tutorQuestion, setTutorQuestion] = useState<AISolveQuestion | null>(null);
 
@@ -490,8 +488,6 @@ const App: React.FC = () => {
       setLearningStrategy('sync-mode');
       setSelectedMoods([]);
       setLumiAccessory('none');
-      setIsEyeCareMode(false);
-      setIsFocusMode(false);
       setShowOnboardingOverlay(false);
       setShowWelcomeGift(false);
       setShowSteppingQuiz(false);
@@ -855,6 +851,7 @@ const App: React.FC = () => {
       }}
       onJumpToMap={handleJumpToMap}
       currentMode={appMode}
+      compactTrigger={appMode === 'student' && isSettingsOpen}
       onJumpToSubject={handleJumpToSubject}
       onJumpToQuizResult={handleJumpToQuizResult}
       onJumpToSteppingQuiz={handleJumpToSteppingQuiz}
@@ -1232,10 +1229,13 @@ const App: React.FC = () => {
         <SettingsModal 
             isOpen={isSettingsOpen}
             onClose={() => setIsSettingsOpen(false)}
-            isEyeCareMode={isEyeCareMode}
-            onToggleEyeCare={() => setIsEyeCareMode(!isEyeCareMode)}
-            isFocusMode={isFocusMode}
-            onToggleFocus={() => setIsFocusMode(!isFocusMode)}
+            studentName={userName}
+            grade={userGrade}
+            onLogout={() => {
+              setIsSettingsOpen(false);
+              setActiveTab('today');
+              setJourneyPhase('auth');
+            }}
         />
 
         <AnimatePresence>
@@ -1247,20 +1247,6 @@ const App: React.FC = () => {
                     }}
                     question={tutorQuestion}
                     mockProblemComponent={tutorQuestion ? undefined : <MockProblemView className="w-full" />}
-                />
-            )}
-        </AnimatePresence>
-
-        {/* Global Eye Care Filter */}
-        <AnimatePresence>
-            {isEyeCareMode && (
-                <motion.div 
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    transition={{ duration: 0.5 }}
-                    className="absolute inset-0 z-[50] pointer-events-none mix-blend-multiply bg-[#F59E0B]"
-                    style={{ opacity: 0.15 }}
                 />
             )}
         </AnimatePresence>

@@ -22,6 +22,7 @@ interface DemoControlsProps {
     onSwitchTeacherRole: (role: TeacherPortalRole) => void;
     onJumpToMap: () => void;
     currentMode: 'student' | 'teacher' | 'internal';
+    compactTrigger?: boolean;
     onJumpToSubject?: (subject: 'math' | 'chinese' | 'english') => void;
     onJumpToQuizResult?: () => void;
     onJumpToSteppingQuiz?: (subject?: 'math' | 'chinese' | 'english') => void;
@@ -46,6 +47,7 @@ export const DemoControls: React.FC<DemoControlsProps> = ({
     onSwitchTeacherRole,
     onJumpToMap,
     currentMode,
+    compactTrigger = false,
     onJumpToSubject,
     onJumpToQuizResult,
     onJumpToSteppingQuiz,
@@ -362,10 +364,11 @@ export const DemoControls: React.FC<DemoControlsProps> = ({
                 disabled={showPrinterDemo}
                 aria-label={isOpen ? '关闭演示控制台' : '打开演示控制台'}
                 aria-expanded={isOpen}
-                className={`flex items-center gap-2 pl-4 pr-5 py-3 rounded-full shadow-2xl transition-all border-2 border-gray-900 text-base font-bold disabled:invisible ${isOpen ? 'bg-brand text-white scale-105' : 'bg-gray-800 text-white hover:bg-gray-700 animate-pulse-slow'}`}
+                title={compactTrigger ? '演示控制台' : undefined}
+                className={`flex items-center gap-2 ${compactTrigger ? 'px-3' : 'pl-4 pr-5'} py-3 rounded-full shadow-2xl transition-all border-2 border-gray-900 text-base font-bold disabled:invisible ${isOpen ? 'bg-brand text-white scale-105' : 'bg-gray-800 text-white hover:bg-gray-700 animate-pulse-slow'}`}
             >
                 <Settings size={28} className={isOpen ? "animate-spin-slow" : ""} />
-                <span className="whitespace-nowrap tracking-wide">{isOpen ? '收起控制台' : '演示控制台'}</span>
+                {!compactTrigger && <span className="whitespace-nowrap tracking-wide">{isOpen ? '收起控制台' : '演示控制台'}</span>}
             </button>
         </div>,
         document.body,
