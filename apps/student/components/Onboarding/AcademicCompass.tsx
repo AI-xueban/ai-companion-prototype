@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronRight, Check, Sparkles, MapPin, Calculator, Languages, Scroll, Book, Rocket, Lock } from 'lucide-react';
 import { AcademicProfile, CoreSubjectType } from '../../types';
@@ -51,15 +51,11 @@ export const AcademicCompass: React.FC<AcademicCompassProps> = ({ onComplete, gr
       '语文': 'not_started'
   });
 
-  const scrollRef = useRef<HTMLDivElement>(null);
 
   const handleNodeClick = (id: string) => {
       setSelections(prev => ({ ...prev, [activeSubTab]: id }));
   };
 
-  const completedCount = Object.values(selections).filter(v => v !== null).length;
-  // Prototype: consider it "completed" enough to proceed anytime since we have defaults
-  const isAllCompleted = true; 
 
   const handleConfirm = () => {
       onComplete({
@@ -90,7 +86,7 @@ export const AcademicCompass: React.FC<AcademicCompassProps> = ({ onComplete, gr
       </div>
 
       {/* 2. Header Area */}
-      <div className="pt-12 px-8 z-20 shrink-0">
+      <div className="pt-4 px-8 z-20 shrink-0">
           <motion.div 
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
@@ -100,8 +96,8 @@ export const AcademicCompass: React.FC<AcademicCompassProps> = ({ onComplete, gr
                   <div className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse shadow-[0_0_8px_#22d3ee]"></div>
                   <span className="text-[10px] font-black text-cyan-400 uppercase tracking-[0.3em]">Core Calibration</span>
               </div>
-              <h1 className="text-3xl font-black mb-3 tracking-tight">校准星图坐标</h1>
-              <p className="text-white/40 text-sm font-medium mb-4">请找到你各学科目前所在的「星体」位置</p>
+              <h1 className="text-2xl font-black mb-1 tracking-tight">校准星图坐标</h1>
+              <p className="text-white/70 text-sm font-medium mb-2">请找到你各学科目前所在的「星体」位置</p>
               
               {/* Textbook Version Selector */}
               <div className="relative">
@@ -138,7 +134,7 @@ export const AcademicCompass: React.FC<AcademicCompassProps> = ({ onComplete, gr
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ delay: 0.2 }}
-            className="mt-8 flex justify-center"
+            className="mt-3 flex justify-center"
           >
               <div className="bg-white/5 backdrop-blur-2xl p-1.5 rounded-[24px] flex gap-2 border border-white/10 shadow-2xl">
                   {SUBJECTS.map((s) => {
@@ -147,7 +143,7 @@ export const AcademicCompass: React.FC<AcademicCompassProps> = ({ onComplete, gr
                           <button
                               key={s.id}
                               onClick={() => setActiveSubTab(s.id)}
-                              className={`px-8 py-3 rounded-xl text-xs font-black transition-all flex items-center gap-2 relative overflow-hidden ${
+                              className={`px-8 py-2 rounded-xl text-xs font-black transition-all flex items-center gap-2 relative overflow-hidden ${
                                   isSelected 
                                       ? 'bg-white text-gray-900 shadow-xl' 
                                       : 'text-white/40 hover:text-white/60'
@@ -163,17 +159,17 @@ export const AcademicCompass: React.FC<AcademicCompassProps> = ({ onComplete, gr
       </div>
 
       {/* 3. The Star Field Area */}
-      <div className="flex-1 relative flex items-center justify-center w-full">
+      <div className="min-h-0 flex-1 relative flex items-center justify-center w-full">
           <AnimatePresence mode="wait">
             <motion.div 
                 key={activeSubTab}
                 initial={{ opacity: 0, scale: 0.95, filter: 'blur(10px)' }}
                 animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }}
                 exit={{ opacity: 0, scale: 1.05, filter: 'blur(10px)' }}
-                className="relative w-full max-w-6xl px-12 h-96 flex items-center overflow-x-auto no-scrollbar snap-x py-10 gap-8 md:gap-16"
+                className="relative w-full px-4 h-full flex items-center justify-evenly"
             >
                 {/* Connecting Line */}
-                <div className="absolute top-1/2 left-0 right-0 h-px bg-white/5 -translate-y-1/2 pointer-events-none" />
+                <div className="absolute top-[calc(50%-44px)] left-0 right-0 h-px bg-white/10 pointer-events-none" />
 
                 {MOCK_CHAPTERS[activeSubTab].map((node, index) => {
                     const state = getNodeState(activeSubTab, node.id, index);
@@ -182,15 +178,16 @@ export const AcademicCompass: React.FC<AcademicCompassProps> = ({ onComplete, gr
                     const isStartNode = node.type === 'start';
                     
                     return (
-                        <div key={node.id} className="relative flex-shrink-0 snap-center z-10">
+                        <div key={node.id} className="relative min-w-0 flex-1 flex justify-center z-10">
                             {/* Orbital Ring Background for Selected */}
                             {isSelected && (
-                                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-40 h-40 border border-white/5 rounded-full pointer-events-none animate-spin-slow"></div>
+                                <div className="absolute top-[-14px] w-[84px] h-[84px] border border-white/10 rounded-full pointer-events-none"></div>
                             )}
 
                             <button
                                 onClick={() => handleNodeClick(node.id)}
-                                className="relative flex flex-col items-center gap-6 group outline-none"
+                                aria-pressed={isSelected}
+                                className="relative flex flex-col items-center gap-3 group w-full h-36"
                             >
                                 {/* The Star Body */}
                                 <div className="relative">
@@ -201,12 +198,12 @@ export const AcademicCompass: React.FC<AcademicCompassProps> = ({ onComplete, gr
                                                 initial={{ scale: 0.8, opacity: 0 }}
                                                 animate={{ scale: [1, 2], opacity: [0.3, 0] }}
                                                 transition={{ repeat: Infinity, duration: 2, ease: "easeOut" }}
-                                                className={`absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-20 h-20 rounded-full pointer-events-none ${isStartNode ? 'bg-orange-500' : 'bg-brand'}`}
+                                                className={`absolute inset-0 rounded-full pointer-events-none ${isStartNode ? 'bg-orange-500' : 'bg-brand'}`}
                                             />
                                         )}
                                     </AnimatePresence>
 
-                                    <div className={`w-20 h-20 rounded-full flex items-center justify-center border-2 transition-all duration-500 relative z-10 
+                                    <div className={`w-14 h-14 rounded-full flex items-center justify-center border-2 transition-all duration-500 relative z-10
                                         ${isSelected 
                                             ? (isStartNode ? 'bg-orange-500 border-orange-400 shadow-[0_0_40px_rgba(249,115,22,0.4)] scale-110' : 'bg-brand border-brand-light shadow-[0_0_40px_rgba(108,93,211,0.4)] scale-110')
                                             : isCompleted
@@ -234,11 +231,11 @@ export const AcademicCompass: React.FC<AcademicCompassProps> = ({ onComplete, gr
                                 </div>
 
                                 {/* Star Label */}
-                                <div className={`text-center transition-all duration-500 ${isSelected ? 'scale-105 opacity-100' : isCompleted ? 'opacity-50' : 'opacity-30 group-hover:opacity-80'}`}>
-                                    <h3 className={`font-black text-sm md:text-base whitespace-nowrap tracking-wide mb-1 ${isSelected ? 'text-white' : 'text-white/70'}`}>
+                                <div className={`text-center transition-all duration-500 ${isSelected ? 'opacity-100' : isCompleted ? 'opacity-50' : 'opacity-80 group-hover:opacity-100'}`}>
+                                    <h3 className={`font-black text-[13px] whitespace-nowrap mb-1 ${isSelected ? 'text-white' : 'text-white/70'}`}>
                                         {node.label}
                                     </h3>
-                                    <p className="text-[10px] text-white/50 font-medium max-w-[120px] mx-auto leading-tight">
+                                    <p className="text-[10px] text-white/70 font-medium max-w-[120px] mx-auto leading-tight">
                                         {node.subtitle}
                                     </p>
                                     
@@ -252,7 +249,7 @@ export const AcademicCompass: React.FC<AcademicCompassProps> = ({ onComplete, gr
                                                     : 'bg-brand/20 text-brand-light border-brand/20'
                                             }`}
                                         >
-                                            Current Location
+                                            当前进度
                                         </motion.div>
                                     )}
                                 </div>
@@ -265,20 +262,16 @@ export const AcademicCompass: React.FC<AcademicCompassProps> = ({ onComplete, gr
       </div>
 
       {/* 4. Footer Area */}
-      <div className="p-8 pb-12 z-20 bg-black/40 backdrop-blur-3xl border-t border-white/5">
+      <div className="p-4 z-10 bg-black/40 backdrop-blur-3xl border-t border-white/5">
           <div className="max-w-md mx-auto">
               <button 
                   onClick={handleConfirm}
-                  className="w-full py-5 rounded-[24px] font-black text-lg transition-all flex items-center justify-center gap-3 group relative overflow-hidden active:scale-95 bg-white text-gray-900 shadow-[0_20px_50px_rgba(255,255,255,0.1)] hover:shadow-[0_20px_60px_rgba(255,255,255,0.2)]"
+                  className="w-full py-3 rounded-[24px] font-black text-lg transition-all flex items-center justify-center gap-3 group relative overflow-hidden active:scale-95 bg-white text-gray-900 shadow-[0_20px_50px_rgba(255,255,255,0.1)] hover:shadow-[0_20px_60px_rgba(255,255,255,0.2)]"
               >
                   <Sparkles size={20} className="text-brand animate-pulse" />
                   <span>确认坐标并启航</span>
                   <ChevronRight size={20} className="opacity-40 group-hover:translate-x-1 transition-transform" />
               </button>
-              
-              <p className="mt-6 text-center text-white/20 text-[9px] font-bold tracking-widest uppercase">
-                  Precision calibration ensures optimal AI pathfinding
-              </p>
           </div>
       </div>
 

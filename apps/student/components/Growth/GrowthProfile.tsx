@@ -75,6 +75,8 @@ const AchievementBadgeCard: React.FC<{
 };
 
 interface GrowthProfileProps {
+  studentName?: string;
+  studentAvatar?: string;
   onStartAssessment?: () => void;
   onOpenStore?: () => void;
   onViewReport?: () => void; // New Prop
@@ -101,6 +103,8 @@ interface GrowthProfileProps {
 }
 
 export const GrowthProfile: React.FC<GrowthProfileProps> = ({
+  studentName,
+  studentAvatar,
   onStartAssessment,
   onOpenStore,
   onViewReport,
@@ -445,12 +449,12 @@ export const GrowthProfile: React.FC<GrowthProfileProps> = ({
                             variant="half"
                             className="w-[68px] h-[68px]" 
                             showShadow={false}
-                            imageSrc="/girl_v0.1-removebg-preview.png"
+                            imageSrc={studentAvatar}
                         />
                     </button>
                     <div className="min-w-0 flex-1 flex flex-col justify-center gap-2.5">
                         <div className="flex items-center gap-2 min-w-0">
-                            <h1 className="text-xl font-black tracking-tight drop-shadow-sm truncate">{data.name}</h1>
+                            <h1 className="text-xl font-black tracking-tight drop-shadow-sm truncate">{studentName ?? data.name}</h1>
                             <div className={`shrink-0 font-black text-[10px] px-2 py-0.5 rounded-md border ${
                                 isPreL1
                                     ? 'bg-white/15 text-white/50 border-white/20'

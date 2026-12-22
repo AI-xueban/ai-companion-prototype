@@ -13,7 +13,7 @@ import { StarHome } from './StarHome';
 import { DayPlan, Task, MoodOption, UserPersona } from '../../types';
 import { StarlightLeague } from './StarlightLeague';
 import { createLeagueDemo, evaluateLeague, weekWindow } from '../../services/starlightLeague';
-import userAvatar from '@/assets/girl_v0.1-head.png';
+import defaultAvatar from '@/assets/girl_v0.1-head.png';
 import { applyStageDonation, getStageStudentLabel, isCharityCampaignRunning, useDonationStage, validateStageDonation } from '../../data/charityStage';
 import { isJuniorGrade, type UiSchoolSystem } from '../../data/juniorDemoCatalog';
 import { STUDENT_NOTIFICATION_DEMO, type StudentNotification } from '../../data/studentNotifications';
@@ -35,6 +35,7 @@ export type HomeRailTool = 'sync' | 'practice' | 'lesson-practice' | 'mistake';
 interface DashboardImmersiveProps {
   showMoreAppsEntry?: boolean;
   userName: string;
+  userAvatar?: string;
   userLevel?: number;
   nextLevelXp?: number;
   xp?: number;
@@ -70,6 +71,7 @@ interface DashboardImmersiveProps {
 
 export const DashboardImmersive: React.FC<DashboardImmersiveProps> = ({
   showMoreAppsEntry = true,
+  userAvatar = defaultAvatar,
   userName,
   userLevel = 5,
   nextLevelXp = 1000,

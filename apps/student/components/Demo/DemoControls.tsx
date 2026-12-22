@@ -14,6 +14,7 @@ import { controlExceptionScenarios, type ControlExceptionDemo } from '../Teacher
 import { TOPIC_DEMO_SCENARIOS, getTopicDemoScenario, setTopicDemoScenario, subscribeTopicDemo, type TopicDemoScenario } from '../../services/lumiTopicRecommendations';
 
 interface DemoControlsProps {
+    onStudentLogin: () => void;
     onOpenCompositionScore?: () => void;
     onOpenComposition?: (language: 'chinese' | 'english', scenario?: CompositionDemoScenario) => void;
     onControlException?: (scenario: ControlExceptionDemo) => void;
@@ -39,6 +40,7 @@ interface DemoControlsProps {
 }
 
 export const DemoControls: React.FC<DemoControlsProps> = ({ 
+    onStudentLogin,
     onOpenCompositionScore,
     onOpenComposition,
     onControlException,
@@ -179,6 +181,11 @@ export const DemoControls: React.FC<DemoControlsProps> = ({
                           <>
                         {/* Scenario Switcher */}
                         <div className="space-y-2 border-t border-white/10 pt-3">
+                            <button type="button" className="w-full text-left rounded-xl p-3 bg-indigo-500/15 hover:bg-indigo-500/25"
+                                onClick={() => { setIsOpen(false); onStudentLogin(); }}>
+                                <span className="block font-bold text-xs text-white">学生登录</span>
+                                <span className="text-xs text-gray-300">演示学号 476536743 · 初始密码 123456</span>
+                            </button>
                             <label htmlFor="lumi-topic-signals" className="block text-xs font-bold text-white">小晤 · 推荐可用记录</label>
                             <select id="lumi-topic-signals" aria-label="小晤推荐记录演示" value={topicScenario} onChange={event => { setTopicDemoScenario(event.target.value as TopicDemoScenario); setIsOpen(false); }} className="w-full rounded-lg bg-gray-800 p-2 text-xs text-white">{TOPIC_DEMO_SCENARIOS.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}</select>
                             <p className="text-xs leading-relaxed text-gray-400">进入小晤查看推荐变化。仅切换推荐样例，不修改学生资料或清空当前对话。</p>

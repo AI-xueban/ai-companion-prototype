@@ -20,7 +20,7 @@ export const agreements = [
     ],
   },
   {
-    title: '家长监护说明',
+    title: '儿童/未成年人个人信息保护规则',
     sections: [
       ['共同了解服务', '建议家长与孩子一起阅读《用户协议》和《隐私政策》，了解学习功能与个人信息的使用方式。'],
       ['陪伴使用', '帮助孩子核对登录账号，合理安排学习和休息时间。拍照前提醒孩子检查画面内容。'],
@@ -31,7 +31,9 @@ export const agreements = [
 
 export type Agreement = typeof agreements[number];
 
-export function AgreementPage({ agreement, onBack }: { agreement: Agreement; onBack: () => void }) {
+export function AgreementPage({ agreement, onBack, backLabel = '返回设置中心' }: {
+  agreement: Agreement; onBack: () => void; backLabel?: string;
+}) {
   const back = React.useRef<HTMLButtonElement>(null);
   const content = React.useRef<HTMLElement>(null);
 
@@ -49,7 +51,7 @@ export function AgreementPage({ agreement, onBack }: { agreement: Agreement; onB
         }
       }}>
       <header className="flex h-16 shrink-0 items-center gap-3 border-b border-slate-100 px-5">
-        <button autoFocus ref={back} type="button" aria-label="返回设置中心" onClick={onBack}
+        <button autoFocus ref={back} type="button" aria-label={backLabel} onClick={onBack}
           className="grid h-10 w-10 place-items-center rounded-full bg-slate-100 hover:bg-slate-200">
           <ArrowLeft size={20} />
         </button>

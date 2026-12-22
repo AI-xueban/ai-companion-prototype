@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { Check, ChevronLeft, ChevronRight, LayoutGrid, Mail, UserRound } from 'lucide-react';
 import { AgreementPage, agreements, type Agreement } from './AgreementPage';
 import { SupportMailboxPage } from './SupportMailboxPage';
+import { studentThemes, type StudentTheme } from '../../services/studentLoginDemo';
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -10,11 +11,12 @@ interface SettingsModalProps {
   onLogout: () => void;
   studentName: string;
   grade: string;
+  theme: StudentTheme;
+  onThemeChange: (theme: StudentTheme) => void;
 }
 
 type Panel = 'mail' | 'logout' | 'return' | Agreement;
 const row = 'flex w-full shrink-0 items-center rounded-full bg-white/90 pl-3 pr-5 text-left text-slate-800';
-const themes = ['小晤版本', '嫦娥版本'] as const;
 
 function RowTitle({ icon: Icon, color, children }: {
   icon: typeof Mail;
@@ -29,8 +31,7 @@ function RowTitle({ icon: Icon, color, children }: {
   );
 }
 
-export function SettingsModal({ isOpen, onClose, onLogout, studentName, grade }: SettingsModalProps) {
-  const [theme, setTheme] = useState<typeof themes[number]>('嫦娥版本');
+export function SettingsModal({ isOpen, onClose, onLogout, studentName, grade, theme, onThemeChange }: SettingsModalProps) {
   const [panel, setPanel] = useState<Panel | null>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const back = useRef<HTMLButtonElement>(null);
@@ -95,10 +96,10 @@ export function SettingsModal({ isOpen, onClose, onLogout, studentName, grade }:
           <div className={row + ' h-12'}>
             <RowTitle icon={LayoutGrid} color="bg-orange-100 text-orange-600">主题选择</RowTitle>
             <div role="radiogroup" aria-label="主题选择" className="ml-6 grid flex-1 grid-cols-2">
-              {themes.map(item => (
+              {[...studentThemes].reverse().map(item => (
                 <label key={item} className="flex h-11 cursor-pointer items-center gap-2 text-sm">
                   <input type="radio" name="settings-theme" className="peer sr-only" value={item}
-                    checked={theme === item} onChange={() => setTheme(item)} />
+                    checked={theme === item} onChange={() => onThemeChange(item)} />
                   <span className="grid h-5 w-5 place-items-center rounded-full border border-indigo-400 text-white peer-checked:border-indigo-600 peer-checked:bg-indigo-600 peer-focus-visible:ring-2 peer-focus-visible:ring-indigo-300 peer-focus-visible:ring-offset-2">
                     {theme === item && <Check size={13} strokeWidth={3} />}
                   </span>
@@ -123,7 +124,7 @@ export function SettingsModal({ isOpen, onClose, onLogout, studentName, grade }:
               <React.Fragment key={item.title}>
                 {index > 0 && <span aria-hidden="true" className="h-3 w-px bg-slate-400/60" />}
                 <button type="button" onClick={open(item)}
-                  className="h-11 w-28 rounded-lg hover:text-indigo-700 active:bg-white/50 focus-visible:ring-2 focus-visible:ring-indigo-500">
+                  className="h-11 w-[216px] rounded-lg hover:text-indigo-700 active:bg-white/50 focus-visible:ring-2 focus-visible:ring-indigo-500">
                   {item.title}
                 </button>
               </React.Fragment>

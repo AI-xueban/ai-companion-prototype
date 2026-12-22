@@ -36,9 +36,9 @@ import { DEFAULT_USER_STATS, NEWBIE_USER_STATS, getDemoPersonaProgress } from '.
 import { DEMO_STUDENT_ACADEMIC } from './data/studentAcademicProfile';
 
 // New Onboarding Components
-import { AuthScreen } from './components/Onboarding/AuthScreen';
-import { StartupAnimation } from './components/Onboarding/StartupAnimation';
-import { SplashScreen } from './components/Onboarding/SplashScreen';
+import { StudentLogin } from './components/Onboarding/StudentLogin';
+import { updateLoginRecord, type StudentProfile, type StudentTheme } from './services/studentLoginDemo';
+import boyAvatar from './assets/boy_v0.1-removebg-preview.png';
 import { AcademicCompass } from './components/Onboarding/AcademicCompass';
 import { AssessmentGate } from './components/Onboarding/AssessmentGate';
 import { OnboardingOverlay } from './components/Onboarding/OnboardingOverlay';
@@ -135,12 +135,6 @@ const pushVariants = {
   exit: { x: '-100%', opacity: 0.5 }
 };
 
-const fadeVariants = {
-  initial: { opacity: 0 },
-  animate: { opacity: 1 },
-  exit: { opacity: 0 }
-};
-
 const DEMO_TOOL_RAIL_WIDTH = 96;
 
 const demoEntryParams = new URLSearchParams(window.location.search);
@@ -157,7 +151,12 @@ const App: React.FC = () => {
   const [worldLocked, setWorldLocked] = useState(false);
 
   // --- Global Journey State ---
-  const [journeyPhase, setJourneyPhase] = useState<UserJourneyPhase>('dashboard');
+  const [journeyPhase, setJourneyPhase] = useState<UserJourneyPhase>(
+    demoEntryParams.get('login') === '1' && !initialCompositionDemo ? 'login' : 'dashboard'
+  );
+  const [loginProfile, setLoginProfile] = useState<StudentProfile | null>(null);
+  const [theme, setTheme] = useState<StudentTheme>('嫦娥版本');
+  const studentAvatar = loginProfile?.identity === 'boy' ? boyAvatar : undefined;
   const [showOnboardingOverlay, setShowOnboardingOverlay] = useState(false);
   const [userName, setUserName] = useState(DEMO_STUDENT_ACADEMIC.name); 
   const [userGrade, setUserGrade] = useState(() => loadAcademicContext().grade);
@@ -315,19 +314,21 @@ const App: React.FC = () => {
 
   // --- Onboarding Journey Handlers ---
   
-  const handleLoginSuccess = () => {
-      setJourneyPhase('splash');
+  const enterStudent = (profile: StudentProfile, needsCalibration: boolean) => {
+      setLoginProfile(profile);
+      setUserName(profile.nickname);
+      setTheme(profile.theme);
+      setActiveTab('today');
+      setJourneyPhase(needsCalibration ? 'calibration' : 'dashboard');
   };
 
-  const handleStartupComplete = () => {
-      setJourneyPhase('auth');
-  };
-
-  const handleSplashComplete = (name: string, grade: string) => {
-      setUserName(name);
-      setUserGrade(grade);
-      saveAcademicContext({ grade, term: textbookTerm, schoolSystem });
-      setJourneyPhase('calibration'); // Step 1: Force Calibration
+  const changeStudentTheme = (next: StudentTheme) => {
+      setTheme(next);
+      if (loginProfile) {
+          const profile = { ...loginProfile, theme: next };
+          setLoginProfile(profile);
+          updateLoginRecord({ profile });
+      }
   };
 
   const applyAcademicContext = ({ grade, term, schoolSystem }: { grade: string; term: string; schoolSystem: UiSchoolSystem }) => {
@@ -354,13 +355,14 @@ const App: React.FC = () => {
   };
 
   const handleCalibrationComplete = (profile: AcademicProfile) => {
+      updateLoginRecord({ calibrated: true });
       completeMockAssessment(profile);
       setJourneyPhase('assessment_gate'); // Step 2: Assessment Invitation
   };
 
   const handleSkipAssessment = () => {
       setJourneyPhase('dashboard');
-      setShowOnboardingOverlay(true);
+      setShowOnboardingOverlay(!loginProfile);
       setUserStats((prev) => (
         currentUserPersona === 'newbie' ? { ...prev, weeklyXp: 0 } : prev
       ));
@@ -373,7 +375,7 @@ const App: React.FC = () => {
 
   const handleAssessmentComplete = () => {
       setJourneyPhase('dashboard');
-      setShowOnboardingOverlay(true); 
+      setShowOnboardingOverlay(!loginProfile);
       setDataVersion(v => v + 1);
   };
 
@@ -410,7 +412,19 @@ const App: React.FC = () => {
       setShouldSkipMapWizard(false);
   };
 
+  const openStudentLogin = () => {
+      resetBlockingOverlays();
+      setShowOnboardingOverlay(false);
+      setShowWelcomeGift(false);
+      setCompositionLanguage(null);
+      setLoginProfile(null);
+      setActiveTab('today');
+      setAppMode('student');
+      setJourneyPhase('login');
+  };
+
   const handlePersonaSwitch = (type: UserPersona, calibrated = false, grade?: string) => {
+      setLoginProfile(null);
       resetBlockingOverlays();
       setAppMode('student');
       setCurrentUserPersona(type);
@@ -461,6 +475,8 @@ const App: React.FC = () => {
   };
 
   const handleResetDemoData = () => {
+      setLoginProfile(null);
+      setTheme('嫦娥版本');
       setCompositionLanguage(null);
       setWorldLocked(false);
       resetDemoPersistentState();
@@ -851,7 +867,8 @@ const App: React.FC = () => {
       }}
       onJumpToMap={handleJumpToMap}
       currentMode={appMode}
-      compactTrigger={appMode === 'student' && isSettingsOpen}
+      compactTrigger={appMode === 'student' && (isSettingsOpen || journeyPhase === 'login')}
+      onStudentLogin={openStudentLogin}
       onJumpToSubject={handleJumpToSubject}
       onJumpToQuizResult={handleJumpToQuizResult}
       onJumpToSteppingQuiz={handleJumpToSteppingQuiz}
@@ -941,23 +958,7 @@ const App: React.FC = () => {
           {compositionDemo ? <CompositionFlow key={compositionLanguage+':'+compositionDemo+':'+compositionDemoRun} language={compositionLanguage} demoScenario={compositionDemo} studentId={currentUserPersona} onBack={()=>setCompositionLanguage(null)} onScenarioChange={()=>setCompositionLanguage(null)}/> : compositionLanguage === 'chinese' ? <ChineseEssayFlow studentId={currentUserPersona} onBack={() => setCompositionLanguage(null)} onScenarioChange={scenario => setCompositionLanguage(scenario === 'homework' ? null : scenario)} /> : <EnglishEssayFlow studentId={currentUserPersona} onBack={() => setCompositionLanguage(null)} onScenarioChange={scenario => setCompositionLanguage(scenario === 'homework' ? null : scenario)} />}
         </div>}
         <AnimatePresence mode="popLayout" initial={false}>
-            {journeyPhase === 'startup_animation' && (
-                <motion.div key="startup" variants={fadeVariants} initial="initial" animate="animate" exit="exit" transition={{ duration: 0.5 }} className="absolute inset-0">
-                    <StartupAnimation onComplete={handleStartupComplete} />
-                </motion.div>
-            )}
-
-            {journeyPhase === 'auth' && (
-                <motion.div key="auth" variants={fadeVariants} initial="initial" animate="animate" exit="exit" transition={{ duration: 0.5 }} className="absolute inset-0">
-                    <AuthScreen onLogin={handleLoginSuccess} />
-                </motion.div>
-            )}
-
-            {journeyPhase === 'splash' && (
-                <motion.div key="splash" variants={pushVariants} initial="initial" animate="animate" exit="exit" transition={{ type: 'spring', damping: 25, stiffness: 200 }} className="absolute inset-0">
-                    <SplashScreen onComplete={handleSplashComplete} />
-                </motion.div>
-            )}
+            {journeyPhase === 'login' && <StudentLogin key="login" grade={userGrade} onEnter={enterStudent} />}
 
             {journeyPhase === 'calibration' && (
                 <motion.div key="calibration" variants={pushVariants} initial="initial" animate="animate" exit="exit" transition={{ type: 'spring', damping: 25, stiffness: 200 }} className="absolute inset-0">
@@ -1025,6 +1026,7 @@ const App: React.FC = () => {
                     {activeTab === 'today' ? (
                         <div className="flex-1 relative overflow-hidden">
                             <DashboardImmersive 
+                                userAvatar={studentAvatar}
                                 showMoreAppsEntry={!compositionLanguage && !isPersonalizedSubpage && !demoLockScreen && !rewardAccount && !isDailyConquerActive && !isCharityPageOpen && !isTextbooksPageOpen && !isSettingsOpen && !isStoreOpen && !isReportOpen && !isMoodModalOpen && !isEssayLabOpen && !showQuestionBankModal && !isSelfPracticeOpen && !isLessonPracticeOpen && !isSyncStudyPickerOpen && !isSyncStudySubjectOpen && !showOnboardingOverlay && !showWelcomeGift}
                                 key={`immersive-${currentUserPersona}-${newbieLeagueOpenSignal}-${dataVersion}`}
                                 userName={userName}
@@ -1165,6 +1167,8 @@ const App: React.FC = () => {
                         />
                     ) : activeTab === 'me' ? (
                         <GrowthProfile 
+                            studentName={loginProfile?.nickname}
+                            studentAvatar={studentAvatar}
                             onOpenRewardAccount={setRewardAccount}
                             onCoinSpend={handleCoinSpend}
                             key={`growth-${dataVersion}`}
@@ -1231,11 +1235,9 @@ const App: React.FC = () => {
             onClose={() => setIsSettingsOpen(false)}
             studentName={userName}
             grade={userGrade}
-            onLogout={() => {
-              setIsSettingsOpen(false);
-              setActiveTab('today');
-              setJourneyPhase('auth');
-            }}
+            theme={theme}
+            onThemeChange={changeStudentTheme}
+            onLogout={openStudentLogin}
         />
 
         <AnimatePresence>

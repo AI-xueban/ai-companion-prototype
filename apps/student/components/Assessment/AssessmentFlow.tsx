@@ -11,7 +11,7 @@ interface AssessmentFlowProps {
   onComplete: () => void;
   onCancel: () => void;
   userName: string;
-  grade: string; // Passed from SplashScreen
+  grade: string;
 }
 
 export const AssessmentFlow: React.FC<AssessmentFlowProps> = ({ onComplete, onCancel, userName, grade }) => {

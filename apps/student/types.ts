@@ -428,7 +428,7 @@ export interface TeammateCandidate {
 }
 
 // Lifecycle / Demo Types (Step 1)
-export type UserJourneyPhase = 'startup_animation' | 'auth' | 'splash' | 'calibration' | 'assessment_gate' | 'assessment' | 'dashboard' | 'learning';
+export type UserJourneyPhase = 'login' | 'calibration' | 'assessment_gate' | 'assessment' | 'dashboard' | 'learning';
 export type UserPersona = 'newbie' | 'average' | 'ace';
 
 // Lumi Types

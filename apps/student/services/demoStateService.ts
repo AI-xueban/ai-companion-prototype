@@ -2,8 +2,10 @@ import { SPEAKING_DAILY_QUOTA_KEY } from './speakingDailyQuota';
 import { resetCompositionQuota } from './compositionQuota';
 import { clearPaperDocuments } from './printedFileService';
 import { resetTopicDemo } from './lumiTopicRecommendations';
+import { studentLoginKey } from './studentLoginDemo';
 
 const LOCAL_STORAGE_KEYS = new Set([
+  studentLoginKey,
   SPEAKING_DAILY_QUOTA_KEY,
   'ai_friend_english_speaking_history_v1',
   'ai_friend_book_knowledge_progress_v1',

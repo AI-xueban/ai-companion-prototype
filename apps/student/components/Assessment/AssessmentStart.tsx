@@ -28,6 +28,7 @@ export const AssessmentStart: React.FC<AssessmentStartProps> = ({ onStart, onExi
       {/* Exit Button */}
       <button 
         onClick={onExit}
+        aria-label="退出测评"
         className="absolute top-8 right-8 z-50 text-white/50 hover:text-white transition-colors bg-white/10 p-2 rounded-full backdrop-blur-sm"
       >
         <X size={24} />
@@ -41,7 +42,7 @@ export const AssessmentStart: React.FC<AssessmentStartProps> = ({ onStart, onExi
             initial={{ scale: 0.8, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             transition={{ duration: 0.8, ease: "easeOut" }}
-            className="mb-12 relative"
+            className="mb-4 relative"
         >
             <InteractiveLumi size="lg" variant="hero" emotion="breathing" />
         </motion.div>
@@ -51,7 +52,7 @@ export const AssessmentStart: React.FC<AssessmentStartProps> = ({ onStart, onExi
              initial={{ y: 20, opacity: 0 }}
              animate={{ y: 0, opacity: 1 }}
              transition={{ delay: 0.3 }}
-             className="flex flex-col gap-4 mb-16"
+             className="flex flex-col gap-2 mb-5"
         >
             <h1 className="text-3xl font-extrabold text-white leading-tight">
                 你好，{userName}！<br/>

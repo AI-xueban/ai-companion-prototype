@@ -1,0 +1,77 @@
+.student-login {
+  position: absolute; inset: 0; overflow: hidden; color: #15223b;
+  background: linear-gradient(115deg,#dedafa,#d4ecff);
+}
+.login-stage:not([hidden]) {
+  height: 100%; display: flex; flex-direction: column; justify-content: center;
+  align-items: center; isolation: isolate; font-size: 14px; background: inherit;
+}
+.login-stage { --violet: #806bff; --field: #f5f5fd; }
+.login-stage .login-orb {
+  position: absolute; top: -30px; left: 7%; width: 60px; height: 66px; border-radius: 50%;
+  background: radial-gradient(circle at 30% 70%,#fff 1%,#c8c9ff 7%,#aaaaef);
+}
+.login-stage .login-star { position: absolute; color: #ffc342; bottom: 7%; right: 2%; width: 64px; height: 64px; }
+.login-orb::after {
+  content: ''; position: absolute; left: 530px; top: -135px; width: 260px; height: 238px;
+  border-radius: 50%; background: #b6d1ff55; border: 5px solid #ffffff55;
+}
+.login-greeting { width: 496px; height: 121px; position: relative; padding: 22px 6px 0; color: #0c132a; }
+.login-greeting strong { display: flex; align-items: center; gap: 6px; font-size: 30px; font-weight: 900; }
+.login-greeting h1 { font-size: 21px; font-weight: 900; width: fit-content; position: relative; }
+.login-greeting h1::after {
+  content: ''; position: absolute; bottom: -3px; left: 0; right: 4px;
+  border-bottom: 4px solid #a89aff; border-radius: 50%; transform: rotate(-3deg);
+}
+.login-hero {
+  position: absolute; right: 0; bottom: -1px; width: 195px; height: 127px;
+  background: url('../../assets/ChangE-Avatar.jpg') center 7% / 161px auto no-repeat;
+  mix-blend-mode: multiply; mask-image: radial-gradient(ellipse 55% 90% at 50% 63%,black 55%,transparent 96%);
+}
+.login-hero svg { position: absolute; bottom: 0; right: 9px; width: 46px; height: 46px; color: #ffbf2c; transform: rotate(14deg); }
+.login-sheet { position: relative; width: 496px; background: #fff; border-radius: 18px; padding: 22px 66px; }
+.login-sheet fieldset { border: 0; padding: 0; min-width: 0; }
+.login-sheet h1 { text-align: center; font-size: 16px; font-weight: 800; }
+.login-sheet h1 svg,.login-greeting strong svg { display: inline; color: #9585ff; }
+.login-login { padding-top: 54px; padding-bottom: 16px; background: linear-gradient(#c9e3ff,white 20%); }
+.login-intro { display: flex; align-items: center; position: absolute; top: 0; left: 0; width: 100%; height: 48px; padding-left: 14px; gap: 10px;
+  font-size: 12px; background: linear-gradient(112deg,#cec4ff,transparent 63%); border-radius: 17px 17px 0 0; }
+.login-intro svg { background: white; border-radius: 50%; color: #594b9a; padding: 3px; width: 32px; height: 32px; }
+.login-sheet fieldset > label,.login-label { display: block; font-weight: 700; margin-bottom: 5px; }
+.login-login .login-field + label { margin-top: 10px; }
+.login-field { display: flex; align-items: center; height: 41px; border-radius: 7px; background: var(--field); }
+.login-field:focus-within { outline: 2px solid #9382ff; }
+.login-field input,.login-field select { flex: 1; min-width: 0; width: 100%; height: 100%; padding: 0 16px; background: transparent; outline: none; }
+.login-field button { display: grid; place-items: center; height: 100%; width: 44px; color: #41506a; }
+.login-field select { appearance: none; padding-right: 32px; }
+.login-field select + svg { margin-left: -31px; margin-right: 13px; pointer-events: none; color: var(--violet); }
+.login-field input:read-only,.login-field select:has(option:disabled:checked) { color: #94a0b6; }
+.login-reset { height: 39px; text-align: right; font-size: 12px; color: #58617b; }
+.login-reset button { height: 32px; }
+.login-submit { display: block; margin: auto; width: 100%; border-radius: 40px; height: 39px; font-weight: 700; color: #7266b5; background: #e8e5ff; }
+.login-submit.ready { background: var(--violet); color: white; }
+.login-submit.ready:active { background: #6752da; }
+.login-agreements { display: flex; align-items: center; justify-content: center; white-space: nowrap; font-size: 12px; margin: 5px -56px -4px; color: #505e78; }
+.login-agreements label { display: flex; align-items: center; gap: 4px; cursor: pointer; }
+.login-agreements input { width: 14px; height: 14px; accent-color: var(--violet); }
+.login-agreements button { color: #6854d7; height: 34px; }
+.login-consent { position: relative; width: 544px; padding: 26px 28px; background: white; border-radius: 20px; }
+.login-consent .login-agreements { margin: 19px 0 24px; font-size: 13px; }
+.login-consent .login-agreements input { width: 17px; height: 17px; }
+.login-consent .login-submit:disabled { background: #e5e7ef; color: #738099; cursor: default; }
+.login-note { color: #63708a; font-size: 12px; }
+.login-password { padding: 24px 70px 38px; }
+.login-password h1 { margin-bottom: 22px; }
+.login-password .login-field + .login-field { margin-top: 13px; }
+.login-password .login-note { margin: 10px 0 20px; }
+.login-profile { width: 428px; padding: 16px 18px 22px; }
+.login-profile .login-note { text-align: center; margin-top: 4px; }
+.login-profile .login-label { font-size: 13px; margin-top: 13px; }
+.login-label::before { content: ''; display: inline-block; height: 12px; margin-right: 5px; border-left: 3px solid var(--violet); vertical-align: -1px; }
+.login-pair { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+.login-identity { display: flex; align-items: center; justify-content: space-around; height: 112px; border-radius: 9px; border: 1px solid transparent; background: var(--field); cursor: pointer; }
+.login-identity:has(:checked) { border-color: var(--violet); }
+.login-identity img { width: 90px; height: 90px; border-radius: 50%; object-fit: contain; background: #8874ff; }
+.login-identity input { height: 18px; width: 18px; accent-color: var(--violet); }
+.login-profile .login-submit { width: 65%; margin-top: 24px; }
+.login-toast { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); border-radius: 5px; color: white; background: #20202adb; text-align: center; padding: 10px 25px; min-width: 272px; pointer-events: none; z-index: 1; }
