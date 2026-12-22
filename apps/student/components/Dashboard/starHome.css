@@ -143,7 +143,11 @@
 .star-speaking { background-image: url('../../assets/star-home/speaking.webp'); color: #14558d; }
 .star-tools .star-tile { flex: 1; padding: 15px 0 15px 12px; font-size: 8.5px; }
 .star-tools strong { font-size: 15px; }
-.star-tools .desk-action { width: 16px; height: 16px; padding: 3px; background: #ffffff95; }
+.star-tools :is(.star-sync, .star-essay) .desk-action { width: 16px; height: 16px; padding: 3px; background: #ffffff95; }
+.star-knowledge > span:first-of-type { max-width: 8.5em; }
+.star-tools .star-speaking { gap: 4px; }
+.star-speaking > span:first-of-type { max-width: 6.5em; }
+.star-speaking .desk-action { width: 56px; height: 20px; padding: 0 7px; }
 .star-tools .star-more {
   flex: 0 0 93px;
   align-items: center;

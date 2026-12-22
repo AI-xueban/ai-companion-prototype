@@ -31,7 +31,7 @@ import {
 } from '../../data/aiSolveMockData';
 import { ResponsiveContainer, AreaChart, XAxis, Tooltip, Area } from 'recharts';
 
-export type HomeRailTool = 'sync' | 'practice' | 'lesson-practice' | 'mistake';
+export type HomeRailTool = 'sync' | 'knowledge' | 'practice' | 'lesson-practice' | 'mistake';
 interface DashboardImmersiveProps {
   showMoreAppsEntry?: boolean;
   userName: string;
@@ -454,7 +454,7 @@ export const DashboardImmersive: React.FC<DashboardImmersiveProps> = ({
           onDiscovery={() => worldLocked ? setWorldLockToast(true) : togglePanel('discovery_full')}
           onHomework={handleOpenHomeworkGrade}
           onTutor={handleOpenAISolve}
-          onKnowledge={() => onOpenHomeTool?.('mistake')}
+          onKnowledge={() => onOpenHomeTool?.('knowledge')}
           onPractice={() => onOpenHomeTool?.(isJuniorStudent ? 'practice' : 'lesson-practice')}
           onSync={() => onOpenHomeTool?.('sync')}
           onEssay={onOpenEssayLab}
