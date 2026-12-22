@@ -615,6 +615,13 @@ const App: React.FC = () => {
   };
 
   const handleOpenHomeTool = (tool: HomeRailTool) => {
+      if (tool === 'knowledge') {
+          setPersonalizedView('map');
+          setPersonalizedScreen('main');
+          setMapMode('sync');
+          setActiveTab('subject');
+          return;
+      }
       if (tool === 'mistake') {
           setActiveTab('mistake');
           setMistakeNotificationOpenSignal((signal) => signal + 1);

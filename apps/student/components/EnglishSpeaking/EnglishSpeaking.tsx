@@ -738,10 +738,10 @@ export function EnglishSpeaking({ onClose }: { onClose: () => void }) {
             </div><img className="es-avatar" src={learnerAvatar} alt="我" /></div>
           </React.Fragment>)}</>;
   }
-  return <section ref={root} onKeyDown={modalKeys} className={screen === 'chat' ? 'es-shell es-conversation' : screen === 'topics' ? 'es-shell es-scene-selection' : 'es-shell'} aria-label="口语陪练">
+  return <section ref={root} onKeyDown={modalKeys} className={screen === 'chat' ? 'es-shell es-conversation' : screen === 'topics' ? 'es-shell es-scene-selection' : 'es-shell'} aria-label="口语对练">
     <header className={screen === 'report' || screen === 'history' ? 'es-header es-report-header' : 'es-header'} inert={modalOpen}>
       <button type="button" className="es-link" aria-label={screen === 'report' ? '返回场景选择' : undefined} disabled={pipeline === 'reporting'} onClick={event => { stopPlayback(); if (screen === 'topics') onClose(); else if (screen === 'chat') { modalTrigger.current = event.currentTarget; setExitOpen(true); } else setScreen('topics'); }}><ChevronLeft size={19} />{screen !== 'report' && '返回'}</button>
-      {screen !== 'report' && screen !== 'history' && <div className="es-brand">口语陪练</div>}
+      {screen !== 'report' && screen !== 'history' && <div className="es-brand">口语对练</div>}
       <div className="es-title">{screen === 'chat' ? <><span className="es-chat-scene-title">{activeScene.title}</span><SceneTaskChecklist key={session.id} scene={session.sceneSnapshot} translations={sceneIntroTranslation} /></> : screen === 'report' ? '本次练习报告' : screen === 'history' ? '练习记录' : ''}</div>
       {screen === 'topics' && <button type="button" className="es-link es-records-button" aria-label="练习记录" title="练习记录" onClick={() => setScreen('history')}><History size={21} /><span>练习记录</span></button>}
 

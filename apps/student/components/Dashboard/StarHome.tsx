@@ -40,7 +40,7 @@ function DiscoveryCard({ locked, onOpen }: { locked: boolean; onOpen: () => void
 
 type TileKind = 'homework' | 'tutor' | 'sync' | 'knowledge' | 'practice' | 'essay' | 'speaking' | 'more';
 const tileActions: Partial<Record<TileKind, string>> = {
-  homework: '批改作业', tutor: '拍照讲题', knowledge: '开始突破', practice: '开始练习',
+  homework: '批改作业', tutor: '拍照讲题', knowledge: '去突破', speaking: '去对练', practice: '开始练习',
 };
 
 interface TileProps {
@@ -84,13 +84,13 @@ export function StarHome(props: StarHomeProps) {
       <DiscoveryCard locked={props.locked} onOpen={props.onDiscovery} />
       <Tile kind="homework" title="智阅作业" subtitle="拍照批改，查看解析" onClick={props.onHomework} />
       <Tile kind="tutor" title="灵镜讲题" subtitle="拍照提问，分步讲解" onClick={props.onTutor} />
-      <Tile kind="knowledge" title="知识突破" subtitle="找准薄弱点，逐个攻克" onClick={props.onKnowledge} />
+      <Tile kind="knowledge" title="知识雷达" subtitle="扫描薄弱知识点，定向补齐" onClick={props.onKnowledge} />
       <Tile kind="practice" title={props.junior ? '精准练习' : '一课一练'}
         subtitle={props.junior ? '多维选练，精准匹配' : '随堂巩固，课时专练'} onClick={props.onPractice} />
       <div className="star-tools">
         <Tile kind="sync" title="同步课堂" subtitle="按教材章节学习" onClick={props.onSync} />
         <Tile kind="essay" title="作文批改" subtitle="中英文写作指导" onClick={props.onEssay} />
-        <Tile kind="speaking" title="口语陪练" subtitle="开口练习英语对话" onClick={props.onSpeaking} />
+        <Tile kind="speaking" title="口语对练" subtitle="AI情景对话，实时纠音" onClick={props.onSpeaking} />
         {props.showMore && <Tile kind="more" title="更多应用" onClick={props.onMore} />}
       </div>
     </main>
