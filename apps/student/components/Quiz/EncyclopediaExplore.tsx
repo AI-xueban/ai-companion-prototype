@@ -1,13 +1,16 @@
 import React, { useEffect, useState } from 'react';
 import {
-  CheckCircle2, CircleHelp, ChevronLeft, ChevronRight, Flame, Star, LockKeyhole, Play, X,
+  CircleHelp, ChevronLeft, ChevronRight, Flame, Star, Play, X,
 } from 'lucide-react';
-import { getLeaderboard, discoveries, medals, type BoardMetric } from '../../data/encyclopedia';
+import { getLeaderboard, discoveries, type BoardMetric, type BoardCache } from '../../data/encyclopedia';
 
+import { MedalWall } from './EncyclopediaMedals';
 import { EncyclopediaScene } from './EncyclopediaScene';
 
 type ExploreProps = {
+  boardCache: React.RefObject<BoardCache>;
   intro: boolean;
+  canResume: boolean;
   bestStreak: number;
   musicButton: React.ReactNode;
   start: () => void;
@@ -16,33 +19,7 @@ type ExploreProps = {
   total: number;
 };
 
-function MedalWall({ total, start }: Pick<ExploreProps, 'total' | 'start'>) {
-  const next = medals.find(medal => total < medal.target);
-  return <div className="enc-medals">
-    <h2>成就奖牌</h2>
-    <div className="enc-goal">
-      <p>累计答对 <b>{total}</b> 题</p>
-      <p>{next ? <>再答对 <b>{next.target - total}</b> 题，获得「{next.name}」</> : '全部奖牌已集齐！'}</p>
-    </div>
-    <progress aria-label="下一枚奖牌进度" value={total} max={next?.target ?? total}/>
-    <ul>
-      {medals.map(medal => {
-        const unlocked = total >= medal.target;
-        return <li key={medal.target} data-earned={unlocked} aria-current={medal === next ? 'step' : undefined}>
-          <i className="enc-medal" style={{ backgroundPosition: medal.position }} aria-hidden="true"/>
-          <strong>{medal.name}</strong>
-          <span>{unlocked ? <CheckCircle2/> : <LockKeyhole/>}
-            <span className="sr-only">{unlocked ? '已获得' : '未获得'}</span>
-            答对 {medal.target} 题
-          </span>
-        </li>;
-      })}
-    </ul>
-    <button className="enc-primary" onClick={start}>去答题 <ChevronRight size={18}/></button>
-  </div>;
-}
-
-function Leaderboard({ player, total, bestStreak, open, close }: Pick<ExploreProps, 'player' | 'total' | 'bestStreak' | 'close'> & { open: boolean }) {
+function Leaderboard({ boardCache, player, total, bestStreak, open, close }: Pick<ExploreProps, 'boardCache' | 'player' | 'total' | 'bestStreak' | 'close'> & { open: boolean }) {
   const dismiss = React.useRef<HTMLButtonElement>(null);
   const help = React.useRef<HTMLDivElement>(null);
   const helpId = React.useId();
@@ -50,12 +27,43 @@ function Leaderboard({ player, total, bestStreak, open, close }: Pick<ExplorePro
   const list = React.useRef<HTMLOListElement>(null);
   const myRow = React.useRef<HTMLLIElement>(null);
   const [metric, setMetric] = useState<BoardMetric>('score');
-  const { rows, mine } = React.useMemo(() => getLeaderboard(player, total, bestStreak, metric),
-    [player, total, bestStreak, metric]);
+  const [board, setBoard] = useState<BoardCache[BoardMetric]>();
+  const [failed, setFailed] = useState(false);
+  const rows = board?.rows;
+  const mine = board?.mine;
+
+  const refresh = React.useCallback(() => {
+    if (!navigator.onLine) {
+      setFailed(true);
+      setBoard(boardCache.current[metric]);
+      return;
+    }
+    const next = getLeaderboard(player, total, bestStreak, metric);
+    boardCache.current[metric] = next;
+    setBoard(next);
+    setFailed(false);
+  }, [boardCache, metric, player, total, bestStreak]);
+
+  React.useLayoutEffect(() => {
+    if (!open) return;
+    refresh();
+    const resume = () => { if (!document.hidden) refresh(); };
+    const timer = window.setInterval(resume, 60000);
+    window.addEventListener('online', resume);
+    window.addEventListener('offline', resume);
+    document.addEventListener('visibilitychange', resume);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('online', resume);
+      window.removeEventListener('offline', resume);
+      document.removeEventListener('visibilitychange', resume);
+    };
+  }, [open, refresh]);
   const [visible, setVisible] = useState(false);
 
   React.useLayoutEffect(() => {
     if (!open) {
+      setMetric('score');
       setShowRules(false);
       return;
     }
@@ -87,7 +95,7 @@ function Leaderboard({ player, total, bestStreak, open, close }: Pick<ExplorePro
     };
   }, [open, rows]);
 
-  function renderScore(row: typeof mine) {
+  function renderScore(row: NonNullable<typeof mine>) {
     return <>
       <b data-rank={row.rank}>{row.rank}</b>
       <span>{row.name}{row.me && '（我）'}</span>
@@ -131,22 +139,26 @@ function Leaderboard({ player, total, bestStreak, open, close }: Pick<ExplorePro
           <Flame fill="currentColor"/>连对榜
         </button>
       </div>
-      <ol key={metric} ref={list} tabIndex={0} onScroll={showRules ? () => setShowRules(false) : undefined} aria-label={metric === 'score' ? '累计答对排名' : '最高连对排名'}>
-        {rows.map(row => <li key={row.me ? 'current' : row.name} ref={row.me ? myRow : undefined}
+      {failed && !board && <div className="enc-board-error" role="status">
+        <p>榜单加载失败</p>
+        <button className="enc-primary" onClick={refresh}>重新加载</button>
+      </div>}
+      {board && <ol key={metric} ref={list} tabIndex={0} onScroll={showRules ? () => setShowRules(false) : undefined} aria-label={metric === 'score' ? '累计答对排名' : '最高连对排名'}>
+        {board.rows.map(row => <li key={row.me ? 'current' : row.name} ref={row.me ? myRow : undefined}
           className={row.me ? 'enc-row enc-me' : 'enc-row'} aria-current={row.me || undefined}
           aria-hidden={row.me && !visible || undefined}>
           {renderScore(row)}
         </li>)}
-      </ol>
-      {!visible && <div className="enc-row enc-me enc-pinned" aria-label="我的排名">
-        {renderScore(mine)}
+      </ol>}
+      {board && !visible && <div className="enc-row enc-me enc-pinned" aria-label="我的排名">
+        {mine ? renderScore(mine) : <><span>{player}（我）</span><strong>暂未上榜</strong></>}
       </div>}
-      <small>其他玩家为演示数据</small>
+      <small role="status">{failed && board ? '刷新失败，显示上次排名' : '其他玩家为演示数据'}</small>
     </aside>
   </div>;
 }
 
-export function EncyclopediaExplore({ intro, bestStreak, start, player, close, total, musicButton }: ExploreProps) {
+export function EncyclopediaExplore({ boardCache, intro, canResume, bestStreak, start, player, close, total, musicButton }: ExploreProps) {
   const medalsButton = React.useRef<HTMLButtonElement>(null);
   const boardButton = React.useRef<HTMLButtonElement>(null);
   const [panel, setPanel] = useState<string | null>(null);
@@ -197,17 +209,17 @@ export function EncyclopediaExplore({ intro, bestStreak, start, player, close, t
           aria-label={item.id === 'guide' ? item.title : item.name + '彩蛋'} onClick={() => setPanel(item.id)}/>)}
         <div className="enc-launch">
           <button className="enc-start" onClick={start}>
-            开始答题 <Play fill="currentColor" aria-hidden="true"/>
+            {canResume ? '继续答题' : '开始答题'} <Play fill="currentColor" aria-hidden="true"/>
           </button>
           <div className="enc-links">{board}{medalWall}</div>
         </div>
       </div>
     </div>
-    <Leaderboard player={player} bestStreak={bestStreak} total={total} open={panel === 'board'} close={back}/>
+    <Leaderboard boardCache={boardCache} player={player} bestStreak={bestStreak} total={total} open={panel === 'board'} close={back}/>
     {(panel === 'medals' || discovery) && <div className="enc-shade" onClick={event => { if (event.target === event.currentTarget) back(); }}>
       <section className="enc-pop" role="dialog" aria-modal="true" aria-label={panel === 'medals' ? '成就奖牌' : discovery?.name}>
         <button className="enc-dismiss" aria-label="关闭" autoFocus onClick={back}><X/></button>
-        {panel === 'medals' ? <MedalWall total={total} start={start}/> : discovery &&
+        {panel === 'medals' ? <MedalWall total={total} bestStreak={bestStreak} start={start}/> : discovery &&
           <div className="enc-fact">
             <div className={'enc-detail enc-detail-' + discovery.id}/>
             <small>探索彩蛋 · {discovery.name}</small>

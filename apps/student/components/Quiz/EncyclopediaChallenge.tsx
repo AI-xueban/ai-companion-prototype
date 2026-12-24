@@ -1,15 +1,24 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowRight, Atom, BookOpen, ChevronLeft, Earth, Flag, Flame, Music, Orbit, Star, Telescope } from 'lucide-react';
-import { medals, prepareQuestion, streakStep } from '../../data/encyclopedia';
-import { applyAnswer, readProgress, saveProgress } from '../../services/encyclopediaProgress';
+import { MedalArt } from './EncyclopediaMedals';
+import { newMedals, type EncyclopediaMedal, prepareQuestion, routeDistance, streakStep, type BoardCache } from '../../data/encyclopedia';
+import { applyAnswer, readSession, saveProgress } from '../../services/encyclopediaProgress';
 import { SelectionCard } from './components/SelectionCard';
 import { EncyclopediaExplore } from './EncyclopediaExplore';
 import { useEncyclopediaMusic } from './useEncyclopediaMusic';
 import './encyclopediaChallenge.css';
 
-function StreakCelebration({ streak, medal }: { streak: number; medal?: string }) {
+function awardText(awards: EncyclopediaMedal[]) {
+  return '获得「' + awards.map(m => m.name).join('」「') + '」奖牌';
+}
+
+type Celebration = { streak: number; awards: EncyclopediaMedal[] };
+
+function StreakCelebration({ streak, awards }: Celebration) {
   return <div className="enc-celebration" role="status">
-    <strong><Flame aria-hidden="true" fill="#ff8026"/>{streak} 连对！{medal && ' · 获得「' + medal + '」奖牌'}</strong>
+    <strong className={awards.length > 1 ? 'enc-double' : undefined}>
+      <Flame aria-hidden="true" fill="#ff8026"/>{streak} 连对！{awards.length > 0 && ' · ' + awardText(awards)}
+    </strong>
     {['left', 'right'].map(side => <div key={side} className={'enc-sparks enc-sparks-' + side} aria-hidden="true">
       {Array.from({ length: 18 }, (_, i) => <i key={i} style={{
         '--spread': (i * 7 % 9) + 'cqw', '--rise': -(16 + i * 13 % 43) + 'cqh',
@@ -48,7 +57,7 @@ function StarFlight({ destination }: { destination: React.RefObject<SVGSVGElemen
 }
 
 export function EncyclopediaChallenge({ player, onClose }: { player: string; onClose: () => void }) {
-  const [progress, setProgress] = useState(() => readProgress(player));
+  const [{ progress, canResume }, setSession] = useState(() => readSession(player));
   const { total, streak, bestStreak } = progress;
   const [playing, setPlaying] = useState(false);
   const music = useEncyclopediaMusic(playing, player);
@@ -58,15 +67,46 @@ export function EncyclopediaChallenge({ player, onClose }: { player: string; onC
     <Music aria-hidden="true" strokeWidth={2.6}/>
   </button>;
   const [question, setQuestion] = useState<ReturnType<typeof prepareQuestion> | null>(null);
-  const [result, setResult] = useState<{ choice: string; scored: boolean; extended: boolean } | null>(null);
+  const [result, setResult] = useState<{ choice: string; scored: boolean; extended: boolean; awards: EncyclopediaMedal[] } | null>(null);
   const choice = result?.choice ?? null;
-  const [celebration, setCelebration] = useState(0);
+  const [celebration, setCelebration] = useState<Celebration | null>(null);
   const scoreStar = useRef<SVGSVGElement>(null);
   const answered = choice !== null;
   const isCorrect = answered && choice === question?.answer;
-  const earned = result?.scored ? medals.find(medal => medal.target === total) : undefined;
+  const awards = result?.awards ?? [];
+  const earned = awards.length > 0;
   const milestone = result?.extended && streak % streakStep === 0;
-  const distance = milestone ? streakStep : streak % streakStep;
+  const distance = routeDistance(streak);
+  const boardCache = useRef<BoardCache>({});
+  const [disconnected, setDisconnected] = useState(false);
+  const [confirmingExit, setConfirmingExit] = useState(false);
+  const backButton = useRef<HTMLButtonElement>(null);
+  const paused = disconnected || confirmingExit;
+
+  useEffect(() => {
+    const pause = () => { if (playing) setDisconnected(true); };
+    window.addEventListener('offline', pause);
+    if (!navigator.onLine) pause();
+    return () => window.removeEventListener('offline', pause);
+  }, [playing]);
+
+  function online() {
+    if (navigator.onLine) return true;
+    setDisconnected(true);
+    return false;
+  }
+
+  function resume() {
+    setConfirmingExit(false);
+    if (!disconnected) requestAnimationFrame(() => backButton.current?.focus());
+  }
+
+  function backToCover() {
+    setConfirmingExit(false);
+    setDisconnected(false);
+    setPlaying(false);
+    setCelebration(null);
+  }
 
   const advance = useCallback(() => {
     setQuestion(prepareQuestion(progress.pending[0]));
@@ -74,19 +114,20 @@ export function EncyclopediaChallenge({ player, onClose }: { player: string; onC
   }, [progress.pending]);
 
   useEffect(() => {
-    if (!playing || !isCorrect) return;
+    if (!playing || !isCorrect || paused) return;
     const timer = window.setTimeout(advance, 650);
     return () => window.clearTimeout(timer);
-  }, [playing, isCorrect, advance]);
+  }, [playing, isCorrect, advance, paused]);
 
   // 庆祝独立于自动切题，下一题出现时仍可操作。
   useEffect(() => {
     if (!celebration) return;
-    const timer = window.setTimeout(() => setCelebration(0), 1200);
+    const timer = window.setTimeout(() => setCelebration(null), 1200);
     return () => window.clearTimeout(timer);
   }, [celebration]);
 
   function start() {
+    if (!online()) return;
     music.syncPlayback();
     saveProgress(player, progress);
     advance();
@@ -94,23 +135,25 @@ export function EncyclopediaChallenge({ player, onClose }: { player: string; onC
   }
 
   function answer(option: string) {
-    if (answered || !question) return;
+    if (answered || !question || paused || !online()) return;
     const next = applyAnswer(progress, option === question.answer);
     const extended = next.streak > streak;
-    setResult({ choice: option, scored: next.total > total, extended });
-    setProgress(next);
+    const awards = newMedals(progress, next);
+    setResult({ choice: option, scored: next.total > total, extended, awards });
+    setSession({ progress: next, canResume: true });
     saveProgress(player, next);
-    setCelebration(extended && next.streak % streakStep === 0 ? next.streak : 0);
+    setCelebration(extended && next.streak % streakStep === 0 ? { streak: next.streak, awards } : null);
   }
 
   return <section className="enc-game" role="dialog" aria-label="百问百科">
-    {!playing || !question ? <EncyclopediaExplore intro={!question} total={total} bestStreak={bestStreak}
+    <div inert={paused} className="enc-stage">
+    {!playing || !question ? <EncyclopediaExplore boardCache={boardCache} intro={!question} canResume={canResume || !!question} total={total} bestStreak={bestStreak}
       musicButton={musicButton} close={onClose} start={start} player={player} /> : <>
       <div className="enc-sky" aria-hidden="true">
         <Orbit/><Atom/><BookOpen/><Telescope/>
       </div>
       <header className="enc-header" data-boost={result?.scored} data-extended={result?.extended}>
-        <button aria-label="返回百问百科" onClick={() => { setPlaying(false); setCelebration(0); }}><ChevronLeft strokeWidth={3.5}/></button>
+        <button ref={backButton} aria-label="返回百问百科" onClick={() => setConfirmingExit(true)}><ChevronLeft strokeWidth={3.5}/></button>
         <span><Flame fill="#ff9b31" color="#f67817" aria-hidden="true"/>当前连对 <b>{streak}</b> 题</span>
         <div className="enc-route" role="progressbar" aria-label="连对庆祝进度"
           aria-valuenow={distance} aria-valuemax={streakStep}>
@@ -124,7 +167,7 @@ export function EncyclopediaChallenge({ player, onClose }: { player: string; onC
         {musicButton}
       </header>
       {result?.scored && <StarFlight destination={scoreStar}/>}
-      {celebration > 0 && <StreakCelebration streak={celebration} medal={medals.find(m => m.target === total)?.name}/>}
+      {celebration && <StreakCelebration {...celebration}/>}
       <div className="enc-quiz" data-success={isCorrect}>
         <div className="enc-topic"><Earth aria-hidden="true"/>{question.topic}</div>
         <h2 aria-live="polite" data-long={question.prompt.length > 40}><span key={question.id}>{question.prompt}</span></h2>
@@ -138,8 +181,8 @@ export function EncyclopediaChallenge({ player, onClose }: { player: string; onC
           })}
         </div>
         {isCorrect && !milestone && <div role="status" className={earned ? 'enc-earned' : 'sr-only'}>
-          {earned && <i className="enc-medal" style={{ backgroundPosition: earned.position }} aria-hidden="true"/>}
-          {earned ? '获得「' + earned.name + '」奖牌' : '答对了！'}
+          {earned && <MedalArt medal={awards[0]}/>}
+          {earned ? awardText(awards) : '答对了！'}
         </div>}
         {result?.extended && !earned && !milestone && streak > 1 && <div className="enc-streak" aria-hidden="true">
           <strong>{streak}</strong> 连对！
@@ -155,5 +198,35 @@ export function EncyclopediaChallenge({ player, onClose }: { player: string; onC
         </footer>}
       </div>
     </>}
+    </div>
+    {confirmingExit ? <div className="enc-shade enc-exit-layer" onClick={e => {
+      if (e.target === e.currentTarget) resume();
+    }} onKeyDown={e => {
+      if (e.key === 'Escape') { e.stopPropagation(); resume(); }
+    }}>
+      <section className="enc-pop enc-exit" role="dialog" aria-modal="true"
+        aria-labelledby="enc-exit-title" aria-describedby="enc-exit-description">
+        <h2 id="enc-exit-title">确认退出答题？</h2>
+        <p id="enc-exit-description">{streak > 0
+          ? <>答题进度会自动保存，当前连对 <b>{streak}</b> 题也会保留。</>
+          : '退出后会自动保存答题进度和当前连对题数。'}</p>
+        <div>
+          <button onClick={backToCover}>确认退出</button>
+          <button className="enc-primary" autoFocus onClick={resume}>继续答题</button>
+        </div>
+      </section>
+    </div> : disconnected && <div className="enc-shade">
+      <section className="enc-pop enc-offline" role="alertdialog" aria-label="网络已断开">
+        <h2>网络已断开，请联网后重试</h2>
+        <div>
+          <button onClick={() => playing ? setConfirmingExit(true) : backToCover()}>返回</button>
+          <button className="enc-primary" autoFocus onClick={() => {
+            if (!online()) return;
+            setDisconnected(false);
+            if (!playing) start();
+          }}>重试</button>
+        </div>
+      </section>
+    </div>}
   </section>;
 }

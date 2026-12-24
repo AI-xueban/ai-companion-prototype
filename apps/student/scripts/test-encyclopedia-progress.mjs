@@ -14,9 +14,59 @@ Object.defineProperty(globalThis, 'localStorage', { value: {
 }, configurable: true });
 
 try {
-  const { prepareQuestion } = await vite.ssrLoadModule('/data/encyclopedia.ts');
-  const { readProgress, saveProgress, applyAnswer } = await vite.ssrLoadModule('/services/encyclopediaProgress.ts');
+  const { newMedals, medals, streakMedals, nextTotalMedal, prepareQuestion, routeDistance, getLeaderboard, rankLeaderboard } = await vite.ssrLoadModule('/data/encyclopedia.ts');
+  const { readSession, readProgress, saveProgress, applyAnswer } = await vite.ssrLoadModule('/services/encyclopediaProgress.ts');
+  assert.deepEqual([0, 1, 9, 10, 11, 19, 20, 21].map(routeDistance), [0, 1, 9, 10, 1, 9, 10, 1]);
+  // 首次越过门槛才发奖，历史成绩、重复连对和已掌握题不会补发。
+  assert.equal(nextTotalMedal(82).target, 100);
+  assert.equal(nextTotalMedal(9999).target, 10000);
+  assert.equal(nextTotalMedal(10000), undefined);
+  assert.deepEqual(medals.map(m => m.target), [10, 50, 100, 300, 600, 1000, 2000, 3000, 4500, 6000, 8000, 10000]);
+  assert.deepEqual(streakMedals.map(m => m.target), [10, 30, 60, 100, 150, 250, 400, 600, 1000]);
+  assert.equal(nextTotalMedal(9).target, 10);
+  assert.equal(nextTotalMedal(10).target, 50);
+  const nine = { total: 9, bestStreak: 9 };
+  assert.deepEqual(newMedals({ total: 0, bestStreak: 0 }, nine), []);
+  assert.deepEqual(newMedals(nine, { total: 10, bestStreak: 10 }).map(m => m.name),
+    ['好奇新星', '十连高手']);
+  for (const { target } of medals) {
+    const before = { total: target - 1, bestStreak: 1 };
+    const after = { ...before, total: target };
+    assert.equal(newMedals(before, after).length, 1);
+    assert.deepEqual(newMedals(after, after), []);
+    assert.ok(!nextTotalMedal(target) || nextTotalMedal(target).target > target);
+  }
+  for (const { target } of streakMedals) {
+    const after = { total: 1201, bestStreak: target };
+    assert.equal(newMedals({ total: 1200, bestStreak: target - 1 }, after).length, 1);
+    assert.deepEqual(newMedals({ total: 1200, bestStreak: target }, after), []);
+  }
+  const awardsAt = (total, bestStreak) => newMedals(
+    { total: 49, bestStreak }, { total, bestStreak: Math.max(10, bestStreak) }
+  ).map(m => m.name);
+  assert.deepEqual(awardsAt(50, 9), ['知识飞行员', '十连高手']);
+  assert.deepEqual(awardsAt(50, 16), ['知识飞行员']);
+  assert.deepEqual(awardsAt(49, 16), []);
   const player = 'test';
+  for (const metric of ['score', 'bestStreak']) {
+    const empty = getLeaderboard(player, 0, 0, metric);
+    assert.equal(empty.mine, undefined);
+    const cutoff = empty.rows[49].value;
+    const tied = getLeaderboard(player, cutoff, cutoff, metric);
+    // 累计榜第 50 名为 57 题；连对榜第 50、51 名同为 13 题，均已先达成。
+    assert.equal(cutoff, metric === 'score' ? 57 : 13);
+    assert.equal(tied.mine.rank, metric === 'score' ? 51 : 52);
+    assert.equal(tied.rows.some(row => row.me), false);
+    assert.deepEqual(tied.rows.map(row => row.rank), Array.from({ length: 50 }, (_, i) => i + 1));
+    assert.ok(getLeaderboard(player, 1, 1, metric).mine);
+  }
+  const sameName = rankLeaderboard([
+    { name: '小满', order: 3, value: 20, me: false },
+    { name: '小满', order: 1, value: 20, me: true },
+    { name: '小雨', order: 2, value: 21, me: false },
+  ]);
+  assert.equal(sameName.mine.rank, 2);
+  assert.equal(sameName.rows[2].rank, 3);
   const scores = p => [p.total, p.streak, p.bestStreak];
   const resume = p => {
     saveProgress(player, p);
@@ -27,7 +77,14 @@ try {
 
   // 前两道答错，保证首次答完全部题目后仍有连对可供验证。
   const seen = new Set();
-  let p = readProgress(player);
+  const firstVisit = readSession(player);
+  assert.equal(firstVisit.canResume, false);
+  saveProgress(player, firstVisit.progress);
+  const resumed = readSession(player);
+  assert.equal(resumed.canResume, true);
+  assert.equal(resumed.progress.pending[0], firstVisit.progress.pending[0]);
+  assert.equal(readSession('other').canResume, false);
+  let p = resumed.progress;
   let level = 1;
   const count = p.pending.length;
   assert.ok(count > 2);
@@ -76,6 +133,11 @@ try {
     assert.deepEqual(scores(p), [n, 1, n - 2]);
   }
 
+  const atFlag = resume({ ...p, streak: 10, bestStreak: 20 });
+  for (const correct of [false, true]) {
+    assert.equal(routeDistance(applyAnswer(atFlag, correct).streak), 10);
+  }
+
   // 模拟题库新增了一道从未提交过的题，恢复时应优先出这道题。
   const fresh = [...seen][0];
   saveProgress(player, { ...p, answered: p.answered.filter(id => id !== fresh), total: n - 1 });
@@ -83,6 +145,9 @@ try {
   assert.equal(p.pending[0], fresh);
   assert.deepEqual(scores(applyAnswer(p, true)), [n, 2, n - 2]);
   assert.deepEqual(scores(applyAnswer(p, false)), [n - 1, 0, n - 2]);
+  const newAtFlag = { ...p, streak: 10, bestStreak: 20 };
+  assert.equal(routeDistance(applyAnswer(newAtFlag, true).streak), 1);
+  assert.equal(routeDistance(applyAnswer(newAtFlag, false).streak), 0);
   assert.equal(readProgress('other').total, 0);
   console.log('通过：' + n + ' 道新题、错题补答、自由练习、退出续答与新题恢复。');
 } finally {

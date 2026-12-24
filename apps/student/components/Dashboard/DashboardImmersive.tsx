@@ -12,10 +12,7 @@ import { ThirdPartyAppRail } from './ThirdPartyAppRail';
 import { ZhiyueHomeworkFlow } from './ZhiyueHomework/ZhiyueHomeworkFlow';
 import { ArticleReader } from '../Learning/ArticleReader';
 import { SpeedMathChallenge } from '../Quiz/SpeedMathChallenge';
-// 百问百科与万题题库按入口加载，避免学生首页首屏解析整库。
-const EncyclopediaChallenge = React.lazy(() =>
-  import('../Quiz/EncyclopediaChallenge').then(module => ({ default: module.EncyclopediaChallenge }))
-);
+import { EncyclopediaEntry } from '../Quiz/EncyclopediaEntry';
 const loadIdioms = () => import('./IdiomGame').then(({IdiomGame}) => ({default: IdiomGame}));
 const IdiomGame = React.lazy(loadIdioms);
 
@@ -1005,9 +1002,7 @@ export const DashboardImmersive: React.FC<DashboardImmersiveProps> = ({
 
       <StarlightLeague open={activePanel === 'league'} onClose={() => setActivePanel(null)} userName={userName} userAvatar={userAvatar} weeklyXp={weeklyXp} totalXp={totalXp} grade={userGrade || '同年级'} persona={userPersona} solo={leagueSparse} suspended={isRewardAccountOpen} onExperience={onOpenMyExperience} onStudy={handleGoStudy} />
       {encyclopediaOpen && createPortal(
-        <React.Suspense fallback={<div role="status" className="fixed inset-0 z-[200] grid place-items-center bg-sky-100 text-xl text-sky-800">正在打开百问百科…</div>}>
-          <EncyclopediaChallenge key={userName} player={userName} onClose={() => setEncyclopediaOpen(false)} />
-        </React.Suspense>,
+        <EncyclopediaEntry key={userName} player={userName} onClose={() => setEncyclopediaOpen(false)} />,
         document.getElementById('app-viewport') || document.body
       )}
       {speedMathOpen && createPortal(<SpeedMathChallenge grade={userGrade} key={userName} player={userName} onClose={() => setSpeedMathOpen(false)} />, document.getElementById('app-viewport') || document.body)}

@@ -2,6 +2,11 @@ import bankJson from './encyclopediaQuestions.json?raw';
 
 export const streakStep = 10;
 
+// 航线由已保存的连对数决定，切题、复习和重进都不会让飞机提前离开终点。
+export function routeDistance(streak: number) {
+  return streak > 0 ? (streak - 1) % streakStep + 1 : 0;
+}
+
 export const demoPlayers = [
   { name: '小满', score: 386, bestStreak: 86 },
   { name: '云朵', score: 291, bestStreak: 128 },
@@ -68,17 +73,25 @@ export const demoPlayers = [
 export type BoardMetric = 'score' | 'bestStreak';
 const boardLimit = 50;
 
+// 演示玩家的两项成绩已在本次体验之前产生，按预置顺序先后达成。
+// 正式接入时由服务端针对每个榜单提供该成绩首次达成的顺序。
+type BoardEntry = { name: string; value: number; order: number; me: boolean };
+
+export function rankLeaderboard(entries: BoardEntry[]) {
+  const ranked = entries.filter(entry => entry.value > 0)
+    .sort((a, b) => b.value - a.value || a.order - b.order)
+    .map((entry, index) => ({ ...entry, rank: index + 1 }));
+  return { rows: ranked.slice(0, boardLimit), mine: ranked.find(row => row.me) };
+}
+
 export function getLeaderboard(name: string, score: number, bestStreak: number, metric: BoardMetric) {
   const student = { name, score, bestStreak };
-  const sorted = [...demoPlayers, student].sort((a, b) => b[metric] - a[metric]);
-  // 先按全体成绩定名次，再截取榜单，保留榜外学生的实际名次。
-  let rank = 0;
-  const ranked = sorted.map((row, index) => {
-    if (index === 0 || sorted[index - 1][metric] !== row[metric]) rank = index + 1;
-    return { name: row.name, value: row[metric], rank, me: row === student };
-  });
-  return { rows: ranked.slice(0, boardLimit), mine: ranked.find(row => row.me)! };
+  return rankLeaderboard([...demoPlayers, student].map((row, order) => ({
+    name: row.name, value: row[metric], order, me: row === student,
+  })));
 }
+
+export type BoardCache = Partial<Record<BoardMetric, ReturnType<typeof getLeaderboard>>>;
 
 // 保留 Excel 的 BW 题号，后续校订无需依赖题目在文件中的行号。
 type Question = {
@@ -98,6 +111,7 @@ for (const question of JSON.parse(bankJson) as Question[]) {
   if (!byLevel.has(question.level)) byLevel.set(question.level, []);
   byLevel.get(question.level)!.push(question.id);
 }
+if (!byId.size) throw new Error("题库为空");
 const levels = [...byLevel.keys()].sort((a, b) => a - b);
 
 function shuffle<T>(items: T[]) {
@@ -157,15 +171,47 @@ export function prepareQuestion(id: string) {
   return { ...q, options: shuffle([q.answer, ...q.others]) };
 }
 
-// 与排行榜共用累计答对数，按门槛升序排列。图案对应 medals.png 两行三列。
+// 两组奖牌都由已有成绩推导，不另外保存解锁标记。
 export const medals = [
-  { target: 5, name: '好奇新星', position: '0% 0%' },
-  { target: 20, name: '探索先锋', position: '50% 0%' },
+  { target: 10, name: '好奇新星', position: '0% 0%' },
   { target: 50, name: '知识飞行员', position: '100% 0%' },
   { target: 100, name: '环球探险家', position: '0% 100%' },
   { target: 300, name: '博学大师', position: '50% 100%' },
+  { target: 600, name: '深海领航员', icon: 'anchor' },
   { target: 1000, name: '百科传奇', position: '100% 100%' },
+  { target: 2000, name: '星空观察家', icon: 'scope' },
+  { target: 3000, name: '星际旅行家', icon: 'rocket' },
+  { target: 4500, name: '星际领航员', position: '50% 0%' },
+  { target: 6000, name: '银河探索家', icon: 'orbit' },
+  { target: 8000, name: '宇宙领航员', icon: 'gem' },
+  { target: 10000, name: '万题全通', icon: 'cup' },
 ] as const;
+
+export const streakMedals = [
+  { target: 10, name: '十连高手', icon: 'fire' },
+  { target: 30, name: '势如破竹', icon: 'swords' },
+  { target: 60, name: '一路领先', icon: 'wing' },
+  { target: 100, name: '百连大师', icon: 'shield' },
+  { target: 150, name: '闪电快手', icon: 'bolt' },
+  { target: 250, name: '连对达人', icon: 'target' },
+  { target: 400, name: '星光领航员', icon: 'spark' },
+  { target: 600, name: '巅峰挑战者', icon: 'peak' },
+  { target: 1000, name: '千连传奇', icon: 'crown' },
+] as const;
+
+export type EncyclopediaMedal = (typeof medals | typeof streakMedals)[number];
+type MedalScores = { total: number; bestStreak: number };
+
+export function newMedals(before: MedalScores, after: MedalScores): EncyclopediaMedal[] {
+  return [
+    ...medals.filter(m => before.total < m.target && after.total >= m.target),
+    ...streakMedals.filter(m => before.bestStreak < m.target && after.bestStreak >= m.target),
+  ];
+}
+
+export function nextTotalMedal(total: number) {
+  return medals.find(m => m.target > total);
+}
 
 export const discoveries = [
   { id: 'guide', name: '蒸汽飞机', title: '蒸汽也能让飞机飞起来吗？', text: '1933 年，一架蒸汽飞机真的飞上了天！\n高压蒸汽推动活塞，带动螺旋桨旋转。\n落地后，螺旋桨还能反转，帮飞机减速。' },

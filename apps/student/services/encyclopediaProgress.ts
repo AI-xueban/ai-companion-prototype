@@ -26,7 +26,7 @@ function previousBest(player: string): number {
   return 0;
 }
 
-export function readProgress(player: string): EncyclopediaProgress {
+export function readSession(player: string) {
   let raw;
   try {
     raw = JSON.parse(localStorage.getItem(prefix + player) ?? '0');
@@ -39,12 +39,18 @@ export function readProgress(player: string): EncyclopediaProgress {
   const seen = new Set(answered);
   const missed = validQuestionIds(raw?.missed).filter(id => seen.has(id));
   const previous = seen.has(raw?.previous) ? raw.previous : undefined;
-  return {
+  const progress: EncyclopediaProgress = {
     total, streak, bestStreak: Math.min(total, Math.max(streak, count(best))),
     answered, missed, previous,
     pending: questionQueue(answered, missed, previous, saved),
     cards: Array.isArray(raw?.cards) ? raw.cards : undefined,
   };
+  // 首次打开封面也会预排题目，只有存档中的待答题或作答记录才代表曾经开始过。
+  return { progress, canResume: saved.length > 0 || answered.length > 0 || total > 0 };
+}
+
+export function readProgress(player: string): EncyclopediaProgress {
+  return readSession(player).progress;
 }
 
 export function saveProgress(player: string, progress: EncyclopediaProgress) {
