@@ -1,6 +1,6 @@
 import { correctionRows, readCorrections, CORRECTION_KEY } from '../../../services/homeworkCorrections';
 import { keepHomeworkFeedback } from '../../../services/homeworkMock';
-import { gradingWaitNotice, teacherGradingProgress, teacherListGradingStatus, teacherListSubmissionSummary, teacherTaskWindow, teacherGradedStatistics } from '../../../services/homeworkGrading';
+import { supportsHomeworkGrading, wholeGradingHint, gradingWaitNotice, teacherGradingProgress, teacherListGradingStatus, teacherListSubmissionSummary, teacherTaskWindow, teacherGradedStatistics } from '../../../services/homeworkGrading';
 import { validateHomeworkMedia } from '../../../services/homeworkMedia';
 import { homeworkAttachmentError } from '../../../services/homeworkGrading';
 import { submissionGradingComplete, submissionImageFailure, homeworkItemDisplayStatus } from '../../../services/homeworkGrading';
@@ -111,7 +111,7 @@ Page({
     myReviewHistoryOpen:false,myReviewRows:[] as Array<{id:string;name:string;label:string;result:string;reason:string;at:string;version:number}>,
     canReview: false, canManageTask:false, gradingItemOptions:[] as Array<{id:string;title:string}>,gradingItemId:'', recipientPickerOpen:false, rosterSignature:'',
     managementDeadlineDate:'',managementDeadlineTime:'',managementEndDate:'',managementEndTime:'',changeRows:[] as Array<{at:string;label:string;reason:string;beforeText:string;afterText:string}>,managementOpen:false, managementAction:'' as HomeworkManagementAction|'', managementInput:{reason:''} as HomeworkChangeInput, managementRevision:0, managementError:'', managementConfirmed:false, managementAffected:0,
-    uniformGradingEnabled:false,deadlineExpired:false,
+    uniformGradingEnabled:false, uniformGradingAvailable:false, uniformGradingHint:'', deadlineExpired:false,
     gradeScopeOpen:false,gradeScopeSubject:'数学',
 
     summary: null as ReturnType<typeof summarizeHomework> | null,
@@ -343,7 +343,14 @@ Page({
     const draft = { ...this.data.draft, recipientModes:this.data.draft.recipientModes||{}, subject, title: this.data.draft.titleCustomized?this.data.draft.title:formatHomeworkTitle(subject, this.data.draft.kind), classIds, targetStudentIds: this.data.draft.targetStudentIds.filter(id => DEMO_STUDENTS.some(student => student.id === id && classIds.includes(student.classId))) };
     draft.classIds.forEach(id=>{if(!draft.recipientModes[id])draft.recipientModes[id]=draft.targetMode==='selected'?'selected':'all';});
     draft.items.forEach(item=>{item.required=true;if(draft.kind!=='homework'||!['photo','file'].includes(item.submitType))item.gradingEnabled=false;else if(item.gradingEnabled===undefined)item.gradingEnabled=true;});
-    this.setData({ deadlineExpired:homeworkTime(draft.deadline)<=Date.now(),wholeTypeSelected:Object.fromEntries((draft.wholeSubmissionTypes?.length?draft.wholeSubmissionTypes:[this.data.uniformType]).map(type=>[type,true])),uniformGradingEnabled:draft.items.filter(i=>['photo','file'].includes(i.submitType)).every(i=>i.gradingEnabled===true),draft, subjectOptions, subjectIndex: Math.max(0, subjectOptions.indexOf(subject)) });
+    const selectedTypes = draft.wholeSubmissionTypes?.length ? draft.wholeSubmissionTypes : [this.data.uniformType].filter(Boolean);
+    const uniformGradingAvailable = draft.kind === 'homework' && selectedTypes.some(supportsHomeworkGrading);
+    const uniformGradingEnabled = uniformGradingAvailable && draft.items.every(item => !supportsHomeworkGrading(item.submitType) || item.gradingEnabled === true);
+    this.setData({ deadlineExpired:homeworkTime(draft.deadline)<=Date.now(),
+      wholeTypeSelected:Object.fromEntries(selectedTypes.map(type=>[type,true])),
+      uniformGradingAvailable, uniformGradingEnabled,
+      uniformGradingHint: wholeGradingHint(selectedTypes, uniformGradingEnabled),
+      draft, subjectOptions, subjectIndex: Math.max(0, subjectOptions.indexOf(subject)) });
     const matches = DEMO_STUDENTS.filter(student => allowed.includes(student.classId) && draft.classIds.includes(student.classId) && (!this.data.studentSearch || `${student.name}${student.id}${DEMO_CLASSES.find(row => row.id === student.classId)?.name || ''}`.includes(this.data.studentSearch)));
     const recipientClassId=draft.classIds.includes(this.data.recipientClassId)?this.data.recipientClassId:draft.classIds[0]||'';
     const recipientTabs=DEMO_CLASSES.filter(c=>draft.classIds.includes(c.id)).map(c=>({id:c.id,name:c.name,total:DEMO_STUDENTS.filter(student=>student.classId===c.id).length,selectedCount:draft.targetStudentIds.filter(id=>DEMO_STUDENTS.some(student=>student.id===id&&student.classId===c.id)).length}));
@@ -403,7 +410,11 @@ Page({
     const existing=this.data.hasDraft,profile=getSession()?.profile;
     const draft=existing?this.data.draft:emptyDraft(this.data.listClassId!=='all'?this.data.listClassId:scopeClassIds(this.data.scope)[0]||TEACHER_CLASSES[0].id);
     if(!existing&&profile&&this.data.listSubject!=='all'&&teachingSubjectOptions(profile,this.data.scope).includes(this.data.listSubject)){draft.subject=this.data.listSubject;const allowed=subjectClassIds(profile,this.data.scope,draft.subject);draft.classIds=draft.classIds.filter(id=>allowed.includes(id));if(!draft.classIds.length)draft.classIds=allowed.slice(0,1);draft.title=formatHomeworkTitle(draft.subject,draft.kind);}
-    this.setData({mode:'compose',draft,composeStep:0,uniformType:existing?this.data.uniformType:'',settingMode:existing?this.data.settingMode:'uniform',composeError:'',studentSearch:'',previewOpen:false,hasDraft:true});this.refreshDraft();
+    if (!existing) {
+      draft.wholeSubmissionTypes = ['photo'];
+      draft.items = [{...createItem(0), title:SUBMIT_LABEL.photo, instruction:'按上述要求完成', submitType:'photo', gradingEnabled:true}];
+    }
+    this.setData({mode:'compose',draft,composeStep:0,uniformType:existing?this.data.uniformType:'photo',settingMode:existing?this.data.settingMode:'uniform',composeError:'',studentSearch:'',previewOpen:false,hasDraft:true});this.refreshDraft();
   },
   saveComposeDraft(){if(!draftHasContent(this.data.draft)){wx.showToast({title:'请先填写作业内容',icon:'none'});return;}if(this.saveTeacherDraft(true)){this.setData({composeError:''});wx.showToast({title:'草稿已保存',icon:'success'});}},
   backCompose() {
@@ -669,7 +680,7 @@ Page({
     this.setData({ draft: { ...this.data.draft, items }, recognizedCount: texts.length > 1 ? texts.length : 0, recognitionStale: false });
     this.refreshDraft();
   },
-  toggleUniformGrading(event:WechatMiniprogram.CustomEvent<{value:boolean}>){const enabled=this.data.draft.kind==='homework'&&['photo','file'].includes(this.data.uniformType)&&event.detail.value;this.setData({draft:{...this.data.draft,items:this.data.draft.items.map(item=>({...item,gradingEnabled:['photo','file'].includes(item.submitType)&&enabled}))}});this.refreshDraft();this.saveTeacherDraft();},
+  toggleUniformGrading(event:WechatMiniprogram.CustomEvent<{value:boolean}>){const enabled=this.data.uniformGradingAvailable && event.detail.value;this.setData({draft:{...this.data.draft,items:this.data.draft.items.map(item=>({...item,gradingEnabled:['photo','file'].includes(item.submitType)&&enabled}))}});this.refreshDraft();this.saveTeacherDraft();},
   openItemEditor() {
     if(this.data.itemEditorOpen||this.data.readOnly)return;
     if(this.data.recognitionStale){if(this.data.settingMode==='individual'){this.composeValidationError('内容已修改，请先确认重新识别','submission');return;}this.applyRecognition();}
@@ -711,7 +722,8 @@ Page({
   toggleItemOptions(event: WechatMiniprogram.BaseEvent) { const index = Number(event.currentTarget.dataset.index); this.setData({ expandedItemIndex: this.data.expandedItemIndex === index ? -1 : index }); },
   syncWholeSubmissions(selected:SubmitType[]) {
     const draft=this.data.draft;
-    const items=selected.map((type,index)=>{const prior=draft.items.find(item=>item.submitType===type);return {...createItem(index),...prior,title:SUBMIT_LABEL[type],instruction:'按上述要求完成',submitType:type,required:true,gradingEnabled:draft.kind==='homework'&&['photo','file'].includes(type)&&(prior?.gradingEnabled??true)};});
+    const enabled = draft.kind === 'homework' && draft.items.every(item => !supportsHomeworkGrading(item.submitType) || item.gradingEnabled !== false);
+    const items=selected.map((type,index)=>{const prior=draft.items.find(item=>item.submitType===type);return {...createItem(index),...prior,title:SUBMIT_LABEL[type],instruction:'按上述要求完成',submitType:type,required:true,gradingEnabled:enabled && supportsHomeworkGrading(type)};});
     this.setData({draft:{...draft,wholeSubmissionTypes:[...selected],items},uniformType:selected.find(type=>['photo','file'].includes(type))||selected[0],recognizedCount:0,recognitionStale:false});this.refreshDraft();
   },
   toggleWholeType(event:WechatMiniprogram.BaseEvent){const type=String(event.currentTarget.dataset.type) as SubmitType;if(!TYPES.includes(type))return;const selected=this.data.draft.wholeSubmissionTypes?.length?this.data.draft.wholeSubmissionTypes:[this.data.uniformType].filter(Boolean) as SubmitType[];const next=selected.includes(type)?selected.filter(value=>value!==type):[...selected,type];if(!next.length){wx.showToast({title:'至少选择一种提交方式',icon:'none'});return;}this.syncWholeSubmissions(next);},

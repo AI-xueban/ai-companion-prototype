@@ -42,3 +42,36 @@ console.log('PASS whole submissions: multi-select, last-selection guard, per-typ
 // Detail layout uses mode metadata, not the number of internal submission slots.
 page.openTeacher(task.id);let detailHtml=page.renderTeacher();assert.match(detailHtml,/aria-label="作业提交情况"/);assert.match(detailHtml,/图片提交/);assert.match(detailHtml,/视频提交/);assert.doesNotMatch(detailHtml,/各项提交进度|hp-requirement-entry"><i>/);assert.ok(detailHtml.indexOf('aria-label="作业提交情况"')<detailHtml.indexOf('aria-label="批改情况"'));
 page.newTeacherDraft();page.fillUniformDemo();page.publish();const single=page.inspect().tasks.filter(t=>t.wholeSubmissionTypes?.length===1).at(-1);assert.ok(single,'single-method whole mode survives publishing');page.openTeacher(single.id);detailHtml=page.renderTeacher();assert.doesNotMatch(detailHtml,/hp-requirement-entry/);assert.match(detailHtml,/hp-submission-method/);console.log('PASS detail modes: whole multi has method labels; whole single has one summary without duplicate rows.');
+
+page.newTeacherDraft();
+page.fillUniformDemo();
+const gradeSwitch = () => page.renderTeacher().match(/aria-label="自动批改" aria-checked="(true|false)"/)?.[1];
+const enabledTypes = () => Array.from(page.inspectDraft().items.filter(item => item.gradingEnabled), item => item.type);
+page.toggleWholeType('video');
+assert.match(page.renderTeacher(), /仅批改图片，视频仅记录提交/);
+page.setUniformGrading(false);
+for (const type of ['file', 'audio', 'none']) page.toggleWholeType(type);
+assert.equal(gradeSwitch(), 'false');
+assert.deepEqual(enabledTypes(), []);
+page.setUniformGrading(true);
+assert.match(page.renderTeacher(), /仅批改图片和 PDF、Word 作答，视频、音频仅记录提交，线下完成仅需确认/);
+assert.deepEqual(enabledTypes(), ['photo', 'file']);
+page.openDraftPreview();
+assert.match(page.renderTeacher(), /文件 · PDF、Word 自动批改/);
+assert.match(page.renderTeacher(), /视频 · 仅记录完成/);
+page.closeDraftPreview();
+page.toggleWholeType('file');
+assert.deepEqual(enabledTypes(), ['photo']);
+page.toggleWholeType('photo');
+assert.equal(gradeSwitch(), undefined);
+assert.match(page.renderTeacher(), /仅记录完成，不自动批改/);
+page.toggleWholeType('photo');
+assert.equal(gradeSwitch(), 'true');
+assert.deepEqual(enabledTypes(), ['photo']);
+page.setUniformGrading(false);
+page.saveComposeDraft();
+page.openTeacherDrafts();
+page.openSavedDraft('current');
+assert.equal(gradeSwitch(), 'false');
+assert.deepEqual(enabledTypes(), []);
+console.log('PASS mixed submission grading: switch, scope, preview, reversed order and draft recovery');

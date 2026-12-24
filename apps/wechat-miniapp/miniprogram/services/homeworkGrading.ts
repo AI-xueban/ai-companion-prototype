@@ -1,4 +1,20 @@
 /** Shared display rules for native pages and browser previews. Service results drive completion, never the estimate. */
+export function supportsHomeworkGrading(type: string) {
+  return type === 'photo' || type === 'file';
+}
+
+export function wholeGradingHint(types: string[], enabled: boolean) {
+  const photo = types.includes('photo'), file = types.includes('file');
+  if (!photo && !file) return '仅记录完成，不自动批改';
+  if (!enabled) return '只保存提交，不识题、不判分';
+  const scope = photo && file ? '图片和 PDF、Word 作答' : photo ? '图片' : 'PDF、Word 作答';
+  const collected = [types.includes('video') && '视频', types.includes('audio') && '音频'].filter(Boolean);
+  const notes = [];
+  if (collected.length) notes.push(collected.join('、') + '仅记录提交');
+  if (types.includes('none')) notes.push('线下完成仅需确认');
+  return notes.length ? ['仅批改' + scope, ...notes].join('，') : scope + '提交后自动识题批改';
+}
+
 export interface GradingQuestion {
   id: string; label: string; state: string; correct: boolean; answer: string;
   standardStatus?: 'pending'|'processing'|'ready'; standardVersion?: number; recognizedFinalAnswer?: string;
