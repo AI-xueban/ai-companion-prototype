@@ -1,5 +1,7 @@
 import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
-import { createPortal } from 'react-dom';
+import { createPortal, preload } from 'react-dom';
+import idiomCover from '../../assets/idiom-panda-lake-screen.jpg';
+import idiomInk from '../../assets/idiom-lake-underpaint-screen.jpg';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Bell, Scroll, Sparkles, BarChart2, Trophy, Coins, SmilePlus, ChevronDown, Zap, Timer, Crown, Medal, TrendingUp, Activity, Clock, Rocket, AlertCircle, X, Star, ArrowUp, ChevronRight, ChevronLeft, Brain, Telescope, ArrowRight, Lock, Heart, BadgeCheck, PiggyBank, ClipboardCheck, BookOpen, Headphones } from 'lucide-react';
 import { EnglishSpeaking } from '../EnglishSpeaking/EnglishSpeaking';
@@ -9,6 +11,19 @@ import { StudentNotificationRail } from './StudentNotificationRail';
 import { ThirdPartyAppRail } from './ThirdPartyAppRail';
 import { ZhiyueHomeworkFlow } from './ZhiyueHomework/ZhiyueHomeworkFlow';
 import { ArticleReader } from '../Learning/ArticleReader';
+import { SpeedMathChallenge } from '../Quiz/SpeedMathChallenge';
+import { EncyclopediaEntry } from '../Quiz/EncyclopediaEntry';
+const loadIdioms = () => import('./IdiomGame').then(({IdiomGame}) => ({default: IdiomGame}));
+const IdiomGame = React.lazy(loadIdioms);
+
+// 只有用户靠近入口或触碰它时才并行取图和代码，不给整个学生首页增加下载。
+function prepareIdioms() {
+  preload(idiomCover, {as:'image', fetchPriority:'high'});
+  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    preload(idiomInk, {as:'image'});
+  }
+  void loadIdioms().catch(()=>{}); // 预取失败时，点击仍由 lazy 发起正常加载。
+}
 import { StarHome } from './StarHome';
 import { DayPlan, Task, MoodOption, UserPersona } from '../../types';
 import { StarlightLeague } from './StarlightLeague';
@@ -106,6 +121,9 @@ export const DashboardImmersive: React.FC<DashboardImmersiveProps> = ({
   const isNewbiePersona = userPersona === 'newbie';
   const isPreL1 = userLevel < 1;
   const isJuniorStudent = isJuniorGrade(userGrade || '', schoolSystem as UiSchoolSystem);
+  const [encyclopediaOpen, setEncyclopediaOpen] = useState(false);
+  const [speedMathOpen, setSpeedMathOpen] = useState(false);
+  const [idiomsOpen, setIdiomsOpen] = useState(false);
   const [englishSpeakingOpen, setEnglishSpeakingOpen] = useState(false);
   const [activePanel, setActivePanel] = useState<'tasks' | 'league' | 'stats' | 'tutor' | 'discovery_full' | null>(null);
   const [worldLockDialogOpen, setWorldLockDialogOpen] = useState(false);
@@ -456,6 +474,10 @@ export const DashboardImmersive: React.FC<DashboardImmersiveProps> = ({
           onPractice={() => onOpenHomeTool?.(isJuniorStudent ? 'practice' : 'lesson-practice')}
           onSync={() => onOpenHomeTool?.('sync')}
           onEssay={onOpenEssayLab}
+          onEncyclopedia={() => setEncyclopediaOpen(true)}
+          onSpeedMath={() => setSpeedMathOpen(true)}
+          onPrepareIdioms={prepareIdioms}
+          onIdioms={() => setIdiomsOpen(true)}
           onSpeaking={() => setEnglishSpeakingOpen(true)}
           onMore={() => setIsThirdPartyOpen(true)}
         />
@@ -979,6 +1001,12 @@ export const DashboardImmersive: React.FC<DashboardImmersiveProps> = ({
       </AnimatePresence>
 
       <StarlightLeague open={activePanel === 'league'} onClose={() => setActivePanel(null)} userName={userName} userAvatar={userAvatar} weeklyXp={weeklyXp} totalXp={totalXp} grade={userGrade || '同年级'} persona={userPersona} solo={leagueSparse} suspended={isRewardAccountOpen} onExperience={onOpenMyExperience} onStudy={handleGoStudy} />
+      {encyclopediaOpen && createPortal(
+        <EncyclopediaEntry key={userName} player={userName} onClose={() => setEncyclopediaOpen(false)} />,
+        document.getElementById('app-viewport') || document.body
+      )}
+      {speedMathOpen && createPortal(<SpeedMathChallenge grade={userGrade} key={userName} player={userName} onClose={() => setSpeedMathOpen(false)} />, document.getElementById('app-viewport') || document.body)}
+      {idiomsOpen && createPortal(<React.Suspense fallback={<div role="status" className="fixed inset-0 z-[200] grid place-items-center bg-[#fff6db] text-xl text-[#20594e]">正在打开成语闯关…</div>}><IdiomGame key={userPersona} studentId={userPersona} player={userName} onClose={() => setIdiomsOpen(false)} /></React.Suspense>, document.getElementById('app-viewport') || document.body)}
       {englishSpeakingOpen && createPortal(<EnglishSpeaking onClose={() => setEnglishSpeakingOpen(false)} />, document.getElementById('app-viewport') || document.body)}
       {worldLockToast && !worldLockDialogOpen && (
         <div role="status" className="pointer-events-none absolute inset-x-0 top-24 z-[520] flex justify-center px-4">

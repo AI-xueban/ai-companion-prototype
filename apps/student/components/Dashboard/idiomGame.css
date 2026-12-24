@@ -1,0 +1,210 @@
+.idioms {
+  position:absolute; inset:0; z-index:700; padding:16px 24px 21px;
+  color:#224d46; background:linear-gradient(155deg,#fff6d9,#e3f0d9 50%,#a8d7c4);
+  font: bold 14px/1.4 "Microsoft YaHei",sans-serif;
+  display:flex; flex-direction:column; gap:12px;
+}
+.idioms :is(header,footer,button,h2){display:flex;align-items:center;justify-content:center;gap:8px}
+.idioms :is(button,select){cursor:pointer;border:none;font:inherit;color:inherit;transition:transform .12s}
+.idioms button:enabled:active{transform:translateY(3px)}
+.idioms button:disabled{cursor:default;opacity:1}
+.idioms header{gap:14px}
+.idioms header>button,.idioms footer button{background:#fffdf1;border-radius:13px;padding:9px;box-shadow:0 3px #cad8bc}
+.idioms strong{font:900 26px KaiTi,serif;letter-spacing:2px}
+.idioms .ig-win button{background:#196659;color:white;box-shadow:0 2px #104c43}
+.idioms.ig-play{
+  container-type:size;
+  background:linear-gradient(#effcf822,#d7ebe140),var(--scene) var(--landmark) center/cover no-repeat,#b3d9cf;
+  padding:15px 21px 24px;gap:24px
+}
+.ig-game{display:grid;grid-template-columns:minmax(0,1fr) 262px;gap:20px;flex:1;min-height:0}
+.ig-game article,.ig-game aside{
+  position:relative;display:flex;flex-direction:column;align-items:center;justify-content:space-between;
+  border:2px solid #fff7d7;border-radius:19px;box-shadow:0 0 0 2px #bd8548,0 5px 0 #9e6234,0 9px 14px #4b311c51,inset 0 0 0 2px #e3bc7b;
+  background:linear-gradient(90deg,#f6da9f,#fff9e6 8%,#fff9e6 92%,#f6da9f);padding:20px 14px
+}
+.ig-game article{
+  border-radius:6px;padding:27px 13px;margin:4px 0;justify-content:center;
+  background:linear-gradient(90deg,#d1a36077,transparent 8% 92%,#d1a36077),
+    linear-gradient(#fff8dfed 0%,#fff7dfeb 60%,#fff7df99),
+    var(--scene) var(--landmark) center/cover no-repeat;
+}
+.ig-game article:before,.ig-game article:after{
+  content:'';position:absolute;inset:-8px -10px auto;height:16px;border-radius:5px;
+  background:linear-gradient(90deg,#88421d 1%,#ffd371 1% 2%,transparent 2% 98%,#ffd371 98% 99%,#88421d 99%),
+    linear-gradient(#944718,#db9852 26%,#f7bc6f 45%,#b5692e 80%,#703215);
+  box-shadow:0 2px 3px #6b390e59;border:1px solid #955429
+}
+.ig-game article:after{top:auto;bottom:-8px}
+.ig-game h2{margin:0;font:900 22px KaiTi,serif}
+.ig-game article h2{
+  position:absolute;top:-16px;height:44px;display:flex;gap:12px;padding:0 25px;border-radius:8px;
+  background:linear-gradient(#297e73,#135248);color:#fff6d5;border:2px solid #ffdc87;
+  box-shadow:0 0 0 2px #9a5c2d,0 4px 4px #6b370848,inset 0 0 0 2px #21685b
+}
+.ig-game small{font:700 15px KaiTi,serif;border-left:1px solid #ffebae99;padding-left:11px}
+.ig-grid,.ig-bank{display:grid;gap:10px 6px;margin:auto}
+.ig-grid.hard{gap:19px 10px}
+.ig-grid button,.ig-bank button{
+  width:51px;height:50px;border-radius:10px;color:#6a3c18;
+  background:linear-gradient(#fffef4,#ffedc0);box-shadow:0 4px #bd874a,0 6px 6px #745d3c33,inset 0 0 0 2px #fff9e2;
+  font:900 28px KaiTi,serif;border:1px solid #dba55e
+}
+.ig-grid.hard button{width:59px;height:56px}
+.ig-grid .blank{background:#ebd7acb5;box-shadow:inset 0 3px 5px #a5754540;border:2px dashed #b98e51}
+.ig-grid .target{background:linear-gradient(#ffea93,#ffbf3a);border:2px solid #e5941d;box-shadow:0 0 0 3px #fff9d9,0 5px #c89136,inset 0 0 0 2px #ffefab}
+.ig-grid .filled{background:#d3efcf;color:#195847;border-color:#88b692;box-shadow:0 4px #78a781}
+.ig-game p{margin:0;font-size:13px}
+.ig-grid[data-rows="5"]{gap:8px}
+.ig-grid[data-rows="5"] button{width:46px;height:45px}
+.ig-grid[data-rows="6"],.ig-grid[data-rows="7"]{gap:7px}
+.ig-grid[data-rows="6"] button{width:40px;height:39px;font-size:25px}
+.ig-grid[data-rows="7"] button{width:35px;height:34px;font-size:23px}
+.ig-grid button[data-clue]:not(.target){outline:2px solid #288478;outline-offset:1px}
+.idioms.ig-play header .ig-help{padding:7px 14px;gap:6px;font-size:15px;white-space:nowrap}
+.ir-map-picker:has(.ig-rules){width:min(438px,92%);max-height:92%;overflow:auto}
+.ig-rules{margin:0;padding:0;list-style:none;text-align:left;color:#175e54}
+.ig-rules li+li{margin-top:14px;padding-top:13px;border-top:1px dashed #dabb7b}
+.ig-rules b{font-size:17px}
+.ig-rules p{margin:4px 0 0;line-height:1.6;font-size:16px;font-weight:500;color:#694321;text-wrap:pretty}
+.ig-rules-cross{display:flex;align-items:center;gap:20px}
+.ig-rules-example{display:grid;grid-template-columns:repeat(4,25px);gap:3px;flex:none}
+.ig-rules-example span{display:grid;place-items:center;height:25px;border:1px solid #d8ad68;border-radius:5px;
+  background:#fff2ce;color:#693c1d;font:900 18px KaiTi,serif}
+.ig-rules-example span:nth-child(3){border-color:#d88a0b;background:#ffcf53}
+.ig-rules-example span:nth-child(n+5){grid-column:3}
+.ig-bank{gap:9px}
+.ig-bank button{width:46px;height:41px;color:#fff8da;border:1px solid #0e5147;
+  background:linear-gradient(#3b9481,#16675b);box-shadow:0 4px #123f36,inset 0 0 0 2px #6ab19a;font-size:24px}
+.ig-bank button:disabled{background:#f3e5c5;color:transparent;box-shadow:inset 0 2px 4px #bd995944;border:0}
+.ig-bank button.ig-hint-card{
+  color:#743709;border-color:#dc8717;background:linear-gradient(#ffed99,#ffbd32);
+  outline:2px solid #e18a1a;outline-offset:2px;
+  box-shadow:inset 0 0 0 2px #fff5c9,0 4px #b56913,0 0 14px #ffbd38aa
+}
+.ig-meaning{
+  flex:none;display:grid;align-content:center;gap:4px;width:94%;height:74px;margin-top:11px;
+  text-align:center;color:#154f44
+}
+.ig-meaning b{display:flex;align-items:center;justify-content:center;gap:10px;font:900 18px KaiTi,serif;color:#915021}
+.ig-meaning b:before,.ig-meaning b:after{content:'';width:38px;height:1px;background:#c69b57}
+.ig-meaning p{font-size:16px;line-height:1.45;text-wrap:balance}
+.ig-clue{width:100%;text-align:center;min-height:67px}
+.ig-clue b{font:900 18px KaiTi,serif;color:#915021}
+.ig-clue p{margin-top:6px;font-size:14px;text-wrap:balance}
+.ig-game [role=status]{color:#915021;margin:8px auto 11px}
+.idioms footer{width:100%;gap:12px}
+.idioms footer button,.ig-win button{background:linear-gradient(#fffdf3,#f7e7c5);border-radius:24px;border:2px solid #fffbdb;box-shadow:inset 0 0 0 1px #d8b576,0 3px #ba874c;color:#21574e}
+.idioms footer button{flex:1;padding:7px}
+.idioms footer button:last-child,.idioms .ig-win button:first-of-type{
+  background:linear-gradient(#fff19d,#ffbe29 72%,#ffcf60);color:#71320e;
+  box-shadow:0 4px #ad5919,inset 0 0 0 2px #f1aa29
+}
+.ig-win{height:100%;width:100%;display:flex;flex-direction:column;gap:8px;min-height:0}
+.ig-game .ig-victory{
+  position:relative;z-index:3;flex:none;width:100%;aspect-ratio:276/66;align-self:center;
+  margin:-10px 0 3px;gap:5px;font:900 25px/1 KaiTi,STKaiti,serif;letter-spacing:2.5px;
+  color:#fff8c7;text-shadow:0 2px #842415,0 3px 3px #76200f88;pointer-events:none
+}
+.ig-plaque{position:absolute;inset:0;width:100%;height:100%;z-index:-1;filter:drop-shadow(0 3px 2px #823e1855)}
+.ig-cup{width:35px;height:35px;filter:drop-shadow(0 2px 1px #852400)}
+.ig-sparks{display:none}
+.ig-answers{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:space-evenly;overflow:auto;padding:0 3px}
+.ig-answers>div{padding:2px 0}
+.ig-answers>div+div{border-top:1px solid #d7ac6759}
+.ig-answers b{display:flex;align-items:center;gap:7px;font-size:17px;letter-spacing:1px;color:#16594e}
+.ig-answers b:before{content:'';width:7px;height:7px;transform:rotate(45deg);background:#e79a26;box-shadow:inset 0 0 0 1px #ad6017}
+.ig-answers p{font-weight:500;color:#51412d;line-height:1.35;margin-top:2px}
+.ig-win button{padding:8px;font-size:16px;flex:none}
+
+.idioms header{justify-content:flex-start}
+.idioms header .ig-music,.idioms header .ig-help{margin-left:auto}
+.ig-play .ig-help + .ig-music{margin-left:0}
+
+/* 榜单覆盖封面，收起时保留同一棵组件树，避免重置每日猜图与讲解。 */
+.ig-board-layer{
+  position:absolute;inset:0;z-index:5;overflow:hidden;
+  background:rgba(9,41,38,.40);backdrop-filter:blur(2px);
+  transition:background-color .25s,backdrop-filter .25s,visibility 0s
+}
+.ig-board-layer[inert]{
+  pointer-events:none;visibility:hidden;background:transparent;backdrop-filter:blur(0);
+  transition-delay:0s,0s,.28s
+}
+.ig-board{
+  position:relative;width:49%;height:100%;padding:24px 22px 15px;
+  display:flex;flex-direction:column;color:#204e42;
+  background:linear-gradient(180deg,#fff6d688,#fff7dc 18%,#fff7e5 72%,#fff5daaf 92%,#fff2ce99),
+    radial-gradient(ellipse at 30% 96%,#8bbfaa,transparent 50%),#fff9e5;
+  border-radius:0 23px 23px 0;border-right:4px solid #cb8b3a;
+  box-shadow:inset -3px 0 #ffedac,10px 0 26px #112d2940;
+  transition:transform .28s cubic-bezier(.2,.8,.2,1)
+}
+.ig-board-layer[inert] .ig-board{transform:translateX(-110%)}
+.ig-board:before{
+  content:'';position:absolute;inset:7px 6px 7px -14px;
+  border:1px solid #d9ae61;border-radius:0 15px 15px 0;pointer-events:none
+}
+.ig-board .ig-board-close{
+  position:absolute;top:16px;right:16px;width:38px;height:38px;border-radius:50%;
+  background:linear-gradient(#fffdf0,#ffebbc);border:2px solid #fffcde;
+  box-shadow:inset 0 0 0 1px #e9be72,0 2px 0 #bb8034;color:#70502b
+}
+.ig-board-close:focus-visible,.ig-board ol:focus-visible{outline:3px solid #307965;outline-offset:2px}
+.idioms .ig-board h2{
+  margin:0 0 16px;gap:10px;font:900 30px/1.3 KaiTi,serif;
+  color:#134a38;letter-spacing:3px;text-shadow:0 2px #fff,0 3px #f3d389
+}
+.ig-board h2 svg{filter:drop-shadow(0 2px #fff) drop-shadow(0 1px #e0a441)}
+.ig-board-columns,.ig-board li{
+  display:grid;grid-template-columns:54px minmax(0,1fr) 86px;
+  align-items:center;column-gap:14px;padding:0 12px 0 4px;text-align:center
+}
+.ig-board-columns{
+  background:linear-gradient(90deg,transparent,#f6dfaa 18% 82%,transparent);
+  border-block:1px solid #e4bd76;color:#855122;font:900 16px/32px KaiTi,serif
+}
+.ig-board-columns span:nth-child(2){text-align:left}
+.ig-board ol,.ig-board-pinned{margin:4px 0 0;padding:0;list-style:none}
+.ig-board ol{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;
+  scrollbar-width:thin;scrollbar-color:#cba264 transparent;border-radius:10px}
+.ig-board ol .mine[aria-hidden=true]{visibility:hidden}
+.ig-board-pinned{flex:none;padding-top:4px;border-top:1px solid #dec397}
+.ig-board li{position:relative;height:51px;font-size:17px;font-weight:700}
+.ig-board li:not(:last-child):not(.mine):not(:has(+.mine)):after{
+  content:'';position:absolute;bottom:0;left:10px;right:10px;border-bottom:1px solid #dabc844f
+}
+.ig-board li b{position:relative;justify-self:center;font:900 22px Georgia,serif;color:#987447}
+.ig-board li b[data-rank="1"]{--light:#fff4a1;--dark:#f9ac20;--rim:#ce7817;--ink:#894808}
+.ig-board li b[data-rank="2"]{--light:#f7ffff;--dark:#b6cbd8;--rim:#879eac;--ink:#456071}
+.ig-board li b[data-rank="3"]{--light:#ffe2b7;--dark:#ee985e;--rim:#b96337;--ink:#7c3815}
+.ig-board li b[data-rank]{
+  isolation:isolate;width:32px;height:32px;font-size:20px;line-height:31px;
+  color:var(--ink);text-shadow:0 1px 0 var(--light);margin-bottom:4px
+}
+.ig-board li b[data-rank]:before{
+  content:'';position:absolute;inset:0;z-index:-1;border-radius:50%;
+  background:linear-gradient(145deg,var(--light),var(--dark));border:2px solid var(--rim);
+  box-shadow:inset 0 0 0 2px var(--light),0 2px 3px #47290e26
+}
+.ig-board li b[data-rank]:after{
+  content:'';position:absolute;inset:22px 2px -5px;z-index:-2;background:#bc4a2a;
+  clip-path:polygon(15% 0,85% 0,100% 100%,74% 80%,57% 100%,50% 40%,43% 100%,26% 80%,0 100%)
+}
+.ig-board-name{display:flex;align-items:center;min-width:0;white-space:nowrap}
+.ig-board-name>span{overflow:hidden;text-overflow:ellipsis}
+.ig-board-name em{
+  display:inline-block;margin-left:8px;padding:1px 7px;vertical-align:2px;
+  font:700 12px/18px 'Microsoft YaHei',sans-serif;border-radius:10px;background:#ffdb7c;color:#714312
+}
+.ig-board-count{white-space:nowrap;font:900 16px KaiTi,serif;color:#8f5420}
+.idioms .ig-board-count strong{font:900 22px Georgia,serif;letter-spacing:0}
+.ig-board li.mine{
+  color:#fff8dc;border-radius:13px;background:linear-gradient(100deg,#26796a,#11554b);
+  box-shadow:inset 0 0 0 2px #e7bf72,inset 0 0 0 4px #ffffff21,0 2px 4px #27634b1f
+}
+.ig-board .mine b:not([data-rank]),.ig-board .mine .ig-board-count{color:#ffdf89}
+.ig-board p{align-self:center;margin:11px 0 0;padding:2px 11px;background:#fff8dfce;border-radius:15px;color:#796443;font-size:12px}
+@media(prefers-reduced-motion:reduce){.ig-board-layer,.ig-board,.ig-board-layer[inert]{transition:none}}
+
+.ig-board-layer:not([inert]) .ig-board{background:linear-gradient(180deg,#fff6d688,#fff7dc 18%,#fff7e5 72%,#fff5daaf 92%,#fff2ce99),url('../../assets/idiom-map-village.webp') center bottom /auto 185px no-repeat,#fff9e5}
