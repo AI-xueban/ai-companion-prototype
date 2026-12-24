@@ -53,7 +53,7 @@ export function saveProgress(player: string, progress: EncyclopediaProgress) {
   } catch { /* 本地存储不可用时仍可在当前会话中答题 */ }
 }
 
-// 每题只在首次答对时增加累计。只有第一次见到该题时才结算连对。
+// 新题和未答对的题都结算连对；已答对的题再次练习不影响任何成绩。
 export function applyAnswer(progress: EncyclopediaProgress, correct: boolean): EncyclopediaProgress {
   const [id, ...pending] = progress.pending;
   const first = !progress.answered.includes(id);
@@ -63,10 +63,11 @@ export function applyAnswer(progress: EncyclopediaProgress, correct: boolean): E
   if (first && !correct) missed = [...missed, id];
   if (retry && correct) missed = missed.filter(item => item !== id);
 
-  const streak = !first ? progress.streak : correct ? progress.streak + 1 : 0;
+  const counts = first || retry;
+  const streak = !counts ? progress.streak : correct ? progress.streak + 1 : 0;
   return {
     ...progress, answered, missed, previous: id,
-    total: progress.total + Number(correct && (first || retry)),
+    total: progress.total + Number(correct && counts),
     streak, bestStreak: Math.max(progress.bestStreak, streak),
     pending: pending.length ? pending : questionQueue(answered, missed, id),
   };

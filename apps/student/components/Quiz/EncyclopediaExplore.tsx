@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
-  CheckCircle2, ChevronLeft, ChevronRight, Flame, Star, LockKeyhole, Play, X,
+  CheckCircle2, CircleHelp, ChevronLeft, ChevronRight, Flame, Star, LockKeyhole, Play, X,
 } from 'lucide-react';
 import { getLeaderboard, discoveries, medals, type BoardMetric } from '../../data/encyclopedia';
 
@@ -44,6 +44,9 @@ function MedalWall({ total, start }: Pick<ExploreProps, 'total' | 'start'>) {
 
 function Leaderboard({ player, total, bestStreak, open, close }: Pick<ExploreProps, 'player' | 'total' | 'bestStreak' | 'close'> & { open: boolean }) {
   const dismiss = React.useRef<HTMLButtonElement>(null);
+  const help = React.useRef<HTMLDivElement>(null);
+  const helpId = React.useId();
+  const [showRules, setShowRules] = useState(false);
   const list = React.useRef<HTMLOListElement>(null);
   const myRow = React.useRef<HTMLLIElement>(null);
   const [metric, setMetric] = useState<BoardMetric>('score');
@@ -52,7 +55,10 @@ function Leaderboard({ player, total, bestStreak, open, close }: Pick<ExplorePro
   const [visible, setVisible] = useState(false);
 
   React.useLayoutEffect(() => {
-    if (!open) return;
+    if (!open) {
+      setShowRules(false);
+      return;
+    }
     list.current?.scrollTo(0, 0);
     dismiss.current?.focus({ preventScroll: true });
   }, [open]);
@@ -91,13 +97,33 @@ function Leaderboard({ player, total, bestStreak, open, close }: Pick<ExplorePro
 
   return <div className="enc-board-layer" data-open={open} inert={!open}
     onClick={event => { if (event.target === event.currentTarget) close(); }}>
-    <aside className="enc-board" role="dialog" aria-modal="true" aria-label="答题榜单">
+    <aside className="enc-board" role="dialog" aria-modal="true" aria-label="答题榜单"
+      onPointerDownCapture={event => {
+        if (showRules && !help.current?.contains(event.target as Node)) setShowRules(false);
+      }}
+      onKeyDown={event => {
+        if (showRules && event.key === 'Escape') {
+          event.stopPropagation();
+          setShowRules(false);
+        }
+      }}>
       <div className="enc-board-title">
         <i className="enc-art enc-cup" aria-hidden="true"/>
         <h2>答题榜单</h2>
-        <button ref={dismiss} aria-label="关闭榜单" onClick={close}><X/></button>
+        <div className="enc-board-help" ref={help}>
+          <button type="button" aria-label="计分规则" aria-expanded={showRules} aria-controls={helpId}
+            onClick={() => setShowRules(value => !value)}>
+            <CircleHelp aria-hidden="true"/>
+          </button>
+          <div className="enc-board-rules" id={helpId} hidden={!showRules} role="note" aria-label="计分规则">
+            <strong>计分规则</strong>
+            <p>每道题首次答对，累计答对和当前连对各加 1。</p>
+            <p>答对过的题再答，答对不重复计数，答错也不会中断连对。</p>
+          </div>
+        </div>
+        <button ref={dismiss} onFocus={() => setShowRules(false)} aria-label="关闭榜单" onClick={close}><X/></button>
       </div>
-      <div className="enc-board-switch" role="group" aria-label="榜单类型">
+      <div className="enc-board-switch" onFocus={() => setShowRules(false)} role="group" aria-label="榜单类型">
         <button aria-pressed={metric === 'score'} onClick={() => setMetric('score')}>
           <Star fill="currentColor"/>累计答对榜
         </button>
@@ -105,7 +131,7 @@ function Leaderboard({ player, total, bestStreak, open, close }: Pick<ExplorePro
           <Flame fill="currentColor"/>连对榜
         </button>
       </div>
-      <ol key={metric} ref={list} tabIndex={0} aria-label={metric === 'score' ? '累计答对排名' : '最高连对排名'}>
+      <ol key={metric} ref={list} tabIndex={0} onScroll={showRules ? () => setShowRules(false) : undefined} aria-label={metric === 'score' ? '累计答对排名' : '最高连对排名'}>
         {rows.map(row => <li key={row.me ? 'current' : row.name} ref={row.me ? myRow : undefined}
           className={row.me ? 'enc-row enc-me' : 'enc-row'} aria-current={row.me || undefined}
           aria-hidden={row.me && !visible || undefined}>

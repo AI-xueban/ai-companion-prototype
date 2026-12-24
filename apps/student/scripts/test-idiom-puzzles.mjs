@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { getIdiomLeaderboard } from '../data/idiomLeaderboard.ts';
 import { collectedRiddles, dailyPuzzle, riddles } from '../data/idiomRiddles.ts';
 import levels from '../data/idiomLevels.json' with { type: 'json' };
-import { bank, modeAt, stageAt, wordsAt, levelCount, makeBoard, readProgress } from '../services/idiomPuzzles.ts';
+import { bank, modeAt, stageAt, wordsAt, levelCount, makeBoard, selectBlank, nextBlank, readProgress } from '../services/idiomPuzzles.ts';
 
 import { chapterNames, mapsPerPage, mapPageCount, mapPageAt, unlockedChapter, demoPassedCount, chapterAt, chapterDestination, chapterSize, journeyLimit, journeyNext, unlockedWidth, mapWidth, stripWidth, cameraX, footX, postX, routeWindow } from '../services/idiomMap.ts';
 
@@ -87,6 +87,24 @@ for(const i of all){
     assert.deepEqual(paths.map(path=>path.filter(k=>blanks.includes(k)).length),mode===0?[2,2,2]:[3,4,4]);
   }
   paths.forEach((path,j)=>assert.equal(path.map(k=>answer[k]).join(''),plan.words[j]));
+  // 从每条成语的任意一个空格开始，先按读字顺序补完本条，再按题序填其余成语。
+  for(const [row,path] of paths.entries()){
+    for(const cell of path.filter(id=>blanks.includes(id))){
+      const from=path.indexOf(cell);
+      const expected=[...new Set([...path.slice(from),...path.slice(0,from),...paths.flat()])]
+        .filter(id=>blanks.includes(id));
+      let selection=selectBlank(paths,cell,row);
+      let remaining=blanks;
+      for(const id of expected){
+        assert.equal(selection.cell,id);
+        assert.equal(selection.row,path.includes(id)?row:paths.findIndex(p=>p.includes(id)));
+        remaining=remaining.filter(k=>k!==id);
+        selection=nextBlank(paths,remaining,selection);
+      }
+      assert.equal(selection,null);
+      assert.equal(remaining.length,0);
+    }
+  }
   const rest=cards.slice();
   for(const id of blanks){
     const at=rest.indexOf(answer[id]);

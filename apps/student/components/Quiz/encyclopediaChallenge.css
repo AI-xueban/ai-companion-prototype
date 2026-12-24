@@ -67,10 +67,26 @@
 .enc-board-title .enc-cup {width:5.6cqw}
 .enc-board-title h2 {font-size:2.9cqw;font-weight:900}
 .enc-board-title button {
-  margin-left:auto;display:grid;place-items:center;color:#40558f;background:white;
+  display:grid;place-items:center;color:#40558f;background:white;
   width:5cqw;height:5cqw;border-radius:50%;box-shadow:0 2px 6px #3f529c1a;
 }
 .enc-board-title svg {width:2.7cqw;height:2.7cqw}
+.enc-board-help {margin-left:auto;position:relative}
+.enc-board-help button {color:#275bd8}
+.enc-board-help button[aria-expanded=true] {background:#2864e9;color:white}
+.enc-board-help svg {width:3.05cqw;height:3.05cqw}
+.enc-board-rules {
+  position:absolute;z-index:3;top:calc(100% + 1.2cqw);right:-5.9cqw;width:35cqw;
+  border:1px solid #cadbff;border-radius:1.9cqw;background:white;
+  padding:1.65cqw 2cqw;color:#2d416d;font-size:1.8cqw;line-height:1.55;
+  box-shadow:0 .8cqw 2.6cqw #20398038;cursor:default;
+}
+.enc-board-rules::before {
+  content:"";position:absolute;right:7.6cqw;top:-.8cqw;width:1.5cqw;height:1.5cqw;
+  transform:rotate(45deg);background:white;border:solid #cadbff;border-width:1px 0 0 1px;
+}
+.enc-board-rules strong {color:#2057ca;font-size:2cqw}
+.enc-board-rules p {margin-top:.6cqw}
 .enc-board-switch {
   display:flex;gap:.5cqw;margin:1.7cqh 0 2cqh;padding:.42cqw;background:#dce7ff;
   border-radius:3cqw;flex:none;

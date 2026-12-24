@@ -61,6 +61,27 @@ export function makeBoard(plan:Puzzle,mode:number) {
   return {answer:letters.join(''),coords:cells,paths,blanks,order};
 }
 
+// 交点属于两条成语，选中格与当前成语要一起保留，避免高亮和释义跳到另一条。
+export function selectBlank(paths:number[][],cell:number,currentRow?:number) {
+  const row=currentRow!==undefined && paths[currentRow].includes(cell)
+    ? currentRow : paths.findIndex(path=>path.includes(cell));
+  return {cell,row};
+}
+
+export function nextBlank(paths:number[][],remaining:number[],current:{cell:number;row:number}) {
+  const {cell,row}=current;
+  const path=paths[row];
+  const open=(id:number)=>remaining.includes(id);
+  // 按读字顺序往后填，再补本条前面漏掉的字。交点的格号不一定按读字顺序排列。
+  const next=path.slice(path.indexOf(cell)+1).find(open) ?? path.find(open);
+  if(next!==undefined)return {cell:next,row};
+  for(const [wordIndex,word] of paths.entries()){
+    const first=word.find(open);
+    if(first!==undefined)return {cell:first,row:wordIndex};
+  }
+  return null;
+}
+
 export type Progress = {wins:number[]; daily:number[]; solvedDailyKey?:string; music:boolean; previousBest:number};
 
 export function readProgress(read:(key:string)=>string|null, key:string, player:string):Progress {

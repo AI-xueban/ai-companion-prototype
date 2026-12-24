@@ -7,7 +7,7 @@ import { IdiomHome } from './IdiomHome';
 import { getIdiomLeaderboard } from '../../data/idiomLeaderboard';
 import { APP_CONFIG } from '../../config/appConfig';
 import { unlockedChapter, demoPassedCount, journeyLimit, chapterAt, chapterSize, journeyNext, chapterDestination, mapPageAt, mapsPerPage, mapPageCount } from '../../services/idiomMap';
-import { groupAt, modeAt, stageAt, makeBoard, readProgress, type Puzzle } from '../../services/idiomPuzzles';
+import { groupAt, modeAt, stageAt, makeBoard, selectBlank, nextBlank, readProgress, type Puzzle } from '../../services/idiomPuzzles';
 
 type Screen = 'home' | 'levels' | 'board' | 'play';
 
@@ -407,23 +407,21 @@ function Round({plan,group,mode,level,cards:bank,finish,home,advance,action}:{
   const {answer,coords,paths,blanks,order}=makeBoard(plan,mode);
   const rows=Math.max(...coords.map(([,y])=>y));
   const [used,setUsed]=useState<Record<number,number>>({});
-  const [focus,setFocus]=useState(blanks[0]);
+  const [selection,setSelection]=useState(()=>selectBlank(paths,blanks[0]));
+  const {cell:focus,row}=selection;
   const [message,setMessage]=useState('');
   const remaining=blanks.filter(i=>used[i]===undefined);
   const done=!remaining.length;
   const [hintOpen,setHintOpen]=useState(false);
-  // 交点的释义与棋盘上当前高亮的成语保持一致。
-  const wordAt=(cell:number)=>paths.findIndex(path=>path.includes(cell));
-  const row=wordAt(focus);
   const path=paths[row];
   const taken=Object.values(used);
   const meaning=group[order[row]][1];
   // 同字可能有多张卡，提示只标记一张尚未使用的卡。
   const hintCard=hard && hintOpen && !done
     ? bank.findIndex((char,i)=>char===answer[focus] && !taken.includes(i)) : -1;
-  function selectCell(cell:number){
-    if(hard ? cell!==focus : wordAt(cell)!==row)setHintOpen(false);
-    setFocus(cell);
+  function selectCell(next:typeof selection){
+    if(hard ? next.cell!==focus : next.row!==row)setHintOpen(false);
+    setSelection(next);
     setMessage('');
   }
   function pick(index:number){
@@ -431,9 +429,9 @@ function Round({plan,group,mode,level,cards:bank,finish,home,advance,action}:{
     if(bank[index]!==answer[focus]){setMessage('再想想，试试别的字');return}
     setUsed({...used,[focus]:index});
     setMessage('');
-    const rest=remaining.filter(i=>i!==focus);
-    if(!rest.length)finish();
-    else selectCell(rest.find(i=>i>focus)??rest[0]);
+    const next=nextBlank(paths,remaining.filter(i=>i!==focus),selection);
+    if(next)selectCell(next);
+    else finish();
   }
   function tile(i:number){
     const empty=remaining.includes(i);
@@ -442,7 +440,7 @@ function Round({plan,group,mode,level,cards:bank,finish,home,advance,action}:{
     return <button key={i} style={{gridColumn,gridRow}} disabled={!empty}
       data-clue={!hard && !done && path.includes(i) || undefined}
       className={active?'target':empty?'blank':used[i]!==undefined?'filled':''}
-      aria-label={empty?'空格'+(i+1):answer[i]} onClick={()=>selectCell(i)}>{empty?'':answer[i]}</button>
+      aria-label={empty?'空格'+(i+1):answer[i]} onClick={()=>selectCell(selectBlank(paths,i,row))}>{empty?'':answer[i]}</button>
   }
   return <div className="ig-game">
     <article>
@@ -472,7 +470,7 @@ function Round({plan,group,mode,level,cards:bank,finish,home,advance,action}:{
             aria-label={i===hintCard?char+'，当前空格的答案':undefined}>{char}</button>)}
         </div>
         <p role="status">{message||'已填 '+taken.length+' / '+blanks.length}</p>
-        <footer><button onClick={()=>{setUsed({});setHintOpen(false);selectCell(blanks[0])}}><RotateCcw size={16}/>重玩</button>
+        <footer><button onClick={()=>{setUsed({});setHintOpen(false);selectCell(selectBlank(paths,blanks[0]))}}><RotateCcw size={16}/>重玩</button>
         <button aria-expanded={hard?undefined:hintOpen} aria-pressed={hard?hintOpen:undefined}
             aria-controls={hard?'ig-bank':'ig-hint'} onClick={()=>setHintOpen(open=>!open)}>
           <Lightbulb size={17}/>{hintOpen?'收起提示':'提示'}
