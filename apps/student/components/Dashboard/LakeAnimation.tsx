@@ -138,31 +138,33 @@ const LakeBreeze=React.memo(function LakeBreeze({uid}:{uid:string}){
 
 export function LakeAnimation({src,intro,gesture,loaded}:{src:string;intro:boolean;gesture:number;loaded:boolean}){
   const uid=React.useId().replace(/:/g,'');
-  const [ink,setInk]=React.useState<'loading'|'ready'|'skip'>('loading');
   const [opening,setOpening]=React.useState(intro);
   const [finished,setFinished]=React.useState(0);
-  const ready=loaded&&ink!=='loading';
-  const writing=(opening&&ready) || gesture>finished;
-  // 主图先到时只给遮罩一帧准备时间。错过就只挥笔，不让已显示的标题再次消失。
-  React.useEffect(()=>{
-    if(!opening || !loaded || ink!=='loading')return;
-    const frame=requestAnimationFrame(()=>setInk(state=>state==='loading'?'skip':state));
-    return ()=>cancelAnimationFrame(frame);
-  },[opening,loaded,ink]);
+  const [reveal,setReveal]=React.useState(false);
+  const writing=opening ? loaded : gesture>finished;
+  // 主图可见的第一帧就确定演出方式，迟到的底图不能再盖住已经显示的题字。
+  React.useLayoutEffect(()=>{
+    if(!opening)return;
+    const background=new Image();
+    background.src=bareLake;
+    if(loaded)setReveal(background.complete && background.naturalWidth>0);
+  },[opening,loaded]);
   const maskId=uid+'ink';
+  const penStrokes=strokes.map((glyph,i)=>glyph.split(' M').map((d,j)=>
+    <path key={d} className="ih-ink" d={j?'M'+d:d} pathLength="1" strokeLinecap="round" strokeLinejoin="round" fill="none"
+      style={{animationDelay:(.69+i*.315+j*.048)+'s'}}/>));
   return <>
-    {opening&&<svg aria-hidden="true" onAnimationEnd={e=>{if(e.animationName==='ih-dry')setOpening(false)}} className={'ih-paint '+(ready?'is-ready':'')}
+    {opening&&loaded&&<svg aria-hidden="true" onAnimationEnd={e=>{if(e.animationName==='ih-dry')setOpening(false)}} className="ih-paint"
         viewBox="0 0 1536 1024" preserveAspectRatio="xMidYMid slice">
-      <defs>
-        {ink!=='skip'&&<mask id={maskId} maskUnits="userSpaceOnUse" x="355" y="76" width="805" height="264">
-          <rect x="355" y="76" width="805" height="264" fill="white"/>
-          {strokes.map((glyph,i)=>glyph.split(' M').map((d,j)=><path key={d} className="ih-ink" d={j?'M'+d:d} pathLength="1" stroke="black"
-            strokeWidth="74" strokeLinecap="round" strokeLinejoin="round" fill="none"
-            style={{animationDelay:(.69+i*.315+j*.048)+'s'}}/>))}
-        </mask>}
-      </defs>
-      {ink!=='skip'&&<image width="1536" height="1024" href={bareLake} mask={'url(#'+maskId+')'}
-        onLoad={()=>setInk('ready')} onError={()=>setInk('skip')}/>}
+      {reveal ? <>
+        <defs>
+          <mask id={maskId} maskUnits="userSpaceOnUse" x="355" y="76" width="805" height="264">
+            <rect x="355" y="76" width="805" height="264" fill="white"/>
+            <g stroke="black" strokeWidth="74">{penStrokes}</g>
+          </mask>
+        </defs>
+        <image width="1536" height="1024" href={bareLake} mask={'url(#'+maskId+')'}/>
+      </> : <g className="ih-trace" stroke="#fff1a6" strokeWidth="6">{penStrokes}</g>}
       <g className="ih-trail" fill="none" strokeLinecap="round">
         <path d="M509 449Q343 368 451 213Q506 125 613 204T789 200T945 200Q1014 244 1132 290" pathLength="1" stroke="#ffc044" strokeWidth="11"/>
         <path d="M509 449Q343 368 451 213Q506 125 613 204T789 200T945 200Q1014 244 1132 290" pathLength="1" stroke="#fffce0" strokeWidth="4"/>
