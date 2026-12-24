@@ -1,32 +1,46 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import musicUrl from '../../assets/idiom-spring-lake.mp3';
+import standardUrl from '../../assets/idiom-spring-lake.mp3';
+import slowUrl from '../../assets/idiom-spring-lake-slow.mp3';
 
 import winUrl from '../../assets/idiom-win.mp3';
 import unlockUrl from '../../assets/idiom-unlock.mp3';
 
-type ResultSound='win'|'unlock';
+import selectUrl from '../../assets/idiom-select.wav';
+import fillUrl from '../../assets/idiom-fill.wav';
 
-// 《晴溪小步》使用本地立体声配乐，切换封面、地图与答题时共用同一播放位置。
-export function useIdiomMusic(enabled:boolean, playing:boolean) {
+type GameSound='win'|'unlock'|'select'|'fill';
+
+export function useIdiomMusic(enabled:boolean, scene:'home'|'levels'|'play') {
+  const playing=scene==='play';
+  // 《春风赶考》两个版本的曲式一致，按拍数对齐，不按秒数对齐。
+  const musicUrl=scene==='home'?standardUrl:slowUrl;
+  const bpm=scene==='home'?144:108;
+  const beat=useRef(0);
   const track=useRef<HTMLAudioElement | null>(null);
-  const cues=useRef<Record<ResultSound,HTMLAudioElement> | null>(null);
+  const cues=useRef<Record<GameSound,HTMLAudioElement> | null>(null);
   const [celebrating,setCelebrating]=useState(false);
 
   useLayoutEffect(()=>{
     if(!enabled || !playing)return;
-    const sounds={win:new Audio(winUrl),unlock:new Audio(unlockUrl)};
+    const sounds={
+      win:new Audio(winUrl),unlock:new Audio(unlockUrl),
+      select:new Audio(selectUrl),fill:new Audio(fillUrl)
+    };
+    sounds.select.volume=.19;
+    sounds.fill.volume=.36;
     // 解锁乐句起音较轻，单独补一点音量，保证两段提示都明显高于伴奏。
     sounds.win.volume=.78;
     sounds.unlock.volume=.84;
     cues.current=sounds;
     const clips=Object.values(sounds);
     const restore=()=>setCelebrating(false);
-    for(const clip of clips){
+    // 选空和填字不压低背景音乐。
+    for(const clip of [sounds.win,sounds.unlock]){
       clip.onplaying=()=>{if(!clip.paused)setCelebrating(true)};
       clip.onended=restore;
       clip.onerror=restore;
     }
-    // 短提示只在结算当下播放，切回前台时不补播。
+    // 切回前台时不补播之前的操作或结算音效。
     function stop(){
       for(const clip of clips)clip.pause();
       restore();
@@ -49,6 +63,7 @@ export function useIdiomMusic(enabled:boolean, playing:boolean) {
     if(!enabled)return;
     const audio=new Audio(musicUrl);
     audio.loop=true;
+    if(beat.current>0)audio.currentTime=beat.current*60/bpm;
     audio.volume=0;
     track.current=audio;
 
@@ -66,6 +81,7 @@ export function useIdiomMusic(enabled:boolean, playing:boolean) {
     document.addEventListener('keydown',sync);
     return ()=>{
       document.removeEventListener('visibilitychange',sync);
+      beat.current=audio.currentTime*bpm/60;
       document.removeEventListener('pointerdown',sync);
       document.removeEventListener('keydown',sync);
       audio.pause();
@@ -73,7 +89,7 @@ export function useIdiomMusic(enabled:boolean, playing:boolean) {
       audio.load();
       track.current=null;
     };
-  },[enabled]);
+  },[enabled,musicUrl,bpm]);
 
   useLayoutEffect(()=>{
     const audio=track.current;
@@ -90,10 +106,17 @@ export function useIdiomMusic(enabled:boolean, playing:boolean) {
     };
     frame=requestAnimationFrame(fade);
     return ()=>cancelAnimationFrame(frame);
-  },[enabled,playing,celebrating]);
+  },[enabled,playing,celebrating,musicUrl]);
 
-  return (result:ResultSound)=>{
-    const clip=cues.current?.[result];
-    if(clip && !document.hidden)void clip.play().catch(()=>{});
+  return (name:GameSound)=>{
+    const sounds=cues.current;
+    if(!sounds || document.hidden)return;
+    // 快速连点时只保留最近一次操作，结算音优先。
+    for(const tap of [sounds.select,sounds.fill]){
+      if(!tap.paused)tap.pause();
+    }
+    const clip=sounds[name];
+    clip.currentTime=0;
+    void clip.play().catch(()=>{});
   };
 }
