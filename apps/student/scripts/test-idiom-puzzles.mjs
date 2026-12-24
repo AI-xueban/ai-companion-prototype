@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { getIdiomLeaderboard } from '../data/idiomLeaderboard.ts';
-import { collectedRiddles, dailyPuzzle, riddles } from '../data/idiomRiddles.ts';
+import { collectedRiddles, dailyPuzzle, dailyCards, matchesDailyCard, riddles } from '../data/idiomRiddles.ts';
 import levels from '../data/idiomLevels.json' with { type: 'json' };
 import { bank, modeAt, stageAt, wordsAt, levelCount, makeBoard, selectBlank, nextBlank, readProgress } from '../services/idiomPuzzles.ts';
 
@@ -139,7 +139,7 @@ assert.equal(journeyLimit,levelCount);
 const leaders=getIdiomLeaderboard('小满',0);
 assert.equal(leaders.rows.length,50);
 assert.equal(leaders.rows[0].score,journeyLimit);
-assert.equal(leaders.mine.rank,61);
+assert.equal(leaders.mine.rank,0);
 assert.ok(leaders.rows.every(row=>!row.me));
 for(let passed=0;passed<=journeyLimit;passed++){
   const {rows,mine}=getIdiomLeaderboard('小满',passed);
@@ -226,6 +226,14 @@ assert.deepEqual(load(),{wins:[],daily:[1,2],music:false,previousBest:15});
 db.set(key,JSON.stringify({...load(),wins:[0,1,1,2,5,99]}));
 db.set('idioms.v2.李华.一年级',JSON.stringify({wins:all}));
 assert.deepEqual(load().wins,[0,1,2]);
+for(const pendingWin of [2,3,4,-1,'3']){
+  db.set(key,JSON.stringify({...load(),pendingWin}));
+  assert.equal(load().pendingWin,pendingWin===3?3:undefined);
+}
+db.set(key,JSON.stringify({wins:[],pendingWin:0}));
+assert.equal(load().pendingWin,0);
+db.set(key,JSON.stringify({wins:all,pendingWin:all.length}));
+assert.equal(load().pendingWin,undefined);
 assert.deepEqual(readProgress(id=>db.get(id)??null,'idioms.v3.newbie','小明').wins,[]);
 db.set(key,JSON.stringify({...load(),wins:all}));
 assert.deepEqual(load().wins,all);
@@ -234,14 +242,36 @@ assert.equal(new Set(riddles.map(([word])=>word)).size,riddles.length);
 const dailyIds=riddles.map((_,i)=>dailyPuzzle(new Date(2026,11,21+i)).index);
 assert.equal(new Set(dailyIds).size,riddles.length);
 assert.ok(dailyIds.length>9);
-assert.equal(riddles[dailyIds[2]][0],'对牛弹琴');
+for(let start=0;start<riddles.length*20;start+=riddles.length){
+  const period=riddles.map((_,i)=>dailyPuzzle(new Date(2026,11,21+start+i)).index);
+  assert.equal(new Set(period).size,riddles.length);
+  assert.notEqual(period[0],dailyPuzzle(new Date(2026,11,20+start)).index);
+}
+for(const [word,meaning,extra] of riddles){
+  assert.equal(meaning,bank[word]);
+  assert.equal(new Set(extra).size,4);
+  assert.ok([...extra].every(c=>!word.includes(c)));
+  const cards=dailyCards(word,extra,'today');
+  assert.deepEqual(cards,dailyCards(word,extra,'today'));
+  assert.deepEqual([...cards].sort(),[...word+extra].sort());
+}
+const twice=dailyCards('百发百中','射万靶箭','today');
+for(const first of [twice.indexOf('百'),twice.lastIndexOf('百')]){
+  const used=[];
+  assert.equal(matchesDailyCard('百发百中',twice,used,twice.indexOf('射')),false);
+  for(const i of [first,twice.indexOf('发'),twice.findIndex((c,k)=>c==='百'&&k!==first),twice.indexOf('中')]){
+    assert.ok(matchesDailyCard('百发百中',twice,used,i));
+    used.push(i);
+    assert.ok(!matchesDailyCard('百发百中',twice,used,i));
+  }
+}
 const solved=dailyPuzzle(new Date(2026,11,23,8));
 assert.equal(load().solvedDailyKey,undefined);
 db.set(key,JSON.stringify({...load(),solvedDailyKey:solved.key}));
 assert.equal(load().solvedDailyKey,dailyPuzzle(new Date(2026,11,23,23,59)).key);
 assert.notEqual(load().solvedDailyKey,dailyPuzzle(new Date(2026,11,24)).key);
 const repeat=dailyPuzzle(new Date(2026,11,23+riddles.length));
-assert.equal(repeat.index,solved.index);
+assert.ok(repeat.index>=0&&repeat.index<riddles.length);
 assert.notEqual(repeat.key,load().solvedDailyKey);
 assert.deepEqual(collectedRiddles([]),[]);
 const future=riddles.length+15;

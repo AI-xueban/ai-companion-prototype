@@ -1,6 +1,6 @@
 import { groupAt, levelCount } from '../../services/idiomPuzzles';
 import React, { useEffect, useState } from 'react';
-import { dailyPuzzle, riddles, collectedRiddles } from '../../data/idiomRiddles';
+import { dailyPuzzle, dailyCards, matchesDailyCard, riddles, collectedRiddles } from '../../data/idiomRiddles';
 import { APP_CONFIG } from '../../config/appConfig';
 import { ChevronRight, RefreshCw, Trophy, X } from 'lucide-react';
 import coverUrl from '../../assets/idiom-panda-lake-screen.jpg';
@@ -39,13 +39,14 @@ function Picture({index}:{index:number}) {
   return <span className="ih-picture" style={style}/>;
 }
 
-function Daily({index, solved, onSolve}:{
-  index:number; solved:boolean; onSolve:()=>void
+function Daily({index, dayKey, solved, onSolve}:{
+  index:number; dayKey:string; solved:boolean; onSolve:()=>void
 }) {
   const [answer,meaning,extra]=riddles[index];
-  const [count,setCount]=useState(0);
+  const [used,setUsed]=useState<number[]>([]);
+  const count=used.length;
   const [wrong,setWrong]=useState(false);
-  const chars=Array.from(answer+extra);
+  const chars=dailyCards(answer,extra,dayKey);
   return <div className="ih-daily">
     <Picture index={index}/>
     {solved?<div className="ih-answer" role="status">
@@ -54,13 +55,13 @@ function Daily({index, solved, onSolve}:{
     </div>:<div>
         <div className="ih-slots">{Array.from(answer,(c,i)=><span key={i}>{i<count?c:''}</span>)}</div>
         <p role="status">{wrong?'再想一想，换个字试试':'看图，依次选出四个字'}</p>
-        <div className="ih-choices">{[4,2,7,0,3,5,1,6].map(i=>
-          <button key={i} disabled={i<count} onClick={()=>{
-            if(i!==count){setWrong(true);return}
+        <div className="ih-choices">{chars.map((char,i)=>
+          <button key={i} disabled={used.includes(i)} onClick={()=>{
+            if(!matchesDailyCard(answer,chars,used,i)){setWrong(true);return}
             setWrong(false);
             if(count===answer.length-1)onSolve();
-            else setCount(count+1);
-          }}>{chars[i]}</button>)}</div>
+            else setUsed([...used,i]);
+          }}>{char}</button>)}</div>
     </div>}
   </div>
 }
@@ -155,7 +156,7 @@ export function IdiomHome({intro,daily,start,board,boardOpen,solvedDailyKey,solv
         <button autoFocus className="ih-close" aria-label="关闭" onClick={()=>setPanel(null)}><X/></button>
         {panel==='daily'?<>
           <h2>每日猜图</h2>
-          <Daily key={puzzle.key} index={today} solved={solved} onSolve={finishPuzzle}/>
+          <Daily key={puzzle.key+'-'+today} dayKey={puzzle.key} index={today} solved={solved} onSolve={finishPuzzle}/>
         </>:<>
           <h2>印章册</h2>
           <p className="ih-collection">已收集 {collected.length} 枚</p>

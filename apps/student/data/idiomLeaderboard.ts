@@ -16,7 +16,7 @@ const players = [
 
 export function getIdiomLeaderboard(player: string, passed: number) {
   const student = {name: player, score: passed};
-  const sorted = [...players.map(([name, score]) => ({name, score})), student]
+  const sorted = [...players.map(([name, score]) => ({name, score})), ...(passed>0?[student]:[])]
     .sort((a,b) => b.score - a.score);
   // 先按全体成绩排位，再截取前 50 条。同分并列，下一名跳号。
   let rank = 0;
@@ -24,5 +24,5 @@ export function getIdiomLeaderboard(player: string, passed: number) {
     if (i === 0 || row.score !== sorted[i-1].score) rank = i + 1;
     return {...row, rank, me: row === student};
   });
-  return {rows: ranked.slice(0, 50), mine: ranked.find(row => row.me)!};
+  return {rows: ranked.slice(0, 50), mine: ranked.find(row => row.me) ?? {...student,rank:0,me:true}};
 }

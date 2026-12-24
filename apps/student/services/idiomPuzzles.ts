@@ -82,7 +82,7 @@ export function nextBlank(paths:number[][],remaining:number[],current:{cell:numb
   return null;
 }
 
-export type Progress = {wins:number[]; daily:number[]; solvedDailyKey?:string; music:boolean; previousBest:number};
+export type Progress = {wins:number[]; pendingWin?:number; daily:number[]; solvedDailyKey?:string; music:boolean; previousBest:number};
 
 export function readProgress(read:(key:string)=>string|null, key:string, player:string):Progress {
   function load(id:string) {
@@ -97,10 +97,12 @@ export function readProgress(read:(key:string)=>string|null, key:string, player:
     const wins:number[]=[];
     while (passed.has(wins.length)) wins.push(wins.length);
     const progress:Progress={wins,daily:clean(saved.daily),music:saved.music!==false,previousBest:saved.previousBest||0};
+    // 只允许补存下一关，忽略重复、越界或跨关记录。
+    if(saved.pendingWin===wins.length && wins.length<levelCount)progress.pendingWin=wins.length;
     if(typeof saved.solvedDailyKey==='string')progress.solvedDailyKey=saved.solvedDailyKey;
     return progress;
   }
-  // 旧题面和难度不统一。保留旧档，历史成绩只做展示，不换算为新榜成绩。
+  // 保留旧档中的历史字段，不展示旧成绩，也不计入统一排行榜。
   const old=load('idioms.v1.'+player);
   const daily=new Set<number>();
   let previousBest=0, music=true;

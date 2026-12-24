@@ -3,6 +3,7 @@ import { useIdiomMusic } from './useIdiomMusic';
 import { ArrowLeft, Volume2, VolumeX, CircleHelp, Lightbulb, RotateCcw, Trophy, ChevronRight, ChevronDown, X, LockKeyhole, Check, Home, Moon, Trees, ChevronLeft, Wheat, Sailboat, BookOpen, Flower2, Landmark, Mountain, Sprout, Waves, Leaf, Sun, Star, Bird, Wind, Lamp, Cloud, Sunrise, Castle } from 'lucide-react';
 import './idiomGame.css';
 import { IdiomRoute, landmark, chapters, sceneAt } from './IdiomRoute';
+import { NetworkDialogPreview } from '../Demo/NetworkDialogPreview';
 import { IdiomHome } from './IdiomHome';
 import { getIdiomLeaderboard } from '../../data/idiomLeaderboard';
 import { APP_CONFIG } from '../../config/appConfig';
@@ -20,13 +21,27 @@ export function IdiomGame({studentId,player,onClose}:{studentId:string;player:st
   React.useEffect(()=>{
     try {localStorage.setItem(key,JSON.stringify(progress))} catch { /* 会话内保留 */ }
   },[progress,key]);
-  const {daily,music,previousBest}=progress;
+  const {daily,music,pendingWin}=progress;
+  const [online,setOnline]=useState(()=>navigator.onLine);
+  const [networkDialog,setNetworkDialog]=useState(!online);
+  const restoreNetwork=React.useCallback(()=>{setOnline(true);setNetworkDialog(false)},[]);
+  React.useEffect(()=>{
+    const offline=()=>{setOnline(false);setNetworkDialog(true)};
+    window.addEventListener('offline',offline);
+    window.addEventListener('online',restoreNetwork);
+    return ()=>{
+      window.removeEventListener('offline',offline);
+      window.removeEventListener('online',restoreNetwork);
+    };
+  },[restoreNetwork]);
   const savedCount=Math.min(progress.wins.length,journeyLimit);
   const [demoPassed,setDemoPassed]=useState<number|null>(null);
   const [routeVersion,setRouteVersion]=useState(0);
   const passedCount=demoPassed??savedCount;
   const [intro,setIntro]=useState(true);
-  const playResult=useIdiomMusic(music,screen==='play');
+  const boardOpen=screen==='board';
+  const cover=screen==='home'||boardOpen;
+  const playSound=useIdiomMusic(music,cover?'home':screen);
   const next=journeyNext(passedCount);
   const canPlay=(i:number)=>i>=0 && i<=next;
   const round=React.useMemo(()=>{
@@ -35,6 +50,21 @@ export function IdiomGame({studentId,player,onClose}:{studentId:string;player:st
     catch (error) { console.error('第 '+(level+1)+' 关读取失败',error); return null; }
   },[screen,level]);
   const [unlocked,setUnlocked]=useState<number|null>(null);
+  // 原型用联网状态模拟服务端确认。演示解锁与重玩不写入待保存记录。
+  const awaitingWin=demoPassed===null && pendingWin===level;
+  React.useEffect(()=>{
+    if(!online || pendingWin===undefined)return;
+    const chapter=unlockedChapter(pendingWin,savedCount);
+    if(screen==='play' && awaitingWin && chapter!==null){
+      setUnlocked(chapter);
+      playSound('unlock');
+    }
+    save(prev=>{
+      if(prev.pendingWin!==pendingWin || prev.wins.length!==pendingWin)return prev;
+      const {pendingWin:confirmed,...rest}=prev;
+      return {...rest,wins:[...rest.wins,confirmed]};
+    });
+  },[online,pendingWin,savedCount,screen,awaitingWin,playSound]);
   const home=()=>{
     setUnlocked(null);
     setDemoPassed(null);
@@ -43,11 +73,12 @@ export function IdiomGame({studentId,player,onClose}:{studentId:string;player:st
   const [continueTo,setContinueTo]=useState<number|null>(null);
   const play=React.useCallback((i:number)=>{
     if(!canPlay(i))return;
+    if(demoPassed===null && i===pendingWin){setNetworkDialog(true);return}
     setContinueTo(null);
     setRules(false);
     setLevel(i);
     show('play');
-  },[next]);
+  },[next,demoPassed,pendingWin]);
   const startJourney=()=>{
     setIntro(false);
     setLevel(next);
@@ -67,15 +98,19 @@ export function IdiomGame({studentId,player,onClose}:{studentId:string;player:st
   }
   function finishLevel(){
     const chapter=unlockedChapter(level,passedCount);
+    if(!online && demoPassed===null && level===passedCount){
+      save(prev=>({...prev,pendingWin:level}));
+      setNetworkDialog(true);
+      playSound(chapter===null?'win':'fill');
+      return;
+    }
     // 每局只响一次。首次跨章用解锁音替代普通通关音，重玩只响普通音。
-    playResult(chapter===null?'win':'unlock');
+    playSound(chapter===null?'win':'unlock');
     if(level!==passedCount)return;
     setUnlocked(chapter);
     if(demoPassed!==null)setDemoPassed(demoPassed+1);
     else save({...progress,wins:[...progress.wins,level]});
   }
-  const boardOpen=screen==='board';
-  const cover=screen==='home'||boardOpen;
   const mapLevel=continueTo ?? level;
   const chapter=chapterAt(mapLevel);
   const [mapOpen,setMapOpen]=useState(false);
@@ -87,7 +122,8 @@ export function IdiomGame({studentId,player,onClose}:{studentId:string;player:st
   React.useEffect(()=>{
     if(rules)return ()=>helpButton.current?.focus({preventScroll:true});
   },[rules]);
-  return <section className={'idioms ig-'+(cover?'home':screen)+(intro?' ig-opening':'')} role="dialog" aria-label="成语闯关"
+  return <>
+  <section className={'idioms ig-'+(cover?'home':screen)+(intro?' ig-opening':'')} role="dialog" aria-label="成语闯关"
     style={cover?undefined:{'--scene':'url("'+(screen==='play'?sceneAt(mapLevel):chapters[chapter].image)+'")','--landmark':landmark(mapLevel)} as React.CSSProperties}>
     <header inert={boardOpen||mapOpen||rules||unlocked!==null}>
       <button aria-label={screen==='home'?'返回首页':screen==='play'?'返回选关':'返回主页'}
@@ -117,16 +153,18 @@ export function IdiomGame({studentId,player,onClose}:{studentId:string;player:st
     </div>}
     {mapOpen&&<MapPicker chapter={chapter} passed={passedCount} dismiss={()=>setMapOpen(false)}
       onSelect={setLevel}/>}
-    {cover&&<IdiomBoard previousBest={previousBest} open={boardOpen} player={player} passed={savedCount} dismiss={home}/>}
+    {cover&&<IdiomBoard open={boardOpen} player={player} passed={savedCount} dismiss={home}/>}
     {screen==='play'&&!round&&<div className="ig-game" style={{gridTemplateColumns:'1fr'}}>
       <article role="alert"><h2>第 {level+1} 关暂时无法加载</h2><p>请点左上角返回选关，已通关进度会保留。</p></article>
     </div>}
     {round&&<div style={{display:'contents'}} inert={rules||unlocked!==null}><Round key={level} {...round} level={level}
-      finish={finishLevel}
-      home={home} advance={advance} action={canPlay(level+1)?'继续下一关':'重新选关'}/></div>}
+      finish={finishLevel} playSound={playSound}
+      home={home} advance={awaitingWin?()=>setNetworkDialog(true):advance} pending={awaitingWin}/></div>}
     {rules&&round&&<RoundRules hard={round.mode===2} dismiss={()=>setRules(false)}/>}
     {unlocked!==null&&<ChapterUnlocked chapter={unlocked} advance={advance} home={home} dismiss={()=>setUnlocked(null)}/>}
   </section>
+  {networkDialog&&<NetworkDialogPreview dismiss={()=>setNetworkDialog(false)} simulateOnline={restoreNetwork}/>}
+  </>
 }
 
 function ChapterUnlocked({chapter,advance,home,dismiss}:{
@@ -293,8 +331,8 @@ function MapPicker({chapter,passed,dismiss,onSelect}:{
   </GameDialog>
 }
 
-function IdiomBoard({open, player, passed, dismiss, previousBest}:{
-  previousBest:number; player:string; passed:number; open:boolean; dismiss:()=>void;
+function IdiomBoard({open, player, passed, dismiss}:{
+  player:string; passed:number; open:boolean; dismiss:()=>void;
 }){
   const {rows,mine}=React.useMemo(()=>getIdiomLeaderboard(player,passed),[player,passed]);
   const closeButton=React.useRef<HTMLButtonElement>(null);
@@ -326,6 +364,7 @@ function IdiomBoard({open, player, passed, dismiss, previousBest}:{
   },[open,rows]);
 
   function renderRow({name,score,rank,me}:typeof mine){
+    if(me&&score===0)return <span style={{gridColumn:'1/-1',textAlign:'center'}}>暂未上榜</span>;
     return <>
       <b data-rank={rank<=3?rank:undefined} aria-label={'第'+rank+'名'}>{rank}</b>
       <span className="ig-board-name"><span>{name}</span>{me&&<em>我</em>}</span>
@@ -354,7 +393,7 @@ function IdiomBoard({open, player, passed, dismiss, previousBest}:{
         </li>)}
       </ol>
       {!visible&&<ul className="ig-board-pinned" aria-label="我的排名"><li className="mine">{renderRow(mine)}</li></ul>}
-      <p>{previousBest>0?`旧版最佳 ${previousBest} 关 · `:''}其他玩家为演示数据</p>
+      <p>其他玩家为演示数据</p>
     </section>
   </div>;
 }
@@ -400,8 +439,9 @@ function VictoryTitle({final}:{final:boolean}){
   </h2>;
 }
 
-function Round({plan,group,mode,level,cards:bank,finish,home,advance,action}:{
-  plan:Puzzle;group:string[][];mode:number;level:number;cards:string[];finish:()=>void;home:()=>void;advance:()=>void;action:string
+function Round({plan,group,mode,level,cards:bank,finish,home,advance,pending,playSound}:{
+  playSound:(name:'select'|'fill')=>void;
+  plan:Puzzle;group:string[][];mode:number;level:number;cards:string[];finish:()=>void;home:()=>void;advance:()=>void;pending:boolean
 }) {
   const hard=mode===2;
   const {answer,coords,paths,blanks,order}=makeBoard(plan,mode);
@@ -430,8 +470,10 @@ function Round({plan,group,mode,level,cards:bank,finish,home,advance,action}:{
     setUsed({...used,[focus]:index});
     setMessage('');
     const next=nextBlank(paths,remaining.filter(i=>i!==focus),selection);
-    if(next)selectCell(next);
-    else finish();
+    if(next){
+      playSound('fill');
+      selectCell(next);
+    }else finish();
   }
   function tile(i:number){
     const empty=remaining.includes(i);
@@ -440,7 +482,10 @@ function Round({plan,group,mode,level,cards:bank,finish,home,advance,action}:{
     return <button key={i} style={{gridColumn,gridRow}} disabled={!empty}
       data-clue={!hard && !done && path.includes(i) || undefined}
       className={active?'target':empty?'blank':used[i]!==undefined?'filled':''}
-      aria-label={empty?'空格'+(i+1):answer[i]} onClick={()=>selectCell(selectBlank(paths,i,row))}>{empty?'':answer[i]}</button>
+      aria-label={empty?'空格'+(i+1):answer[i]} onClick={()=>{
+        playSound('select');
+        selectCell(selectBlank(paths,i,row));
+      }}>{empty?'':answer[i]}</button>
   }
   return <div className="ig-game">
     <article>
@@ -454,11 +499,11 @@ function Round({plan,group,mode,level,cards:bank,finish,home,advance,action}:{
     </article>
     <aside>
       {done?<div className="ig-win">
-        <VictoryTitle final={level+1===journeyLimit}/>
+        <VictoryTitle final={!pending && level+1===journeyLimit}/>
         <div className="ig-answers">
           {group.map(([w,h])=><div key={w}><b>{w}</b><p>{h}</p></div>)}
         </div>
-        <button onClick={advance}>{action}<ChevronRight size={18}/></button>
+        <button onClick={advance}>{level+1===journeyLimit?'重新选关':'继续下一关'}<ChevronRight size={18}/></button>
         <button onClick={home}>返回主页</button>
       </div>:<>
         {!hard && <div className="ig-clue" id="ig-hint" aria-live="polite">
