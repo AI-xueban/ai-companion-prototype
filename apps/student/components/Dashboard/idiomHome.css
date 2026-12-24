@@ -1,0 +1,65 @@
+.idioms.ig-home{
+  background:#a1d5cc;
+  overflow:clip;padding:13px 14px
+}
+.ig-home .ih-cover{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;user-select:none}
+.ig-home header{position:relative;z-index:2}
+.ig-home header button,.ih-book span,.ih-actions button,.ih-scene .ih-refresh{
+  border:2px solid #fff7db;background:linear-gradient(#fffcf1,#ffeabb);
+  box-shadow:inset 0 0 0 2px #ebc98a,0 3px #c58c44,0 5px 8px #41160031;
+  color:#194838;border-radius:32px
+}
+.ig-home header button{padding:9px}
+.ig-home header button svg{stroke-width:4}
+.ih-scene,.ih-overlay{position:absolute;inset:0}
+.ih-scene .ih-guide{position:absolute;left:1%;top:39%;width:30%;height:45%;overflow:visible;background:transparent}
+.ih-guide span{position:absolute;z-index:2;bottom:99%;left:10%;width:194px;background:#fffaeb;border:2px solid #f4ca72;
+  border-radius:17px;padding:9px;box-shadow:0 3px 10px #29381340}
+.ih-guide span:after{content:'';position:absolute;top:100%;left:36%;border:9px solid transparent;border-top-color:#fffaeb}
+.ih-actions{position:absolute;top:46%;left:37%;width:36%;display:flex;flex-direction:column;align-items:center;gap:21px}
+.ih-actions button{position:relative;width:78%;height:49px;font:900 24px KaiTi,serif;letter-spacing:2px}
+.ih-actions button:first-child{width:100%;height:78px;border:3px solid #fff4ae;border-radius:42px;color:#642207;
+  font:900 38px KaiTi,serif;letter-spacing:3px;text-shadow:0 2px #ffe68b;
+  background:linear-gradient(#fff4a6 0%,#ffcf4d 25%,#ffba24 51%,#ffcd46 74%,#ffb721);
+  box-shadow:inset 0 0 0 2px #eb9e20,inset 0 0 0 5px #ffea86,0 2px 0 1px #e68a17,0 7px #b96213,0 11px 14px #63290769}
+.ih-actions button:first-child:before{content:'';width:14px}
+.ih-actions .ih-curl{position:absolute;left:6%;top:0;height:100%;width:13%;fill:none;stroke:#ffea89;stroke-width:3;filter:drop-shadow(0 1px #b66321)}
+.ih-curl+.ih-curl{left:auto;right:6%;transform:scaleX(-1)}
+.ih-scene .ih-book{position:absolute;bottom:0;left:0;height:23%;width:23%;align-items:flex-end;padding-bottom:15px;background:transparent}
+.ih-book span{padding:4px 20px;font:900 21px KaiTi,serif;color:#622813;border-radius:9px;border-color:#c27a25;letter-spacing:2px}
+.ih-scene .ih-scroll{position:absolute;top:28%;left:76%;width:23%;height:42%;padding:0 0 0 1%;
+  flex-direction:column;justify-content:flex-end;gap:5px;padding-bottom:4.3%;background:transparent}
+.ih-scroll .ih-picture{width:74%;border-radius:5px}
+.ih-scene .ih-refresh{position:absolute;top:72%;left:calc(88% - 56px);width:112px;height:36px;
+  gap:6px;font:900 17px KaiTi,serif;white-space:nowrap}
+.ih-scene button:focus-visible{outline:3px solid #126859;outline-offset:3px}
+
+.ih-picture{display:block;background:url('../../assets/idiom-riddles-screen.jpg') 0 0/300% 300%;width:92%;aspect-ratio:1.5;border-radius:8px;mix-blend-mode:multiply}
+.ih-slots{display:flex;justify-content:center;gap:4px}
+.ih-slots span{display:grid;place-items:center;width:27px;height:30px;border:1.5px solid #996735;border-radius:5px;background:#fff8df;font:900 19px KaiTi,serif}
+.ih-overlay{z-index:4;background:#0b343983;display:grid;place-items:center;backdrop-filter:blur(4px)}
+.ih-overlay section{position:relative;width:654px;padding:20px 24px 28px;background:#fff8df;border:3px solid #ffe3a3;
+  border-radius:26px;box-shadow:0 5px #bf7433,0 12px 38px #152a3180}
+.ih-overlay h2{font:900 28px KaiTi,serif;margin-bottom:16px}
+.ih-overlay .ih-close{position:absolute;top:15px;right:19px;border-radius:50%;background:#eee3bc;padding:6px}
+.ih-daily,.ih-album{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:center}
+.ih-daily>.ih-picture{width:100%}
+.ih-daily p,.ih-album p{margin:14px 0;line-height:1.65;font-size:15px}
+.ih-daily{text-align:center;min-height:204px}
+.ih-answer{padding:16px}
+.ih-answer h3{font:900 36px/1.3 KaiTi,serif;letter-spacing:4px;color:#983617}
+.ih-answer p{margin:12px 0 0;font-size:16px;text-wrap:pretty}
+.ih-daily .ih-slots span{width:46px;height:46px;font-size:26px}
+.ih-choices{display:grid;grid-template-columns:repeat(4,48px);gap:12px;justify-content:center}
+.ih-choices button,.ih-overlay .ih-award{background:#227665;color:#fffbe6;box-shadow:0 4px #114940;border-radius:12px;height:46px;font:900 24px KaiTi,serif}
+.ih-choices button:disabled{visibility:hidden}
+.ih-overlay .ih-award{font:700 16px sans-serif;margin:8px auto;padding:0 20px}
+.ih-collection{text-align:center;margin:-6px 0 18px;color:#227665;font-size:16px;font-weight:700}
+.ih-empty{text-align:center;padding:24px 0;background:#f7edcf;border-radius:16px}
+.ih-empty p{margin-bottom:12px;font-size:16px}
+.ih-album>div{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;max-height:228px;overflow-y:auto;overscroll-behavior:contain;padding:4px 18px}
+.ih-album>div button{width:64px;height:64px;border:3px double currentColor;color:#b53521;border-radius:10px;font:900 22px/1 KaiTi,serif;padding:5px}
+.ih-album>div button[aria-pressed=true]{background:#bd4127;color:#fff3d1}
+.ih-album article{padding:14px 20px;background:#f7edcf;border-radius:16px;min-height:220px;display:grid;align-content:center;text-align:center}
+.ih-album h3{font:900 24px KaiTi,serif;color:#983617}
+.ih-album article .ih-picture{width:165px;margin:auto}

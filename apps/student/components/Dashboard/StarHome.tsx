@@ -3,6 +3,7 @@ import { ArrowRight, LayoutGrid } from 'lucide-react';
 import homeTileEarth from '@/assets/home-tile-earth.jpg';
 import homeTileNebula from '@/assets/home-tile-nebula.jpg';
 import homeTileEarthrise from '@/assets/home-tile-earthrise.jpg';
+import { HomeToolIcon, type HomeTool } from './HomeToolIcon';
 import './starHome.css';
 const HORIZON_CAROUSEL_SLIDES = [
   { title: '从太空看地球的夜晚', image: homeTileEarth },
@@ -38,13 +39,12 @@ function DiscoveryCard({ locked, onOpen }: { locked: boolean; onOpen: () => void
   );
 }
 
-type TileKind = 'homework' | 'tutor' | 'sync' | 'knowledge' | 'practice' | 'essay' | 'speaking' | 'more';
-const tileActions: Partial<Record<TileKind, string>> = {
+const tileActions = {
   homework: '批改作业', tutor: '拍照讲题', knowledge: '开始突破', practice: '开始练习',
 };
 
 interface TileProps {
-  kind: TileKind;
+  kind: keyof typeof tileActions;
   title: string;
   subtitle?: string;
   onClick: () => void;
@@ -55,10 +55,9 @@ function Tile({ kind, title, subtitle, onClick }: TileProps) {
   const action = tileActions[kind];
   return (
     <button type="button" className={`star-tile star-${kind}`} onClick={onClick} aria-label={title}>
-      {kind === 'more' && <LayoutGrid size={34} fill="currentColor" strokeWidth={0} aria-hidden="true" />}
       <strong>{title}</strong>
       {subtitle && <span>{subtitle}</span>}
-      {kind !== 'more' && <span className="desk-action">{action}<ArrowRight size={11} strokeWidth={2.6} aria-hidden="true" /></span>}
+      <span className="desk-action">{action}<ArrowRight size={11} strokeWidth={2.6} aria-hidden="true" /></span>
     </button>
   );
 }
@@ -75,10 +74,22 @@ interface StarHomeProps {
   onSync: () => void;
   onEssay: () => void;
   onSpeaking: () => void;
+  onIdioms: () => void;
+  onPrepareIdioms: () => void;
+  onSpeedMath: () => void;
+  onEncyclopedia: () => void;
   onMore: () => void;
 }
 
 export function StarHome(props: StarHomeProps) {
+  const tools: { title: HomeTool; open: () => void }[] = [
+    { title: '同步课堂', open: props.onSync },
+    { title: '作文批改', open: props.onEssay },
+    { title: '口语陪练', open: props.onSpeaking },
+    { title: '成语闯关', open: props.onIdioms },
+    { title: '百问百科', open: props.onEncyclopedia },
+    { title: '速算闯关', open: props.onSpeedMath },
+  ];
   return (
     <main className="learning-desk">
       <DiscoveryCard locked={props.locked} onOpen={props.onDiscovery} />
@@ -88,10 +99,20 @@ export function StarHome(props: StarHomeProps) {
       <Tile kind="practice" title={props.junior ? '精准练习' : '一课一练'}
         subtitle={props.junior ? '多维选练，精准匹配' : '随堂巩固，课时专练'} onClick={props.onPractice} />
       <div className="star-tools">
-        <Tile kind="sync" title="同步课堂" subtitle="按教材章节学习" onClick={props.onSync} />
-        <Tile kind="essay" title="作文批改" subtitle="中英文写作指导" onClick={props.onEssay} />
-        <Tile kind="speaking" title="口语陪练" subtitle="开口练习英语对话" onClick={props.onSpeaking} />
-        {props.showMore && <Tile kind="more" title="更多应用" onClick={props.onMore} />}
+        {tools.map(({ title, open }) => (
+          <button type="button" key={title} onClick={open}
+            onPointerEnter={title==='成语闯关'?props.onPrepareIdioms:undefined}
+            onFocus={title==='成语闯关'?props.onPrepareIdioms:undefined}>
+            <HomeToolIcon title={title} />
+            {title}
+          </button>
+        ))}
+        {props.showMore && (
+          <button type="button" className="star-more" onClick={props.onMore}>
+            <LayoutGrid size={34} fill="currentColor" strokeWidth={0} aria-hidden="true" />
+            更多应用
+          </button>
+        )}
       </div>
     </main>
   );

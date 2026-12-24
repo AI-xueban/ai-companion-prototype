@@ -1,0 +1,290 @@
+.idioms.ig-levels{
+  overflow:hidden;isolation:isolate;padding:15px 20px;
+  background:#c3e4e7;
+}
+.ig-levels header{z-index:2;pointer-events:none}
+:is(.ig-levels,.ig-play) header button{
+  pointer-events:auto;border:2px solid #fffcdf;border-radius:40px;
+  color:#204c42;background:linear-gradient(#fffef6,#ffefc9);
+  box-shadow:0 3px 0 #b7844f,inset 0 0 0 1px #e4b86a,0 5px 10px #40200c35
+}
+.idioms:is(.ig-levels,.ig-play) header strong{
+  flex:none;width:auto;padding:3px 14px;border-radius:24px;
+  font-size:23px;line-height:1.4;color:#123e36;background:#fff7ddeb;
+  box-shadow:0 2px 6px #59431e23
+}
+.ig-levels .ir-demo-unlock + .ig-music{margin-left:0}
+.ig-levels .ir-demo-unlock{
+  position:relative;margin-left:auto;pointer-events:auto;display:flex;align-items:center;gap:5px;
+  padding:4px 6px 4px 10px;border:1px solid #e4b86a;border-radius:17px;background:#fff8e5f5;
+  box-shadow:0 2px 4px #53310e40;white-space:nowrap;color:#265248;font:700 12px/1.2 "Microsoft YaHei",sans-serif
+}
+.ir-demo-unlock label{display:flex;align-items:center;gap:4px}
+.ir-demo-unlock input{
+  box-sizing:border-box;width:57px;height:23px;padding:0 1px;border-radius:6px;border:1px solid #cda66a;
+  background:#fffefa;color:#174f43;text-align:center;font:700 14px/1.2 sans-serif;user-select:text
+}
+.ir-demo-unlock input::placeholder{font-size:12px;color:#80745e}
+.ig-levels header .ir-demo-unlock>button{height:23px;padding:0 7px;border:0;box-shadow:none;border-radius:11px;
+  font-size:12px;background:#236b59;color:#fffbe8}
+.ig-levels header .ir-demo-unlock>button[type=button]{padding:0 4px;color:#6e491f;background:#f3e2ba}
+.ir-demo-unlock :focus-visible{outline:2px solid #258363;outline-offset:1px}
+.ir-demo-unlock input[aria-invalid=true]{border-color:#aa3717}
+.ir-demo-examples{
+  position:absolute;right:0;top:calc(100% + 6px);min-width:100%;width:max-content;
+  display:grid;grid-template-columns:repeat(3,auto);gap:5px
+}
+.ig-levels header .ir-demo-examples button{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  height:44px;padding:0 7px;border:1px solid #e4b86a;border-radius:12px;
+  font:inherit;background:#fff8e5fa;box-shadow:0 2px 4px #53310e40
+}
+.ir-demo-examples b{color:#995014}
+.ig-levels header .ir-demo-examples button:is(:hover,[aria-current]){
+  background:#236b59;color:#fffbe8;border-color:#ffdf96
+}
+.ir-demo-examples button:is(:hover,[aria-current]) b{color:#ffe29b}
+.ir-demo-unlock [role=alert]{grid-column:1/-1;justify-self:end;padding:6px 10px;
+  border-radius:12px;color:#fff7e2;background:#833510}
+:is(.ig-levels,.ig-play) header button{padding:10px}
+.ir-viewport{position:absolute;inset:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;cursor:grab;touch-action:pan-x;overscroll-behavior:contain;overscroll-behavior-x:none}
+.ir-viewport::-webkit-scrollbar{display:none}
+/* 仅设置路线的逻辑宽度，不生成整条路线的位图。底图原比例平铺，前后景的路面中线保持一致。 */
+.ir-land{
+  position:relative;height:100%;user-select:none;overflow:clip;
+  background:var(--scene) left var(--ground)/var(--strip) auto repeat-x,#cfe3cd
+}
+.ir-trail{
+  position:absolute;top:0;height:100%;width:calc(var(--strip) + 36px);
+  pointer-events:none;background-position:center var(--ground);background-size:100% auto;
+  mask-image:linear-gradient(to right,transparent,#000 17px,#000 calc(100% - 17px),transparent)
+}
+.ir-scenery:after{content:'';position:absolute;inset:auto 0 0;height:120px;pointer-events:none;background:linear-gradient(transparent,#1d2c2870)}
+.ir-land .ir-post{position:absolute;top:calc(var(--ground) - 98px);width:64px;height:98px;margin-left:-32px;display:block;padding:0;background:transparent;
+  color:#583118;filter:drop-shadow(0 3px 2px #4d301c62)}
+.ir-post:before{content:'';position:absolute;left:27px;bottom:0;width:10px;height:55px;background:linear-gradient(90deg,#7a3719,#d58b4b,#76301b);border:1px solid #713213;border-radius:2px}
+.ir-post span{display:grid;place-items:center;width:57px;height:56px;position:absolute;top:5px;left:4px;
+  border-radius:15px;background:linear-gradient(#fffef2,#ffedb8);font:900 27px Georgia,serif;
+  border:3px solid #885026;box-shadow:0 3px #60311b,inset 0 0 0 2px #fae09d,inset 0 0 0 3px #c39551}
+.ir-post.passed span{color:white;background:linear-gradient(#398677,#145a50)}
+.ir-post svg{position:absolute;right:-2px;top:45px;background:#fff9de;color:#146656;border-radius:50%;padding:2px;box-shadow:0 1px 3px #49370a77}
+.ir-post[aria-current] span{background:linear-gradient(#ffe992,#ffb11e);color:#713311;outline:3px solid #fffad4}
+.ir-post[aria-current]:after{content:'';position:absolute;left:21px;top:-19px;width:23px;height:15px;background:#ffb223;clip-path:polygon(0 0,100% 0,50% 100%)}
+.ir-walker{position:absolute;top:calc(var(--ground) - 88px);left:-50px;width:100px;height:100px;pointer-events:none;will-change:transform}
+.ir-walker:before{content:'';position:absolute;bottom:6px;left:26px;width:55px;height:11px;border-radius:50%;background:#562c176b;filter:blur(2px)}
+.ir-left{transform:scaleX(-1)}
+/* 原图 516×254，四列的实际起点不等距。先按原像素取帧，再缩放到 100px，脚底对齐地面。 */
+.ir-walker .ir-steps{display:block;width:124px;height:124px;transform-origin:0 0;transform:scale(.80645);
+  object-fit:none;object-position:-265px -6px}
+.ir-walker.walking .ir-steps{animation:ir-walk .48s steps(1,end) infinite}
+@keyframes ir-walk{
+  0%{object-position:-18px -6px}
+  12.5%{object-position:-142px -6px}
+  25%{object-position:-265px -6px}
+  37.5%{object-position:-388px -6px}
+  50%{object-position:-18px -130px}
+  62.5%{object-position:-142px -130px}
+  75%{object-position:-265px -130px}
+  87.5%{object-position:-388px -130px}
+}
+@media(prefers-reduced-motion:reduce){.ir-walker.walking .ir-steps{animation:none}}
+/* 待机用行走图第三帧，按 124 × 124 的局部坐标分层。落脚点和路牌坐标始终不动。 */
+.ir-idle{display:none}
+@media(prefers-reduced-motion:no-preference){
+  .ir-walker:not(.walking) .ir-steps{visibility:hidden}
+  .ir-walker:not(.walking) .ir-idle{display:block}
+  .ir-idle,.ir-idle *{position:absolute;inset:0;width:124px;height:124px}
+  .ir-idle{transform-origin:0 0;transform:scale(.80645)}
+  .ir-rest-tail{
+    clip-path:path("M5 52H41L51 67L54 89L50 96H5Z");
+    transform-origin:48px 87px;animation:ir-tail 3.8s ease-in-out infinite
+  }
+  .ir-rest-feet{clip-path:path("M45 94L64 91L90 94V118H45Z")}
+  .ir-rest-body{
+    transform-origin:69px 95px;animation:ir-breathe 3s ease-in-out infinite
+  }
+  .ir-rest-coat{clip-path:path("M52 57L72 53L80 56L83 70L85 78L98 96L73 99L44 97L44 77L49 67Z")}
+  .ir-rest-arm{
+    clip-path:path("M78 56L93 51L108 37H122V65L96 78L82 80Z");
+    transform-origin:80px 67px;animation:ir-brush 6s ease-in-out infinite
+  }
+  .ir-rest-head{transform-origin:63px 57px;animation:ir-curious 6s ease-in-out infinite}
+  .ir-rest-head canvas{clip-path:path("M3 5H93V49L80 56L66 57L49 61L38 57L33 50H3Z")}
+  .ir-rest-head i{
+    inset:35.5px auto auto 61px;width:8px;height:8.5px;
+    border-radius:50%;background:radial-gradient(circle at 68% 28%,#fff 0 13%,#291414 24% 51%,#82431c 69%,#391a10 75%);
+    animation:ir-peek 6s ease-in-out infinite
+  }
+  .ir-rest-head i+i{left:78px;top:31px;width:6px;height:7px}
+}
+@keyframes ir-tail{
+  0%,100%{transform:rotate(0)}
+  28%{transform:rotate(14deg)}
+  54%{transform:rotate(-5deg)}
+  74%{transform:rotate(6deg)}
+}
+@keyframes ir-breathe{
+  0%,100%{transform:rotate(0)}
+  43%{transform:translateY(-2px) rotate(-1.5deg)}
+}
+@keyframes ir-curious{
+  0%,18%,100%{transform:rotate(0)}
+  29%{transform:rotate(4deg)}
+  44%{transform:rotate(-5deg)}
+  61%{transform:rotate(-3deg)}
+  70%{transform:rotate(4deg)}
+  78%{transform:rotate(-1.5deg)}
+}
+@keyframes ir-brush{
+  0%,23%,100%{transform:rotate(0)}
+  31%{transform:rotate(5deg)}
+  45%{transform:rotate(-15deg)}
+  52%{transform:rotate(-9deg)}
+  58%{transform:rotate(-12deg)}
+  72%{transform:rotate(4deg)}
+}
+@keyframes ir-peek{
+  0%,19%,37%,67%,100%{transform:scaleY(0)}
+  23%,34.5%,39.5%,63%{transform:scaleY(1)}
+}
+.ir-hud{position:absolute;bottom:29px;left:0;right:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
+.ir-hud>*{display:flex;gap:10px;pointer-events:auto}
+.ir-hud .ir-start{min-width:166px;padding:0 16px;height:52px;border-radius:30px;
+  color:#673009;font:900 20px KaiTi,serif;border:3px solid #fff6be;
+  background:linear-gradient(#ffe696,#ffbd26 75%,#ffce57);
+  box-shadow:0 4px #a35a17,inset 0 0 0 2px #efa321,0 7px 12px #4a1e0d50}
+
+
+/* 村口的木牌、桥栏上的灯笼、城门下的瓦檐共用同一组状态色。 */
+
+.ir-post span{font-variant-numeric:lining-nums}
+.ir-post.town-0 span{border-radius:9px;transform:rotate(-3deg)}
+.ir-post.town-0 span:before,.ir-post.town-0 span:after{
+  content:'';position:absolute;top:23px;width:4px;height:4px;border-radius:100%;background:#975427;box-shadow:0 1px #ffd795}
+.ir-post.town-0 span:before{left:5px}
+.ir-post.town-0 span:after{right:5px}
+.ir-post.town-1 span{
+  border-radius:45% / 40%;border:2px solid #913f23;
+  box-shadow:inset 0 0 0 2px #efbc69,inset 7px 0 #a0552626,inset -7px 0 #a0552626,0 3px #873e1b}
+.ir-post.town-1 span:before,.ir-post.town-1 span:after{
+  content:'';position:absolute;left:11px;width:31px;height:7px;border-radius:3px;
+  background:linear-gradient(#76291b,#af4a25 55%,#ffd97a 60% 80%,#76321c);border:1px solid #843924}
+.ir-post.town-1 span:before{top:-5px}
+.ir-post.town-1 span:after{bottom:-5px}
+.ir-post.town-1:before{width:5px;height:24px;bottom:12px;left:30px;background:#aa361b;border:0;box-shadow:-3px 2px #c34b21,3px 2px #c34b21}
+.ir-post.town-2 span{border-radius:4px 4px 12px 12px;border-color:#803a24}
+.ir-post.town-2 span:before{
+  content:'';position:absolute;left:-10px;right:-10px;top:-12px;height:15px;
+  background:repeating-linear-gradient(90deg,#244746 0 3px,#47716a 3px 6px);
+  border-bottom:3px solid #f0ac50;clip-path:polygon(0 44%,13% 56%,36% 18%,50% 0,64% 18%,87% 56%,100% 44%,93% 100%,7% 100%)}
+.ir-post.town-2[aria-current]:after{top:-27px}
+.ir-land .ir-post[aria-current] span{outline:3px solid #fffae7}
+.ir-viewport.moving{overflow-x:hidden}
+.ir-walker.walking:before{animation:ir-stride .12s ease-in-out infinite alternate}
+@keyframes ir-stride{from{opacity:.7;transform:scaleX(.7)}to{opacity:1;transform:scaleX(1.05)}}
+@media(prefers-reduced-motion:reduce){.ir-walker.walking:before{animation:none}}
+
+
+
+.ir-viewport:active{cursor:grabbing}
+.ir-land .ir-post.locked{pointer-events:none;filter:drop-shadow(0 2px 2px #47321a4a) saturate(.55)}
+.ir-post.locked span{background:linear-gradient(#eee4c8,#cfb994);color:#735435}
+.ir-post.locked svg{color:#fff6db;background:#765134;padding:3px}
+.ir-post:focus-visible{outline:3px solid #fff4bb;border-radius:12px}
+
+.ig-levels header .ir-map-trigger{height:44px;padding:0 14px 0 17px;gap:8px;font:900 18px KaiTi,serif;white-space:nowrap}
+.ir-route{display:contents}
+.ir-map-layer{position:absolute;inset:0;z-index:5;display:grid;place-items:center;background:#142f2f80;backdrop-filter:blur(3px)}
+.ir-map-picker{position:relative;width:382px;padding:19px 24px 25px;border:3px solid #fff5cb;border-radius:24px;
+  background:linear-gradient(110deg,#ffedbd,#fff9e6 12%,#fff9e6 88%,#ffedbd);
+  box-shadow:inset 0 0 0 2px #e3ac57,0 4px #ae652e,0 12px 35px #1c322b55}
+.ir-map-picker h2{margin:0 0 17px;font:900 26px/1.3 KaiTi,serif;letter-spacing:2px;color:#174f43}
+.ir-map-picker .ir-map-close{position:absolute;right:17px;top:17px;width:33px;height:33px;border-radius:50%;background:#f2e5bf}
+.ir-map-picker:has(.ir-map-grid){width:min(638px,94%);max-height:94%;overflow:auto;box-sizing:border-box}
+.ir-map-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 15px}
+.ir-map-picker .ir-map-option{display:grid;grid-template-columns:44px 1fr 24px;grid-template-rows:auto auto;
+  align-content:center;gap:1px 13px;width:100%;height:67px;padding:0 15px;text-align:left;
+  border:1.5px solid #ddb46b;border-radius:14px;background:#ffefc8;color:#69401e;box-shadow:0 2px #d9a55b}
+.ir-map-option b{font:900 20px/1.2 KaiTi,serif}
+.ir-map-option span{grid-column:2;font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ir-map-option svg:first-child{grid-row:1/3;box-sizing:border-box;width:42px;height:42px;padding:9px;border-radius:50%;
+  background:#fff9e5;box-shadow:inset 0 0 0 1px #e8ce96;color:#955920}
+.ir-map-option svg:last-child{grid-column:3;grid-row:1/3;justify-self:center}
+.ir-map-option[aria-current] svg:first-child{color:#155747}
+.ir-map-option.locked svg:first-child{background:#f2e6c9;color:#92734b}
+.ir-map-pages{display:flex;align-items:center;justify-content:center;gap:24px;margin-top:21px;font-variant-numeric:tabular-nums}
+.ir-map-pages button{height:38px;min-width:110px;gap:4px;border-radius:22px;
+  background:linear-gradient(#31846e,#17604f);box-shadow:0 3px #114439;color:#fff9df;font-size:15px}
+.ir-map-pages button:disabled{background:#efe5cb;color:#887755;box-shadow:0 2px #d7c79f}
+.ir-map-picker .ir-map-option[aria-current]{color:#fff6d7;border-color:#26725d;background:linear-gradient(#32836e,#155747);box-shadow:0 3px #103f35}
+.ir-map-picker .ir-map-option.locked{cursor:default;background:#f7eed7;border-color:#dec99c;box-shadow:0 2px #d3bd90;color:#795d3e}
+.ir-map-trigger:focus-visible,.ir-map-picker button:focus-visible{outline:3px solid #e09021;outline-offset:3px}
+.ir-hud .ir-start:disabled{cursor:default}
+.ir-scenery{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.ir-scenery i{position:absolute;opacity:0;animation:ir-fall linear infinite}
+.ir-weather-0 i{width:11px;height:7px;border-radius:95% 15% 95% 35%;background:#ffb6ad;box-shadow:inset 2px 1px #ffebd8}
+.ir-weather-2 i{width:22px;height:6px;background:#93bc31;border-radius:0 100%;box-shadow:inset 0 2px #c2db65}
+.ir-weather-1 i{animation-name:ir-shimmer;width:54px;height:2px;background:linear-gradient(90deg,transparent,#fff8d8,transparent);border-radius:50%}
+@keyframes ir-fall{
+  0%{transform:translate(0,-45px) rotate(30deg)}
+  15%,70%{opacity:.9}
+  40%{transform:translate(52px,100px) rotate(195deg)}
+  100%{opacity:0;transform:translate(-18px,305px) rotate(360deg)}
+}
+@keyframes ir-shimmer{
+  0%{transform:translateX(-15px) scaleX(.25)}
+  50%{opacity:.84}
+  100%{transform:translateX(28px) scaleX(1.2)}
+}
+@media(prefers-reduced-motion:reduce){.ir-scenery i{animation:none}}
+
+/* 首次过章。横卷使用下一章原画，路牌与答题页沿用同一份资源。 */
+.ir-unlock{background:#0d282cb0}
+.ir-scroll{
+  position:relative;width:min(456px,88%);padding:8px 8px 22px;text-align:center;border-radius:24px;
+  border:3px solid #fff4c5;background:linear-gradient(115deg,#ffe4aa,#fff8df 25%,#fff9ea 68%,#ffe9b8);
+  box-shadow:inset 0 0 0 2px #de9f43,0 5px #a66024,0 15px 38px #17291d66
+}
+.ir-scroll-art{height:145px;border-radius:15px 15px 5px 5px;overflow:hidden;position:relative;background:#427568}
+.ir-scroll-art img{width:100%;height:100%;object-fit:cover;display:block}
+.ir-scroll-art:after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 1px #75472055;border-radius:inherit}
+.ir-scroll .ir-scroll-close{
+  position:absolute;top:17px;right:17px;width:32px;height:32px;
+  background:#fffae9ed;border-radius:50%;box-shadow:0 2px 5px #33281044
+}
+.ir-seal{
+  display:grid;place-items:center;position:relative;width:60px;height:60px;margin:-32px auto 8px;border-radius:50%;
+  background:linear-gradient(#fff1a6,#ffc341);border:3px solid #fff4c6;
+  box-shadow:0 3px #b56921,inset 0 0 0 2px #ea982e,0 4px 12px #82361538
+}
+.ir-seal:before,.ir-seal:after{content:"";position:absolute;top:28px;width:114px;height:2px;right:100%;background:linear-gradient(90deg,transparent,#ffc658)}
+.ir-seal:after{left:100%;transform:rotate(180deg)}
+.ir-shackle{transform:translate(0,-4px) rotate(-17deg);transform-origin:10px 17px}
+.ir-scroll h2{margin:0;color:#144f42;font:900 32px/1.3 KaiTi,serif;letter-spacing:2px}
+.ir-scroll p{margin:4px 0 18px;font-size:15px;letter-spacing:1px;color:#945723}
+.ir-scroll-actions{display:flex;gap:14px;justify-content:center}
+.ir-scroll-actions button{
+  font:900 18px KaiTi,serif;border-radius:30px;height:46px;padding:0 22px;border:2px solid #fff5ca;
+  background:linear-gradient(#fffdf1,#ffe5ae);box-shadow:inset 0 0 0 1px #e7b765,0 3px #bb823c
+}
+.ir-scroll-actions button:last-child{
+  padding:0 23px 0 30px;font-size:20px;color:#6e320b;background:linear-gradient(#ffe79b,#ffbd26 74%,#ffd459);
+  box-shadow:inset 0 0 0 2px #efa321,0 4px #a35a17
+}
+.ir-scroll button:focus-visible{outline:3px solid #188878;outline-offset:4px}
+.ir-arrival{
+  position:absolute;bottom:32px;left:50%;transform:translateX(-50%);pointer-events:none;
+  padding:10px 26px;border:2px solid #ffe1a0;border-radius:32px;color:#fff2c6;
+  font:900 21px KaiTi,serif;letter-spacing:1px;background:#174d45f5;box-shadow:0 3px 0 #844921,0 5px 13px #3b2a2040
+}
+@media(prefers-reduced-motion:no-preference){
+  .ir-scroll{animation:ir-open-scroll .46s cubic-bezier(.19,.88,.36,1.17) both}
+  .ir-scroll-art img{animation:ir-pan .95s ease-out both}
+  .ir-seal{animation:ir-reveal .4s .22s cubic-bezier(.23,.88,.38,1.42) both}
+  .ir-shackle{animation:ir-unlock .34s .58s ease-out both}
+  .ir-arrival{animation:ir-reveal .45s .12s ease-out both}
+  @keyframes ir-open-scroll{from{opacity:0;transform:translateY(15px) scale(.88)}}
+  @keyframes ir-pan{from{transform:scale(1.08)}}
+  @keyframes ir-reveal{from{opacity:0;scale:.75}}
+  @keyframes ir-unlock{from{transform:none}}
+}

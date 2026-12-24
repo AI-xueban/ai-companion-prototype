@@ -1,0 +1,170 @@
+.idioms header .ig-music{
+  position:relative;pointer-events:auto;
+  border-radius:50%;height:42px;width:42px;padding:0;flex-shrink:0;
+  background:linear-gradient(#fffef1,#ffe9b9);border:2px solid #fff9df;
+  box-shadow:inset 0 0 0 1px #e5b15f,0 3px #bd823c,0 5px 10px #52320638;color:#175546
+}
+.idioms .ig-music[aria-pressed=false]{color:#8c6948;background:#fff1d4}
+.idioms .ig-music svg{stroke-width:2.6}
+.idioms .ig-music:focus-visible{outline:3px solid #195849;outline-offset:3px}
+.ih-paint,.ih-air{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.ih-paint{opacity:0}
+@media(prefers-reduced-motion:no-preference){
+  /* 按钮和主图独立显示，笔迹只在自己的图层内绘制。 */
+  .ig-home.ig-opening{background:linear-gradient(#a0d6ef,#fff3d7 30%,#72c9c3 70%,#ddaa70)}
+  .ih-paint,.ih-air,.ih-scene{transform:translateZ(0)}
+  .ig-opening .ih-actions button{animation:ih-settle .22s ease-out}
+  .ih-paint.is-ready{animation:ih-dry 2.2s both}
+  .ih-paint.is-ready .ih-ink{stroke-dasharray:1;animation:ih-write .19s ease-out both}
+  .ih-paint.is-ready .ih-trail path{stroke-dasharray:.12 1;animation:ih-thread 1.48s .56s linear both}
+  .ih-glint{animation:ih-twinkle 3.1s ease-in-out infinite both}
+
+  .ig-levels .ir-viewport{animation:ih-arrive .41s ease-out both}
+  .ig-levels .ir-hud{animation:ih-pop .33s .13s ease-out backwards}
+  .ig-play .ig-game article{animation:ih-unroll .38s ease-out backwards}
+  .ig-play .ig-game aside{animation:ih-pop .38s .08s ease-out backwards}
+  .ig-play .ig-grid .filled{animation:ih-pop .27s cubic-bezier(.12,.95,.32,1.45)}
+}
+@media(prefers-reduced-motion:reduce){.ih-air,.ih-paint{display:none}}
+@keyframes ih-settle{from{transform:translateY(4px)}to{transform:translateY(0)}}
+@keyframes ih-arrive{from{opacity:.35;scale:1.035}to{opacity:1;scale:1}}
+@keyframes ih-pop{from{opacity:0;scale:.86;translate:0 9px}to{opacity:1;scale:1;translate:0 0}}
+@keyframes ih-unroll{from{clip-path:inset(-10% 45%)}to{clip-path:inset(-10% -10%)}}
+
+@keyframes ih-dry{0%,92%{opacity:1}100%{opacity:0}}
+@keyframes ih-write{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes ih-thread{
+  0%{stroke-dashoffset:.12;opacity:0}
+  10%{opacity:1}
+  26%{stroke-dashoffset:-.26}
+  88%{opacity:.85}
+  100%{stroke-dashoffset:-1;opacity:0}
+}
+@keyframes ih-twinkle{0%,65%,100%{transform:scale(.08);opacity:0}80%{transform:scale(1.1);opacity:1}}
+/* 竹枝和衣摆随风抬起，间歇回落。 */
+@media(prefers-reduced-motion:no-preference){
+  .ih-branch{animation:ih-bough 6.8s ease-in-out infinite}
+  .ih-blade{animation:ih-rustle 4.7s -.9s ease-in-out infinite}
+  .ih-blade-mid{animation-duration:5.6s;animation-delay:-1.8s}
+  .ih-blade-tip{animation-duration:4.1s;animation-delay:-2.3s}
+  .ih-hem{animation:ih-hem-wave 6.8s -.78s ease-in-out infinite}
+  .ih-sash{animation:ih-silk-wave 6.8s -.58s ease-in-out infinite}
+}
+@keyframes ih-bough{
+  0%,100%{transform:rotate(0)}
+  18%{transform:rotate(-2.8deg)}
+  35%{transform:rotate(6.5deg)}
+  49%{transform:rotate(1deg)}
+  62%{transform:rotate(3deg)}
+  86%{transform:rotate(-1.3deg)}
+}
+@keyframes ih-rustle{
+  0%,100%{transform:rotate(0)}
+  26%{transform:rotate(3deg)}
+  41%{transform:rotate(-1.5deg)}
+  70%{transform:rotate(4deg)}
+}
+@keyframes ih-hem-wave{
+  0%,18%,86%,100%{d:path("M397 750 C406 773 412 792 424 812 Q415 817 403 817 C405 794 399 781 397 750 Z")}
+  35%{d:path("M397 750 C411 773 408 783 436 803 Q428 810 409 814 C408 793 401 779 397 750 Z")}
+  51%{d:path("M397 750 C406 773 412 797 425 814 Q415 819 404 818 C405 794 399 781 397 750 Z")}
+  64%{d:path("M397 750 C410 771 410 790 431 808 Q421 814 406 816 C405 793 400 780 397 750 Z")}
+}
+@keyframes ih-silk-wave{
+  0%,18%,86%,100%{d:path("M353 731 C346 752 328 768 311 788 Q323 788 331 797 C340 779 351 752 357 732 Z")}
+  35%{d:path("M353 731 C344 762 322 773 289 778 Q302 783 306 795 C337 784 351 754 357 732 Z")}
+  51%{d:path("M353 731 C345 756 333 765 315 791 Q325 789 333 800 C343 775 350 749 357 732 Z")}
+  64%{d:path("M353 731 C345 757 319 777 300 782 Q311 784 317 795 C339 780 352 750 357 732 Z")}
+}
+
+/* 同一阵风依次拂过花梢、水面、帽带和衣摆。 */
+.ih-ties{display:none}
+@supports (d:path("M0 0L1 1")){
+  .ih-ties{display:inline}
+}
+.ih-sprig{animation:ih-sprig-wave 6.8s -2.25s ease-in-out infinite}
+.ih-ripple{animation:ih-ripple-run 6.8s linear infinite}
+.ih-flutter{animation:ih-turn 4s ease-in-out infinite}
+.ih-tie-top{animation:ih-lift 6.8s -1s ease-in-out infinite}
+.ih-tie-low{animation:ih-follow 6.8s -.8s ease-in-out infinite}
+@keyframes ih-turn{
+  0%{transform:rotate(-28deg) scaleY(.87)}
+  25%{transform:rotate(24deg) scaleY(.28)}
+  50%{transform:rotate(82deg) scaleY(-.88)}
+  76%{transform:rotate(21deg) scaleY(.15)}
+  100%{transform:rotate(-28deg) scaleY(.87)}
+}
+@keyframes ih-sprig-wave{
+  0%,100%{transform:rotate(0)}
+  17%{transform:rotate(-2deg)}
+  35%{transform:rotate(7deg)}
+  52%{transform:rotate(-1deg)}
+  65%{transform:rotate(4deg)}
+  83%{transform:rotate(-1.4deg)}
+}
+@keyframes ih-ripple-run{
+  0%,55%,100%{opacity:0;transform:translateX(32px) scaleX(.26)}
+  66%{opacity:.8;transform:translateX(-6px) scaleX(1)}
+  82%{opacity:0;transform:translateX(-55px) scaleX(.4)}
+}
+@keyframes ih-lift{
+  0%,100%{d:path("M151 522 C119 550 102 522 62 546 Q36 556 27 591 Q46 581 64 581 C77 522 114 572 152 534 Z")}
+  17%,83%{d:path("M151 522 C117 550 94 528 69 547 Q45 558 32 594 Q47 585 68 585 C83 534 114 572 152 534 Z")}
+  35%{d:path("M151 522 C108 549 94 510 58 521 Q23 530 13 551 Q33 547 51 558 C90 511 101 570 152 534 Z")}
+  51%{d:path("M151 522 C123 548 88 531 62 545 Q28 554 25 578 Q44 570 62 574 C80 529 114 571 152 534 Z")}
+  64%{d:path("M151 522 C119 548 91 518 58 533 Q28 546 18 566 Q34 561 57 568 C85 521 109 571 152 534 Z")}
+}
+@keyframes ih-follow{
+  0%,100%{d:path("M154 541 C127 581 105 555 74 594 Q90 594 104 603 C117 580 141 587 160 554 Z")}
+  20%,83%{d:path("M154 541 C132 579 102 563 78 592 Q95 594 106 604 C120 586 142 586 160 554 Z")}
+  38%{d:path("M154 541 C128 569 91 536 58 565 Q75 567 80 580 C105 559 135 587 160 554 Z")}
+  52%{d:path("M154 541 C128 572 97 558 74 590 Q90 593 102 602 C114 581 141 588 160 554 Z")}
+  66%{d:path("M154 541 C121 574 101 546 62 575 Q77 577 91 591 C118 569 137 585 160 554 Z")}
+}
+
+/* 与短音同步，奖牌在中央亮起再归位。指针和键盘始终可用。 */
+@media(prefers-reduced-motion:no-preference){
+  .ig-play:has(.ig-win)::after{
+    content:'';position:absolute;inset:0;background:radial-gradient(ellipse at center,#79460c38,#1a211cc2);
+    z-index:2;pointer-events:none;animation:ih-spotlight 1.1s both
+  }
+  /* 地图弹窗已有遮罩，关闭后保留右栏结果，不再播放第二次。 */
+  .ig-play:has(.ir-unlock)::after{background:none}
+  .ig-play:has(.ir-unlock) .ig-victory{visibility:hidden}
+  .ig-play .ig-victory{
+    --center:translate(calc(131px - 50cqw),calc(50cqh - 103px));
+    animation:ih-victory 1.1s both
+  }
+  .ig-sparks{display:block;position:absolute;inset:0;z-index:-2;transform:scale(.84,.55)}
+  .ig-sparks i{
+    position:absolute;left:50%;top:50%;width:7px;height:14px;opacity:0;
+    border-radius:100% 0;background:#ffda61;box-shadow:0 0 6px #ffaa28;
+    animation:ih-celebrate .7s .04s ease-out
+  }
+  .ig-sparks i:nth-child(odd){
+    width:13px;height:16px;background:#fff4aa;clip-path:polygon(50% 0,61% 38%,100% 50%,61% 62%,50% 100%,39% 62%,0 50%,39% 38%)
+  }
+  .ig-sparks i:nth-child(3n){animation-delay:.11s;background:#fff9dc}
+  .ig-victory .ig-cup{animation:ih-salute .6s .08s ease-out}
+}
+@keyframes ih-spotlight{
+  0%,100%{opacity:0;visibility:hidden}
+  13%,64%{opacity:1;visibility:visible}
+}
+@keyframes ih-victory{
+  0%{transform:var(--center) scale(.76);opacity:0;animation-timing-function:ease-out}
+  17%{transform:var(--center) scale(2);opacity:1;animation-timing-function:ease-in-out}
+  28%,63%{transform:var(--center) scale(1.79);animation-timing-function:cubic-bezier(.55,0,.25,1)}
+  92%{transform:translate(0,3px) scale(.97)}
+  100%{transform:translate(0,0) scale(1)}
+}
+@keyframes ih-celebrate{
+  from{transform:rotate(var(--angle)) translateY(-26px) scale(.35);opacity:0}
+  22%,56%{opacity:1}
+  to{transform:rotate(var(--angle)) translateY(calc(-1 * var(--reach))) rotate(60deg) scale(.55);opacity:0}
+}
+@keyframes ih-salute{
+  0%,100%{transform:none}
+  32%{transform:translateY(-4px) rotate(-10deg) scale(1.13)}
+  64%{transform:rotate(6deg)}
+}

@@ -31,6 +31,11 @@ const LOCAL_STORAGE_KEYS = new Set([
 ]);
 
 const LOCAL_STORAGE_PREFIXES = [
+  'ai-companion:encyclopedia:v1:',
+  'ai-companion:encyclopedia-history:v1:',
+  'ai-companion:encyclopedia-music:v1:',
+  'ai-companion:speed-math:v1:',
+  'ai-companion:speed-math:v2:',
   'ai-companion:composition:',
   'ai-companion-borrowing-v3:',
   'ai_friend_reward_stats_',
