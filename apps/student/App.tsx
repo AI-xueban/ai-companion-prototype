@@ -23,7 +23,8 @@ import type { ControlExceptionDemo } from './components/Teacher/data/controlExce
 import { DemoControls } from './components/Demo/DemoControls'; 
 import { DeviceLockDemo, type DemoLockType } from './components/Demo/DeviceLockDemo';
 import { createWorldLockNotification, type StudentNotification } from './data/studentNotifications';
-import { EssayLabContainer } from './components/EssayLab/EssayLabContainer';  
+import { EssayLabContainer } from './components/EssayLab/EssayLabContainer';
+import { HomeEssayLab } from './components/EssayLab/HomeEssayLab';
 import { LumiSpace } from './components/LumiSpace/LumiSpace';
 import { generateDailyPlan, setMockPersona, getUserGrowthData, completeMockAssessment, setMockNewbieCalibrated, resetMockStateForDemo } from './services/geminiService';
 import { DEFAULT_USER_STATS, NEWBIE_USER_STATS, getDemoPersonaProgress } from './data/demoUserProfiles';
@@ -184,7 +185,8 @@ const App: React.FC = () => {
   const [isStoreOpen, setIsStoreOpen] = useState(false);
   const [isMoodModalOpen, setIsMoodModalOpen] = useState(false);
   const [selectedMoods, setSelectedMoods] = useState<MoodOption[]>([]);
-  const [isEssayLabOpen, setIsEssayLabOpen] = useState(false);
+  const [essayEntry, setEssayEntry] = useState<'home' | 'subject' | null>(null);
+  const isEssayLabOpen = essayEntry !== null;
   const [lumiAccessory, setLumiAccessory] = useState<LumiAccessory>('none');
   const [userStats, setUserStats] = useState<UserStats>(DEFAULT_USER_STATS);
   const [isAssessed, setIsAssessed] = useState(true);
@@ -388,7 +390,7 @@ const App: React.FC = () => {
       setShowQuestionBankModal(false);
       setIsStoreOpen(false);
       setIsReportOpen(false);
-      setIsEssayLabOpen(false);
+      setEssayEntry(null);
       setIsMoodModalOpen(false);
       setIsSettingsOpen(false);
       setIsAITutorOpen(false);
@@ -979,7 +981,7 @@ const App: React.FC = () => {
             )}
 
             {journeyPhase === 'dashboard' && (
-                <motion.div key="dashboard" variants={pushVariants} initial="initial" animate="animate" exit="exit" transition={{ type: 'spring', damping: 25, stiffness: 200 }} className="absolute inset-0 flex flex-col">
+                <motion.div inert={essayEntry === 'home'} key="dashboard" variants={pushVariants} initial="initial" animate="animate" exit="exit" transition={{ type: 'spring', damping: 25, stiffness: 200 }} className="absolute inset-0 flex flex-col">
                     {activeTab !== 'today' && activeTab !== 'me' && activeTab !== 'partner' && !isPersonalizedSubpage && !(activeTab === 'subject' && mapMode === 'sync' && personalizedScreen === 'textbook-video') && (
                         <TopStatusBar 
                             key={`status-${dataVersion}`} 
@@ -1034,7 +1036,7 @@ const App: React.FC = () => {
                                 worldLocked={worldLocked}
                                 worldLockNotifications={worldLockNotifications}
                                 onOpenHomeTool={handleOpenHomeTool}
-                                onOpenEssayLab={() => setIsEssayLabOpen(true)}
+                                onOpenEssayLab={() => setEssayEntry('home')}
                                 onGoStudy={() => {
                                     if (isJuniorGrade(userGrade, schoolSystem)) {
                                         setIsSyncStudyPickerOpen(true);
@@ -1095,7 +1097,7 @@ const App: React.FC = () => {
                             learningStrategy={learningStrategy}
                             onStrategyChange={setLearningStrategy}
                             onOpenEssayLab={() => {
-                                setIsEssayLabOpen(true);
+                                setEssayEntry('subject');
                             }} 
                             onDetailModeChange={setIsSyncSectionPageOpen}
                             onStartLevel={handleSubjectMapStartLevel}
@@ -1262,13 +1264,15 @@ const App: React.FC = () => {
             onMoodToggle={handleMoodToggle}
         />
 
-        <EssayLabContainer 
-            isOpen={isEssayLabOpen}
-            onClose={() => setIsEssayLabOpen(false)}
+        {essayEntry === 'home' ? (
+          <HomeEssayLab studentId={currentUserPersona} onClose={() => setEssayEntry(null)} />
+        ) : (
+          <EssayLabContainer
+            isOpen={essayEntry === 'subject'}
+            onClose={() => setEssayEntry(null)}
             defaultSubject={activeSubject}
-            demoTrigger={null} 
-        />
-
+          />
+        )}
         <SelfPracticePage
             open={isSelfPracticeOpen}
             grade={userGrade}
@@ -1362,7 +1366,7 @@ const App: React.FC = () => {
             }}
             onTextbookTermChange={setTextbookTerm}
             onDetailModeChange={setIsSyncSectionPageOpen}
-            onOpenEssayLab={() => setIsEssayLabOpen(true)}
+            onOpenEssayLab={() => setEssayEntry('subject')}
             onStartLevel={(taskInfo) => {
                 const isMicroLesson = isKgMicroLessonTask(taskInfo as Task);
                 const task = taskFromStartInfo(taskInfo, {

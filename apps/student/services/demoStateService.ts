@@ -1,3 +1,4 @@
+import { resetCompositionQuota } from './compositionQuota';
 import { clearPaperDocuments } from './printedFileService';
 
 const LOCAL_STORAGE_KEYS = new Set([
@@ -29,6 +30,7 @@ const LOCAL_STORAGE_KEYS = new Set([
 ]);
 
 const LOCAL_STORAGE_PREFIXES = [
+  'ai-companion:composition:',
   'ai_friend_reward_stats_',
   'kg-last-scope-',
   'sync-lesson-progress-',
@@ -62,6 +64,7 @@ function removeProjectEntries(
 export function resetDemoPersistentState(): number {
   if (typeof window === 'undefined') return 0;
   void clearPaperDocuments().catch(console.error);
+  void resetCompositionQuota().catch(console.error);
 
   return removeProjectEntries(localStorage, LOCAL_STORAGE_KEYS, LOCAL_STORAGE_PREFIXES)
     + removeProjectEntries(sessionStorage, SESSION_STORAGE_KEYS, SESSION_STORAGE_PREFIXES);

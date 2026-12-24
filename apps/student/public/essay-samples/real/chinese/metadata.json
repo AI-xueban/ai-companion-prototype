@@ -1,0 +1,29 @@
+{
+  "id": "cn-full",
+  "language": "chinese",
+  "capturedAt": "2026-12-01T04:55:00.244Z",
+  "grade": "3",
+  "comment": "1",
+  "preprocess": true,
+  "preprocessed": false,
+  "images": [
+    {
+      "id": "cn-full-1",
+      "src": "./essay-samples/real/chinese/page-1.png",
+      "width": 1140,
+      "height": 1380,
+      "name": "完整作文样张",
+      "sha256": "51f1e15ca5f9bc29ace9cf2d89cdde232a3682845a7d8b2f62bbfdd24ea10e48",
+      "sourceSha256": "51f1e15ca5f9bc29ace9cf2d89cdde232a3682845a7d8b2f62bbfdd24ea10e48"
+    }
+  ],
+  "sourceSha256": [
+    "51f1e15ca5f9bc29ace9cf2d89cdde232a3682845a7d8b2f62bbfdd24ea10e48"
+  ],
+  "requestId": "17961008952791577307006427930624",
+  "code": 20000,
+  "provider": "好未来 AI 开放平台",
+  "endpoint": "/aitext/ch-composition/text-correction",
+  "responseSha256": "1d7f2fdc1d4a1d462600e5ef62b826164c291a8bde8b01aa5d580b935945604b",
+  "title": "这一次，我没有放弃"
+}
