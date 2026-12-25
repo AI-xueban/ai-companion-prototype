@@ -157,14 +157,61 @@
   font-size:2.65cqw;font-style:normal;font-weight:900;color:#fff385;
   text-shadow:0 .2cqw .3cqw #2459a5;pointer-events:none;
 }
-.enc-quiz .enc-earned {
-  display:flex;align-items:center;gap:.45cqw;color:#995000;
-  position:absolute;top:calc(100% + 3.5cqw);justify-self:center;
-  padding:.65cqw 2.2cqw .65cqw 1.25cqw;border-radius:4cqw;
-  font-size:2.1cqw;font-weight:800;background:linear-gradient(white,#fff2cc);
-  border:.22cqw solid #fff;box-shadow:0 .5cqw 1.4cqw #2078b639;
+/* 奖牌直接悬浮在答题页上，每枚独立发光，共同收向底部。 */
+.enc-award-layer {
+  position:absolute;inset:0;z-index:5;overflow:hidden;display:grid;place-items:center;
+  background:rgba(10,24,54,.76);backdrop-filter:blur(.23cqw);
+  animation:enc-award-out var(--collect) ease-in var(--hold) forwards;
 }
-.enc-quiz .enc-earned .enc-medal {width:5.4cqw}
+.enc-win-medals {
+  display:flex;justify-content:center;gap:2cqw;margin-top:8cqh;
+  animation:enc-collect var(--collect) cubic-bezier(.42,0,.75,.48) var(--hold) forwards;
+}
+.enc-win-medal {
+  width:21cqw;display:grid;justify-items:center;align-content:start;
+  white-space:nowrap;color:#fff;text-align:center;
+  text-shadow:0 .25cqw .5cqw #07112a99;
+  animation:enc-win-pop .42s cubic-bezier(.2,.83,.26,1.26) both;
+}
+.enc-win-medal+.enc-win-medal {animation-delay:70ms}
+.enc-win-medal strong {font-size:3.3cqw;font-weight:900;line-height:1.25;letter-spacing:.03em}
+.enc-win-medal small {color:#ffdd69;font-size:2.05cqw;line-height:1.4;font-weight:800;margin-top:.18cqw}
+.enc-award-art {
+  position:relative;isolation:isolate;display:grid;place-items:center;
+  width:min(14.5cqw,22cqh);aspect-ratio:1;margin-bottom:.35cqw;
+}
+.enc-award-art::before,.enc-award-art::after {
+  content:"";position:absolute;inset:-36%;z-index:-1;border-radius:50%;
+}
+.enc-award-art::before {
+  background:radial-gradient(closest-side,#ffde70 22%,#ffae33ab 43%,#ffae373b 65%,transparent 96%);
+}
+.enc-award-art::after {
+  background:repeating-conic-gradient(#ffe18480 0deg,transparent 10deg 19deg);
+  mask-image:radial-gradient(closest-side,#000 31%,transparent 90%);
+  animation:enc-award-rays 14s linear infinite;
+}
+.enc-award-art .enc-medal {width:100%;filter:drop-shadow(0 .45cqw .4cqw #672c0573)}
+.enc-award-art .enc-forged[data-shield=true] {scale:.94}
+.enc-award-glint {
+  position:absolute;right:4%;top:0;width:16%;aspect-ratio:1;
+  background:radial-gradient(#fffbd0 12%,#ffe57f 36%,#ffad17 72%);
+  clip-path:polygon(50% 0,62% 36%,100% 50%,62% 64%,50% 100%,38% 64%,0 50%,38% 36%);
+  animation:enc-twinkle .85s ease-in-out infinite alternate;
+}
+.enc-award-glint:last-child {right:auto;left:-2%;top:77%;width:13%;animation-delay:-.66s}
+@keyframes enc-twinkle {from {scale:.62;opacity:.65} to {scale:1.12;opacity:1}}
+@keyframes enc-award-rays {to {rotate:360deg}}
+@keyframes enc-win-pop {from {scale:.28;opacity:0} 70% {opacity:1} to {scale:1}}
+@keyframes enc-collect {
+  0% {transform:translateY(0) scale(1)}
+  82% {opacity:1;transform:translateY(39cqh) scale(.16)}
+  100% {opacity:0;transform:translateY(46cqh) scale(.03)}
+}
+@keyframes enc-award-out {to {opacity:0}}
+@media (prefers-reduced-motion:reduce) {
+  .enc-win-medals,.enc-win-medal,.enc-award-art::after,.enc-award-glint {animation:none}
+}
 .enc-celebration {
   position:absolute;inset:0;pointer-events:none;z-index:3;overflow:hidden;
 }
@@ -262,8 +309,7 @@
     border:.36cqw solid #41fbd3;animation:enc-ripple .46s ease-out forwards;
   }
   .enc-options .enc-wrong {animation:enc-shake .34s ease-out}
-  .enc-quiz footer,.enc-quiz .enc-earned {animation:enc-feedback-in .32s cubic-bezier(.2,.85,.28,1.2)}
-  .enc-quiz .enc-earned i {animation:enc-medal-pop .42s ease-out}
+  .enc-quiz footer {animation:enc-feedback-in .32s cubic-bezier(.2,.85,.28,1.2)}
 }
 @keyframes enc-burst {
   from {transform:translateY(-.7cqw) scale(0)}
@@ -285,7 +331,6 @@
 }
 @keyframes enc-catch {40% {scale:1.11;rotate:-3deg} 75% {scale:.97;rotate:1deg}}
 @keyframes enc-spin {0% {rotate:-120deg;scale:.75} 55% {scale:1.6} 100% {rotate:0deg}}
-@keyframes enc-medal-pop {0% {rotate:-30deg;scale:.45} 60% {rotate:6deg;scale:1.1}}
 @keyframes enc-dive {
   20% {transform:translate(-56%,-40%) rotate(12deg)}
   58% {transform:translate(-45%,-61%) rotate(-14deg)}
@@ -563,6 +608,10 @@
   display:inline-block;flex:none;width:4.9cqw;aspect-ratio:1;
   background:url('../../assets/encyclopedia/medals.png') 50% 100% / 300% 200% no-repeat;
 }
+.enc-medal[data-badge] {
+  background:url('../../assets/encyclopedia/first-awards.svg') left center / 200% 100% no-repeat;
+}
+.enc-medal[data-badge=flame] {background-position:right center}
 /* 按平板舞台限宽。弹窗内的 cqw 相对弹窗本身，其他百科弹层保持原尺寸。 */
 .enc-pop:has(>.enc-medals) {
   width:min(62cqw,93cqh);container-type:inline-size;overflow:hidden;border-radius:2.35cqw;
@@ -611,19 +660,35 @@
 }
 .enc-medals li[data-earned=true] .enc-medal {filter:drop-shadow(0 .3cqw .32cqw #cc701738);opacity:1}
 .enc-medals li[data-earned=true]>span {color:#905313}
-.enc-medal-gap {width:90%;display:flex;align-items:center;justify-content:center;gap:.6cqw;font-size:1.97cqw;line-height:1.3;font-weight:800;color:#095fd2;margin-top:.55cqw;white-space:nowrap}
-.enc-medal-gap progress {
-  width:9.5cqw;min-width:0;height:1cqw;appearance:none;overflow:hidden;
+.enc-medal-progress {
+  width:90%;display:flex;align-items:center;margin-top:.55cqw;color:#095fd2;
+  font-size:1.95cqw;line-height:1.3;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;
+}
+.enc-medal-progress span {margin-right:-.5em}
+.enc-medal-progress progress {
+  flex:1;min-width:0;height:1cqw;appearance:none;overflow:hidden;
   border:0;border-radius:1cqw;background:#c4dcfd;accent-color:#1984ff;
 }
-.enc-medal-gap progress::-webkit-progress-bar {background:#c4dcfd}
-.enc-medal-gap progress::-webkit-progress-value {border-radius:1cqw;background:linear-gradient(90deg,#246afa,#30caff)}
+.enc-medal-progress progress::-webkit-progress-bar {background:#c4dcfd}
+.enc-medal-progress progress::-webkit-progress-value {border-radius:1cqw;background:linear-gradient(90deg,#246afa,#30caff)}
+.enc-demo {
+  position:absolute;white-space:nowrap;border-radius:5cqw;font-weight:700;color:#215c9c;
+  border:1px solid #ffffffcf;background:#ffffffd9;line-height:1.4;
+}
+.enc-demo-correct {top:12.2%;right:2.4%;padding:.64cqw 1cqw .64cqw 1.55cqw;font-size:1.7cqw;z-index:1}
+.enc-medal-actions {position:relative;margin-top:2.45cqw}
+.enc-demo-clear {
+  left:0;top:50%;transform:translateY(-50%);font-size:2.13cqw;padding:1cqw 1.15cqw 1cqw 1.9cqw;
+  border-color:#bfdcff;background:#edf6ff;
+}
+.enc-demo:enabled:active {background:#c4e4ff}
+.enc-game .enc-demo:disabled {opacity:.55;cursor:default}
 .enc-medals .enc-primary {
-  margin:2.45cqw auto 0;min-width:28cqw;justify-content:center;gap:.8cqw;border-radius:6cqw;
+  margin:0 auto;min-width:28cqw;justify-content:center;gap:.8cqw;border-radius:6cqw;
   font-size:2.7cqw;line-height:1.4;padding:1.35cqw 4cqw;
 }
 .enc-medals .enc-primary svg {width:3cqw;height:3cqw}
-.enc-series-done {position:absolute;bottom:5cqw;left:4cqw;font-size:2.1cqw;color:#955013}
+.enc-series-done {position:absolute;bottom:5cqw;right:4cqw;font-size:2.1cqw;color:#955013}
 .enc-forged {
   position:relative;background:none;--gold:linear-gradient(135deg,#bc5e01,#ffda50 22%,#fff9b3 34%,#d87b04 60%,#ffec68 80%,#b94b00);
   filter:drop-shadow(0 .16cqw .12cqw #85481233);
@@ -646,6 +711,5 @@
 .enc-forged[data-shield=true]::before {inset:29% 0 16%;background:var(--gold);clip-path:polygon(0 0,50% 25%,100% 0,94% 30%,100% 26%,88% 56%,94% 52%,76% 81%,50% 100%,24% 81%,6% 52%,12% 56%,0 26%,6% 30%)}
 .enc-forged[data-shield=true]>i {inset:4% 12% 4%}
 .enc-forged[data-shield=true] i {clip-path:polygon(50% 0,100% 17%,94% 61%,81% 80%,50% 100%,19% 80%,6% 61%,0 17%);border-radius:0}
-.enc-celebration strong.enc-double {font-size:2.65cqw}
 @keyframes enc-reveal {from {opacity:0;transform:perspective(900px) rotateY(30deg) scale(.9)}}
 @media (prefers-reduced-motion:reduce) {.enc-pop {animation:none}}

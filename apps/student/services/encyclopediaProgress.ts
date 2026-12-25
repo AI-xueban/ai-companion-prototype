@@ -31,9 +31,11 @@ export function readSession(player: string) {
   try {
     raw = JSON.parse(localStorage.getItem(prefix + player) ?? '0');
   } catch { /* 使用初始进度 */ }
-  const total = count(typeof raw === 'number' ? raw : raw?.total);
-  const streak = Math.min(total, count(raw?.streak));
-  const best = raw?.bestStreak ?? previousBest(player);
+  // 旧演示版清空后单独记录奖牌，按清空后的成绩恢复，避免封面重新显示旧分数。
+  const scores = typeof raw?.demoMedals?.total === 'number' ? raw.demoMedals : raw;
+  const total = count(typeof scores === 'number' ? scores : scores?.total);
+  const streak = Math.min(total, count(scores?.streak));
+  const best = scores?.bestStreak ?? previousBest(player);
   const saved = validQuestionIds(raw?.pending);
   const answered = Array.isArray(raw?.answered) ? validQuestionIds(raw.answered) : legacyAnswered(saved);
   const seen = new Set(answered);
@@ -57,6 +59,10 @@ export function saveProgress(player: string, progress: EncyclopediaProgress) {
   try {
     localStorage.setItem(prefix + player, JSON.stringify(progress));
   } catch { /* 本地存储不可用时仍可在当前会话中答题 */ }
+}
+
+export function clearDemoMedals(progress: EncyclopediaProgress): EncyclopediaProgress {
+  return { ...progress, total: 0, streak: 0, bestStreak: 0 };
 }
 
 // 新题和未答对的题都结算连对；已答对的题再次练习不影响任何成绩。

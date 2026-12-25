@@ -15,7 +15,7 @@ Object.defineProperty(globalThis, 'localStorage', { value: {
 
 try {
   const { newMedals, medals, streakMedals, nextTotalMedal, prepareQuestion, routeDistance, getLeaderboard, rankLeaderboard } = await vite.ssrLoadModule('/data/encyclopedia.ts');
-  const { readSession, readProgress, saveProgress, applyAnswer } = await vite.ssrLoadModule('/services/encyclopediaProgress.ts');
+  const { readSession, readProgress, saveProgress, applyAnswer, clearDemoMedals } = await vite.ssrLoadModule('/services/encyclopediaProgress.ts');
   assert.deepEqual([0, 1, 9, 10, 11, 19, 20, 21].map(routeDistance), [0, 1, 9, 10, 1, 9, 10, 1]);
   // 首次越过门槛才发奖，历史成绩、重复连对和已掌握题不会补发。
   assert.equal(nextTotalMedal(82).target, 100);
@@ -148,6 +148,40 @@ try {
   const newAtFlag = { ...p, streak: 10, bestStreak: 20 };
   assert.equal(routeDistance(applyAnswer(newAtFlag, true).streak), 1);
   assert.equal(routeDistance(applyAnswer(newAtFlag, false).streak), 0);
+  // 清空演示奖牌时统一重置成绩，保留题序和已答记录。
+  const original = readProgress('demo');
+  original.answered = original.pending.splice(0, 89);
+  Object.assign(original, { total: 89, streak: 6, bestStreak: 25 });
+  // 已经在旧版清空过的学生无需重复操作，清空之后获得的分数也要保留。
+  for (const n of [0, 3]) {
+    saveProgress('legacy-demo', { ...original, demoMedals: { total: n, streak: n, bestStreak: n } });
+    const migrated = readProgress('legacy-demo');
+    assert.deepEqual(scores(migrated), [n, n, n]);
+    assert.equal(migrated.demoMedals, undefined);
+  }
+  let demo = clearDemoMedals(original);
+  assert.deepEqual(demo, { ...original, total: 0, streak: 0, bestStreak: 0 });
+  saveProgress('demo', demo);
+  demo = readProgress('demo');
+  assert.deepEqual(scores(demo), [0, 0, 0]);
+  assert.equal(readSession('demo').canResume, true);
+  for (const metric of ['score', 'bestStreak']) {
+    assert.equal(getLeaderboard('demo', demo.total, demo.bestStreak, metric).mine, undefined);
+  }
+  assert.equal(demo.pending[0], original.pending[0]);
+  for (let i = 1; i <= 10; i++) {
+    const before = demo;
+    demo = applyAnswer(demo, true);
+    assert.equal(newMedals(before, demo).length, i === 10 ? 2 : 0);
+  }
+  saveProgress('demo', demo);
+  demo = readProgress('demo');
+  assert.deepEqual(scores(demo), [10, 10, 10]);
+  const repeat = { ...demo, pending: [demo.answered[0], ...demo.pending] };
+  for (const correct of [true, false]) {
+    assert.deepEqual(scores(applyAnswer(repeat, correct)), [10, 10, 10]);
+  }
+  assert.deepEqual(scores(applyAnswer(demo, false)), [10, 0, 10]);
   assert.equal(readProgress('other').total, 0);
   console.log('通过：' + n + ' 道新题、错题补答、自由练习、退出续答与新题恢复。');
 } finally {

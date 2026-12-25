@@ -1,23 +1,40 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowRight, Atom, BookOpen, ChevronLeft, Earth, Flag, Flame, Music, Orbit, Star, Telescope } from 'lucide-react';
 import { MedalArt } from './EncyclopediaMedals';
-import { newMedals, type EncyclopediaMedal, prepareQuestion, routeDistance, streakStep, type BoardCache } from '../../data/encyclopedia';
-import { applyAnswer, readSession, saveProgress } from '../../services/encyclopediaProgress';
+import { newMedals, streakMedals, type EncyclopediaMedal, prepareQuestion, routeDistance, streakStep, type BoardCache } from '../../data/encyclopedia';
+import { applyAnswer, clearDemoMedals, readSession, saveProgress } from '../../services/encyclopediaProgress';
 import { SelectionCard } from './components/SelectionCard';
 import { EncyclopediaExplore } from './EncyclopediaExplore';
 import { useEncyclopediaMusic } from './useEncyclopediaMusic';
 import './encyclopediaChallenge.css';
 
-function awardText(awards: EncyclopediaMedal[]) {
-  return '获得「' + awards.map(m => m.name).join('」「') + '」奖牌';
+const awardHoldMs = 2000;
+const awardCollectMs = 420;
+
+function AwardCelebration({ awards }: { awards: EncyclopediaMedal[] }) {
+  return <div className="enc-award-layer" role="status" aria-atomic="true" style={{
+    '--hold': awardHoldMs + 'ms', '--collect': awardCollectMs + 'ms',
+  } as React.CSSProperties}>
+    <div className="enc-win-medals">
+      {awards.map(medal => {
+        const isStreak = streakMedals.some(m => m === medal);
+        return <div key={medal.name} className="enc-win-medal">
+          <div className="enc-award-art" aria-hidden="true">
+            <MedalArt medal={medal}/>
+            <i className="enc-award-glint"/><i className="enc-award-glint"/>
+          </div>
+          <strong>{medal.name}</strong>
+          <small>{isStreak ? '连续答对' : '累计答对'} {medal.target} 题</small>
+        </div>;
+      })}
+    </div>
+  </div>;
 }
 
-type Celebration = { streak: number; awards: EncyclopediaMedal[] };
-
-function StreakCelebration({ streak, awards }: Celebration) {
+function StreakCelebration({ streak }: { streak: number }) {
   return <div className="enc-celebration" role="status">
-    <strong className={awards.length > 1 ? 'enc-double' : undefined}>
-      <Flame aria-hidden="true" fill="#ff8026"/>{streak} 连对！{awards.length > 0 && ' · ' + awardText(awards)}
+    <strong>
+      <Flame aria-hidden="true" fill="#ff8026"/>{streak} 连对！
     </strong>
     {['left', 'right'].map(side => <div key={side} className={'enc-sparks enc-sparks-' + side} aria-hidden="true">
       {Array.from({ length: 18 }, (_, i) => <i key={i} style={{
@@ -61,7 +78,7 @@ export function EncyclopediaChallenge({ player, onClose }: { player: string; onC
   const { total, streak, bestStreak } = progress;
   const [playing, setPlaying] = useState(false);
   const music = useEncyclopediaMusic(playing, player);
-  const musicLabel = music.enabled ? '关闭背景音乐' : '开启背景音乐';
+  const musicLabel = music.enabled ? '关闭音乐和音效' : '开启音乐和音效';
   const musicButton = <button className="enc-music" aria-label={musicLabel} title={musicLabel}
     aria-pressed={music.enabled} onClick={music.toggle}>
     <Music aria-hidden="true" strokeWidth={2.6}/>
@@ -69,12 +86,11 @@ export function EncyclopediaChallenge({ player, onClose }: { player: string; onC
   const [question, setQuestion] = useState<ReturnType<typeof prepareQuestion> | null>(null);
   const [result, setResult] = useState<{ choice: string; scored: boolean; extended: boolean; awards: EncyclopediaMedal[] } | null>(null);
   const choice = result?.choice ?? null;
-  const [celebration, setCelebration] = useState<Celebration | null>(null);
+  const [celebratingStreak, setCelebratingStreak] = useState(0);
   const scoreStar = useRef<SVGSVGElement>(null);
   const answered = choice !== null;
   const isCorrect = answered && choice === question?.answer;
-  const awards = result?.awards ?? [];
-  const earned = awards.length > 0;
+  const earned = !!result?.awards.length;
   const milestone = result?.extended && streak % streakStep === 0;
   const distance = routeDistance(streak);
   const boardCache = useRef<BoardCache>({});
@@ -105,7 +121,8 @@ export function EncyclopediaChallenge({ player, onClose }: { player: string; onC
     setConfirmingExit(false);
     setDisconnected(false);
     setPlaying(false);
-    setCelebration(null);
+    setCelebratingStreak(0);
+    setResult(null);
   }
 
   const advance = useCallback(() => {
@@ -115,16 +132,23 @@ export function EncyclopediaChallenge({ player, onClose }: { player: string; onC
 
   useEffect(() => {
     if (!playing || !isCorrect || paused) return;
-    const timer = window.setTimeout(advance, 650);
+    // 悬浮奖牌收起后再开放下一题，普通答对沿用快速切题。
+    const timer = window.setTimeout(advance, earned ? awardHoldMs + awardCollectMs : 650);
     return () => window.clearTimeout(timer);
-  }, [playing, isCorrect, advance, paused]);
+  }, [playing, isCorrect, advance, paused, earned]);
 
-  // 庆祝独立于自动切题，下一题出现时仍可操作。
   useEffect(() => {
-    if (!celebration) return;
-    const timer = window.setTimeout(() => setCelebration(null), 1200);
+    if (!celebratingStreak || paused) return;
+    const timer = window.setTimeout(() => setCelebratingStreak(0), 1200);
     return () => window.clearTimeout(timer);
-  }, [celebration]);
+  }, [celebratingStreak, paused]);
+
+  function clearMedals() {
+    const next = clearDemoMedals(progress);
+    boardCache.current = {};
+    saveProgress(player, next);
+    setSession({ progress: next, canResume });
+  }
 
   function start() {
     if (!online()) return;
@@ -136,19 +160,24 @@ export function EncyclopediaChallenge({ player, onClose }: { player: string; onC
 
   function answer(option: string) {
     if (answered || !question || paused || !online()) return;
-    const next = applyAnswer(progress, option === question.answer);
+    const correct = option === question.answer;
+    const next = applyAnswer(progress, correct);
     const extended = next.streak > streak;
     const awards = newMedals(progress, next);
+    // 一次作答只播一个提示，同题解锁多枚奖牌也只庆祝一次。
+    music.playEffect(awards.length ? 'medal' : correct ? 'correct' : 'wrong');
     setResult({ choice: option, scored: next.total > total, extended, awards });
     setSession({ progress: next, canResume: true });
     saveProgress(player, next);
-    setCelebration(extended && next.streak % streakStep === 0 ? { streak: next.streak, awards } : null);
+    const milestoneStreak = extended && next.streak % streakStep === 0 ? next.streak : 0;
+    setCelebratingStreak(awards.length ? 0 : milestoneStreak);
   }
 
   return <section className="enc-game" role="dialog" aria-label="百问百科">
-    <div inert={paused} className="enc-stage">
+    {earned && !paused && <AwardCelebration awards={result.awards}/>}
+    <div inert={paused || earned} className="enc-stage">
     {!playing || !question ? <EncyclopediaExplore boardCache={boardCache} intro={!question} canResume={canResume || !!question} total={total} bestStreak={bestStreak}
-      musicButton={musicButton} close={onClose} start={start} player={player} /> : <>
+      clearMedals={clearMedals} musicButton={musicButton} close={onClose} start={start} player={player} /> : <>
       <div className="enc-sky" aria-hidden="true">
         <Orbit/><Atom/><BookOpen/><Telescope/>
       </div>
@@ -166,9 +195,11 @@ export function EncyclopediaChallenge({ player, onClose }: { player: string; onC
         </span>
         {musicButton}
       </header>
+      <button type="button" className="enc-demo enc-demo-correct" disabled={answered || paused}
+        onClick={() => answer(question.answer)}>直接答对（演示用）</button>
       {result?.scored && <StarFlight destination={scoreStar}/>}
-      {celebration && <StreakCelebration {...celebration}/>}
-      <div className="enc-quiz" data-success={isCorrect}>
+      {!!celebratingStreak && <StreakCelebration streak={celebratingStreak}/>}
+      <div className="enc-quiz" data-success={isCorrect && !earned}>
         <div className="enc-topic"><Earth aria-hidden="true"/>{question.topic}</div>
         <h2 aria-live="polite" data-long={question.prompt.length > 40}><span key={question.id}>{question.prompt}</span></h2>
         <div key={question.id} className="enc-options" inert={answered}>
@@ -180,10 +211,7 @@ export function EncyclopediaChallenge({ player, onClose }: { player: string; onC
               contentClassName={option.length > 10 ? "enc-option-text enc-long-option" : "enc-option-text"} labelClassName="enc-letter" />;
           })}
         </div>
-        {isCorrect && !milestone && <div role="status" className={earned ? 'enc-earned' : 'sr-only'}>
-          {earned && <MedalArt medal={awards[0]}/>}
-          {earned ? awardText(awards) : '答对了！'}
-        </div>}
+        {isCorrect && !earned && !milestone && <div role="status" className="sr-only">答对了！</div>}
         {result?.extended && !earned && !milestone && streak > 1 && <div className="enc-streak" aria-hidden="true">
           <strong>{streak}</strong> 连对！
         </div>}

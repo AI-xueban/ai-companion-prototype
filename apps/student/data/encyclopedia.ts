@@ -173,7 +173,7 @@ export function prepareQuestion(id: string) {
 
 // 两组奖牌都由已有成绩推导，不另外保存解锁标记。
 export const medals = [
-  { target: 10, name: '好奇新星', position: '0% 0%' },
+  { target: 10, name: '好奇新星', badge: 'star' },
   { target: 50, name: '知识飞行员', position: '100% 0%' },
   { target: 100, name: '环球探险家', position: '0% 100%' },
   { target: 300, name: '博学大师', position: '50% 100%' },
@@ -188,7 +188,7 @@ export const medals = [
 ] as const;
 
 export const streakMedals = [
-  { target: 10, name: '十连高手', icon: 'fire' },
+  { target: 10, name: '十连高手', badge: 'flame' },
   { target: 30, name: '势如破竹', icon: 'swords' },
   { target: 60, name: '一路领先', icon: 'wing' },
   { target: 100, name: '百连大师', icon: 'shield' },

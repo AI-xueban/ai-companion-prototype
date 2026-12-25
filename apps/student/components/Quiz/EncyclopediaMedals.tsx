@@ -8,12 +8,15 @@ import { medals, streakMedals, nextTotalMedal, type EncyclopediaMedal } from '..
 const emblems = {
   anchor: [Anchor, '#098fad'], scope: [Telescope, '#475dca'], rocket: [Rocket, '#337ae4'],
   orbit: [Orbit, '#8445d9'], gem: [Gem, '#af388a'], cup: [Trophy, '#ed700d'],
-  spark: [Sparkles, '#029885'], bolt: [Zap, '#139de0'], fire: [Flame, '#ff6c21'],
+  spark: [Sparkles, '#029885'], bolt: [Zap, '#139de0'],
   swords: [Swords, '#1962bd'], wing: [Feather, '#505adf'], target: [Target, '#b24996'],
   shield: [ShieldCheck, '#b22b4d'], peak: [Mountain, '#6427b4'], crown: [Crown, '#ea520b'],
 } as const;
 
 export function MedalArt({ medal }: { medal: EncyclopediaMedal }) {
+  if ('badge' in medal) {
+    return <i aria-hidden="true" className="enc-medal" data-badge={medal.badge}/>;
+  }
   if ('position' in medal) {
     return <i aria-hidden="true" className="enc-medal" style={{ backgroundPosition: medal.position }}/>;
   }
@@ -24,9 +27,9 @@ export function MedalArt({ medal }: { medal: EncyclopediaMedal }) {
   </i>;
 }
 
-type WallProps = { total: number; bestStreak: number; start: () => void };
+type WallProps = { total: number; bestStreak: number; start: () => void; onClear: () => void };
 
-export function MedalWall({ total, bestStreak, start }: WallProps) {
+export function MedalWall({ total, bestStreak, start, onClear }: WallProps) {
   const [streak, setStreak] = useState(false);
   const grid = useRef<HTMLUListElement>(null);
   const series = streak ? streakMedals : medals;
@@ -63,14 +66,19 @@ export function MedalWall({ total, bestStreak, start }: WallProps) {
             <span className="sr-only">{earned ? '已获得' : '未获得'}</span>
             {streak ? '连对' : '答对'} {medal.target.toLocaleString('zh-CN')} 题
           </span>
-          {showProgress && <div className="enc-medal-gap">
-            <progress aria-label={medal.name + '解锁进度'} value={total} max={medal.target}/>
-            还差 {(medal.target - total).toLocaleString('zh-CN')} 题
+          {showProgress && <div className="enc-medal-progress">
+            <progress aria-label={medal.name + '解锁进度'} value={total} max={medal.target}
+              aria-valuetext={`已答对 ${total} 题，目标 ${medal.target} 题`}/>
+            <span aria-hidden="true">（{total}/{medal.target}）</span>
           </div>}
         </li>;
       })}
     </ul>
     {!next && <p className="enc-series-done">{complete ? '全部奖牌已集齐！' : (streak ? '连对' : '累计答对') + '奖牌已集齐！'}</p>}
-    <button className="enc-primary" onClick={start}>去答题 <ChevronRight size={18}/></button>
+    <div className="enc-medal-actions">
+      <button type="button" className="enc-demo enc-demo-clear" disabled={!total && !bestStreak}
+        onClick={onClear}>清空成就（演示用）</button>
+      <button className="enc-primary" onClick={start}>去答题 <ChevronRight size={18}/></button>
+    </div>
   </div>;
 }

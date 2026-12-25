@@ -13,6 +13,7 @@ type ExploreProps = {
   canResume: boolean;
   bestStreak: number;
   musicButton: React.ReactNode;
+  clearMedals: () => void;
   start: () => void;
   player: string;
   close: () => void;
@@ -158,7 +159,7 @@ function Leaderboard({ boardCache, player, total, bestStreak, open, close }: Pic
   </div>;
 }
 
-export function EncyclopediaExplore({ boardCache, intro, canResume, bestStreak, start, player, close, total, musicButton }: ExploreProps) {
+export function EncyclopediaExplore({ boardCache, intro, canResume, bestStreak, start, player, close, total, musicButton, clearMedals }: ExploreProps) {
   const medalsButton = React.useRef<HTMLButtonElement>(null);
   const boardButton = React.useRef<HTMLButtonElement>(null);
   const [panel, setPanel] = useState<string | null>(null);
@@ -219,7 +220,7 @@ export function EncyclopediaExplore({ boardCache, intro, canResume, bestStreak, 
     {(panel === 'medals' || discovery) && <div className="enc-shade" onClick={event => { if (event.target === event.currentTarget) back(); }}>
       <section className="enc-pop" role="dialog" aria-modal="true" aria-label={panel === 'medals' ? '成就奖牌' : discovery?.name}>
         <button className="enc-dismiss" aria-label="关闭" autoFocus onClick={back}><X/></button>
-        {panel === 'medals' ? <MedalWall total={total} bestStreak={bestStreak} start={start}/> : discovery &&
+        {panel === 'medals' ? <MedalWall total={total} bestStreak={bestStreak} start={start} onClear={clearMedals}/> : discovery &&
           <div className="enc-fact">
             <div className={'enc-detail enc-detail-' + discovery.id}/>
             <small>探索彩蛋 · {discovery.name}</small>
