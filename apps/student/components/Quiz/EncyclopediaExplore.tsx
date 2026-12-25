@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import {
-  CircleHelp, ChevronLeft, ChevronRight, Flame, Star, Play, X,
+  ChevronLeft, ChevronRight, Flame, Star, Play, X,
 } from 'lucide-react';
 import { getLeaderboard, discoveries, type BoardMetric, type BoardCache } from '../../data/encyclopedia';
 
+import { ChallengeLeaderboard } from './ChallengeLeaderboard';
 import { MedalWall } from './EncyclopediaMedals';
 import { EncyclopediaScene } from './EncyclopediaScene';
 
@@ -20,146 +21,9 @@ type ExploreProps = {
   total: number;
 };
 
-function Leaderboard({ boardCache, player, total, bestStreak, open, close }: Pick<ExploreProps, 'boardCache' | 'player' | 'total' | 'bestStreak' | 'close'> & { open: boolean }) {
-  const dismiss = React.useRef<HTMLButtonElement>(null);
-  const help = React.useRef<HTMLDivElement>(null);
-  const helpId = React.useId();
-  const [showRules, setShowRules] = useState(false);
-  const list = React.useRef<HTMLOListElement>(null);
-  const myRow = React.useRef<HTMLLIElement>(null);
-  const [metric, setMetric] = useState<BoardMetric>('score');
-  const [board, setBoard] = useState<BoardCache[BoardMetric]>();
-  const [failed, setFailed] = useState(false);
-  const rows = board?.rows;
-  const mine = board?.mine;
-
-  const refresh = React.useCallback(() => {
-    if (!navigator.onLine) {
-      setFailed(true);
-      setBoard(boardCache.current[metric]);
-      return;
-    }
-    const next = getLeaderboard(player, total, bestStreak, metric);
-    boardCache.current[metric] = next;
-    setBoard(next);
-    setFailed(false);
-  }, [boardCache, metric, player, total, bestStreak]);
-
-  React.useLayoutEffect(() => {
-    if (!open) return;
-    refresh();
-    const resume = () => { if (!document.hidden) refresh(); };
-    const timer = window.setInterval(resume, 60000);
-    window.addEventListener('online', resume);
-    window.addEventListener('offline', resume);
-    document.addEventListener('visibilitychange', resume);
-    return () => {
-      window.clearInterval(timer);
-      window.removeEventListener('online', resume);
-      window.removeEventListener('offline', resume);
-      document.removeEventListener('visibilitychange', resume);
-    };
-  }, [open, refresh]);
-  const [visible, setVisible] = useState(false);
-
-  React.useLayoutEffect(() => {
-    if (!open) {
-      setMetric('score');
-      setShowRules(false);
-      return;
-    }
-    list.current?.scrollTo(0, 0);
-    dismiss.current?.focus({ preventScroll: true });
-  }, [open]);
-
-  React.useLayoutEffect(() => {
-    const viewport = list.current;
-    const row = myRow.current;
-    if (!open || !viewport || !row) {
-      setVisible(false);
-      return;
-    }
-    // 相对于滚动区域判断，不受平板舞台整体缩放影响。
-    const update = () => {
-      const bounds = viewport.getBoundingClientRect();
-      const rect = row.getBoundingClientRect();
-      const center = (rect.top + rect.bottom) / 2;
-      setVisible(center >= bounds.top && center <= bounds.bottom);
-    };
-    update();
-    const resize = new ResizeObserver(update);
-    resize.observe(viewport);
-    viewport.addEventListener('scroll', update, { passive: true });
-    return () => {
-      resize.disconnect();
-      viewport.removeEventListener('scroll', update);
-    };
-  }, [open, rows]);
-
-  function renderScore(row: NonNullable<typeof mine>) {
-    return <>
-      <b data-rank={row.rank}>{row.rank}</b>
-      <span>{row.name}{row.me && '（我）'}</span>
-      <strong>{row.value} <small>题</small></strong>
-    </>;
-  }
-
-  return <div className="enc-board-layer" data-open={open} inert={!open}
-    onClick={event => { if (event.target === event.currentTarget) close(); }}>
-    <aside className="enc-board" role="dialog" aria-modal="true" aria-label="答题榜单"
-      onPointerDownCapture={event => {
-        if (showRules && !help.current?.contains(event.target as Node)) setShowRules(false);
-      }}
-      onKeyDown={event => {
-        if (showRules && event.key === 'Escape') {
-          event.stopPropagation();
-          setShowRules(false);
-        }
-      }}>
-      <div className="enc-board-title">
-        <i className="enc-art enc-cup" aria-hidden="true"/>
-        <h2>答题榜单</h2>
-        <div className="enc-board-help" ref={help}>
-          <button type="button" aria-label="计分规则" aria-expanded={showRules} aria-controls={helpId}
-            onClick={() => setShowRules(value => !value)}>
-            <CircleHelp aria-hidden="true"/>
-          </button>
-          <div className="enc-board-rules" id={helpId} hidden={!showRules} role="note" aria-label="计分规则">
-            <strong>计分规则</strong>
-            <p>每道题首次答对，累计答对和当前连对各加 1。</p>
-            <p>答对过的题再答，答对不重复计数，答错也不会中断连对。</p>
-          </div>
-        </div>
-        <button ref={dismiss} onFocus={() => setShowRules(false)} aria-label="关闭榜单" onClick={close}><X/></button>
-      </div>
-      <div className="enc-board-switch" onFocus={() => setShowRules(false)} role="group" aria-label="榜单类型">
-        <button aria-pressed={metric === 'score'} onClick={() => setMetric('score')}>
-          <Star fill="currentColor"/>累计答对榜
-        </button>
-        <button aria-pressed={metric === 'bestStreak'} onClick={() => setMetric('bestStreak')}>
-          <Flame fill="currentColor"/>连对榜
-        </button>
-      </div>
-      {failed && !board && <div className="enc-board-error" role="status">
-        <p>榜单加载失败</p>
-        <button className="enc-primary" onClick={refresh}>重新加载</button>
-      </div>}
-      {board && <ol key={metric} ref={list} tabIndex={0} onScroll={showRules ? () => setShowRules(false) : undefined} aria-label={metric === 'score' ? '累计答对排名' : '最高连对排名'}>
-        {board.rows.map(row => <li key={row.me ? 'current' : row.name} ref={row.me ? myRow : undefined}
-          className={row.me ? 'enc-row enc-me' : 'enc-row'} aria-current={row.me || undefined}
-          aria-hidden={row.me && !visible || undefined}>
-          {renderScore(row)}
-        </li>)}
-      </ol>}
-      {board && !visible && <div className="enc-row enc-me enc-pinned" aria-label="我的排名">
-        {mine ? renderScore(mine) : <><span>{player}（我）</span><strong>暂未上榜</strong></>}
-      </div>}
-      <small role="status">{failed && board ? '刷新失败，显示上次排名' : '其他玩家为演示数据'}</small>
-    </aside>
-  </div>;
-}
-
 export function EncyclopediaExplore({ boardCache, intro, canResume, bestStreak, start, player, close, total, musicButton, clearMedals }: ExploreProps) {
+  const loadBoard = React.useCallback((metric: BoardMetric) =>
+    getLeaderboard(player, total, bestStreak, metric), [player, total, bestStreak]);
   const medalsButton = React.useRef<HTMLButtonElement>(null);
   const boardButton = React.useRef<HTMLButtonElement>(null);
   const [panel, setPanel] = useState<string | null>(null);
@@ -184,9 +48,10 @@ export function EncyclopediaExplore({ boardCache, intro, canResume, bestStreak, 
     return () => window.removeEventListener('keydown', onKey);
   }, [panel]);
 
+  const boardTitle = '答题榜单';
   const board = <button ref={boardButton} aria-haspopup="dialog"
     aria-expanded={panel === 'board'} onClick={() => setPanel('board')}>
-    <i className="enc-cup"/>排行榜
+    <i className="enc-cup" aria-hidden="true"/>{boardTitle}
   </button>;
   const medalWall = <button ref={medalsButton} aria-haspopup="dialog"
     aria-expanded={panel === 'medals'} onClick={() => setPanel('medals')}>
@@ -216,7 +81,9 @@ export function EncyclopediaExplore({ boardCache, intro, canResume, bestStreak, 
         </div>
       </div>
     </div>
-    <Leaderboard boardCache={boardCache} player={player} bestStreak={bestStreak} total={total} open={panel === 'board'} close={back}/>
+    <ChallengeLeaderboard player={player} open={panel === 'board'} close={back}
+      cache={boardCache.current} load={loadBoard} firstMetric="score" title={boardTitle}
+      icon={<i className="enc-art enc-cup" aria-hidden="true"/>} scoreLabel="累计答对榜" scoreUnit="题"/>
     {(panel === 'medals' || discovery) && <div className="enc-shade" onClick={event => { if (event.target === event.currentTarget) back(); }}>
       <section className="enc-pop" role="dialog" aria-modal="true" aria-label={panel === 'medals' ? '成就奖牌' : discovery?.name}>
         <button className="enc-dismiss" aria-label="关闭" autoFocus onClick={back}><X/></button>
