@@ -58,6 +58,7 @@ interface DashboardImmersiveProps {
   weeklyXp?: number;
   userPersona?: UserPersona;
   userGrade?: string;
+  textbookTerm?: string;
   schoolSystem?: string;
   dayPlan: DayPlan | null;
   onStartQuiz: (task: Task) => void;
@@ -104,6 +105,7 @@ export const DashboardImmersive: React.FC<DashboardImmersiveProps> = ({
   weeklyXp = 2100,
   userPersona = 'average',
   userGrade,
+  textbookTerm,
   schoolSystem = '六三制',
   openLeagueSignal = 0,
   leagueSparse = false,
@@ -1005,7 +1007,7 @@ export const DashboardImmersive: React.FC<DashboardImmersiveProps> = ({
         <EncyclopediaEntry key={userName} player={userName} onClose={() => setEncyclopediaOpen(false)} />,
         document.getElementById('app-viewport') || document.body
       )}
-      {speedMathOpen && createPortal(<SpeedMathChallenge grade={userGrade} key={userName} player={userName} onClose={() => setSpeedMathOpen(false)} />, document.getElementById('app-viewport') || document.body)}
+      {speedMathOpen && createPortal(<SpeedMathChallenge grade={userGrade} term={textbookTerm} junior={isJuniorStudent} key={userName} player={userName} onClose={() => setSpeedMathOpen(false)} />, document.getElementById('app-viewport') || document.body)}
       {idiomsOpen && createPortal(<React.Suspense fallback={<div role="status" className="fixed inset-0 z-[200] grid place-items-center bg-[#fff6db] text-xl text-[#20594e]">正在打开成语闯关…</div>}><IdiomGame key={userPersona} studentId={userPersona} player={userName} onClose={() => setIdiomsOpen(false)} /></React.Suspense>, document.getElementById('app-viewport') || document.body)}
       {englishSpeakingOpen && createPortal(<EnglishSpeaking onClose={() => setEnglishSpeakingOpen(false)} />, document.getElementById('app-viewport') || document.body)}
       {worldLockToast && !worldLockDialogOpen && (

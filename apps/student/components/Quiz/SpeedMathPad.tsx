@@ -47,10 +47,10 @@ function Handwriting({ locked, onRead }: { locked: boolean; onRead: (value: stri
 
 type Props = {
   deadline: number; size: number; locked: boolean; keyboard: boolean;
-  toggle: () => void; submit: (value: string) => void;
+  toggle: () => void; submit: (value: string) => void; onDemoCorrect: () => void;
 };
 
-export function SpeedMathPad({ deadline, size, locked, keyboard, toggle, submit }: Props) {
+export function SpeedMathPad({ deadline, size, locked, keyboard, toggle, submit, onDemoCorrect }: Props) {
   const [typed, setTyped] = useState('');
   const [reading, setReading] = useState<string | null>(null);
   const [revision, refresh] = useState(0);
@@ -89,21 +89,24 @@ export function SpeedMathPad({ deadline, size, locked, keyboard, toggle, submit 
 
   return <div className="sm-pad">
     <div className="sm-tools">
-      <strong>{keyboard ? '数字键盘' : '手写答题'}</strong>
+      {!keyboard && reading !== null
+        ? <output aria-label="手写识别结果">{reading ? '识别为 ' + reading : '没看清，请清除重写'}</output>
+        : <strong>{keyboard ? '数字键盘' : '手写答题'}</strong>}
+      {!keyboard && <button disabled={locked} onClick={clear}><Eraser size={17}/>清除</button>}
       <button disabled={locked} onClick={() => { clear(); toggle(); }}>
         {keyboard ? <PenLine size={17}/> : <Keyboard size={18}/>}{keyboard ? '手写' : '键盘'}
       </button>
     </div>
+    {keyboard && <output className="sm-answer-row" aria-label="当前答案">
+      <strong>{typed.padEnd(size, '_').split('').join(' ')}</strong>
+    </output>}
     {keyboard ? <div className="sm-keys">
       {['1','2','3','4','5','6','7','8','9','清除','0','删除'].map(n =>
         <button key={n} disabled={locked} aria-label={n} onClick={() => n === '清除' ? clear() : type(n)}>
           {n === '删除' ? <Delete size={22}/> : n}
         </button>)}
     </div> : <Handwriting key={revision} locked={locked} onRead={setReading}/>}
-    <div className="sm-pad-foot">
-      {keyboard ? <strong>{typed.padEnd(size, '_').split('').join(' ')}</strong>
-        : <><span>{reading === null ? '停笔后自动识别并提交' : reading ? '识别为 ' + reading : '没看清，请清除重写'}</span>
-          <button disabled={locked} onClick={clear}><Eraser size={17}/>清除</button></>}
-    </div>
+    <button type="button" className="sm-demo-correct" disabled={locked}
+      onClick={() => { clear(); onDemoCorrect(); }}>直接答对<small>（演示用）</small></button>
   </div>;
 }

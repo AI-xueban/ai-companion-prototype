@@ -1046,6 +1046,7 @@ const App: React.FC = () => {
                                 totalXp={userStats.totalXp ?? userStats.xpToday}
                                 userPersona={currentUserPersona}
                                 userGrade={userGrade}
+                                textbookTerm={textbookTerm}
                                 schoolSystem={schoolSystem}
                                 openLeagueSignal={newbieLeagueOpenSignal}
                                 leagueSparse={leagueSparse}
