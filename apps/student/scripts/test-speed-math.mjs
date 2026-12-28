@@ -47,17 +47,31 @@ for (const [i, grade] of [...'一二三四五六七八九'].entries()) {
 }
 assert.equal(defaultStage('初二'), junior);
 assert.equal(defaultStage(''), primary);
-assert.equal(trackFor(primary, '八年级'), trackFor(primary, '六年级'));
-assert.equal(trackFor(primary, '八年级', '上册', '五四制'), trackFor(primary, '五年级'));
-assert.equal(trackFor(junior, '四年级'), trackFor(junior, '七年级'));
-assert.equal(trackFor(junior, '四年级', '下册', '五四制'), trackFor(primary, '六年级'));
+assert.notEqual(trackFor(primary), trackFor(junior));
+assert.equal(trackFor(defaultStage('一年级')), trackFor(defaultStage('六年级')));
+assert.equal(trackFor(defaultStage('六年级', '五四制')), trackFor(defaultStage('九年级')));
 for (const level of [0, 1, 2, 3, 4]) {
-  assert.deepEqual(resumeDifficulty(level), { level, rightRun: 0, wrongRun: 0 });
+  assert.deepEqual(resumeDifficulty(level), { ...initialDifficulty, level });
 }
-for (const bad of [-1, 5, 1.5, NaN]) assert.deepEqual(resumeDifficulty(bad), initialDifficulty);
-const promoted = nextDifficulty({ level: 1, rightRun: 4, wrongRun: 0 }, true);
-const demoted = nextDifficulty({ level: 3, rightRun: 0, wrongRun: 1 }, false);
-for (const end of [promoted, demoted]) assert.deepEqual(resumeDifficulty(end.level), { level: 2, rightRun: 0, wrongRun: 0 });
+for (const bad of [-1, 5, 1.5, NaN, null, {}, { level: 7 }]) assert.deepEqual(resumeDifficulty(bad), initialDifficulty);
+assert.deepEqual(resumeDifficulty({ level: 0, promotionPending: true }), initialDifficulty);
+for (const [level, threshold] of [5, 5, 6, 6].entries()) {
+  const promoted = nextDifficulty({ ...initialDifficulty, level, rightRun: threshold - 1 }, true);
+  assert.deepEqual(promoted, { ...initialDifficulty, level: level + 1, promotionPending: true });
+  // 即使未作答连续重开，第一次判错仍应退一档。
+  const pending = resumeDifficulty(JSON.parse(JSON.stringify(resumeDifficulty(promoted))));
+  const back = nextDifficulty(pending, false);
+  assert.deepEqual(back, resumeDifficulty(level));
+  assert.equal(nextDifficulty(back, false).level, level);
+  const passed = nextDifficulty(pending, true);
+  assert.equal(passed.promotionPending, false);
+  assert.equal(passed.rightRun, level === 3 ? 0 : 1);
+  const restarted = resumeDifficulty(passed);
+  assert.deepEqual(restarted, resumeDifficulty(level + 1));
+  const firstMiss = nextDifficulty(restarted, false);
+  assert.equal(firstMiss.level, level + 1);
+  assert.deepEqual(nextDifficulty(firstMiss, false), resumeDifficulty(level));
+}
 const oldRecords = new Map([
   ['points:primary:甲', 70], ['points:lower:甲', 90], ['middle:甲', 1300],
   ['streak:upper:甲', 7], ['points:junior:甲', 160], ['points:primary:乙', 200],
@@ -103,48 +117,57 @@ const climb = [1,1,1,1,2, 2,2,2,2,3, 3,3,3,3,3,4, 4,4,4,4,4,5];
 const perfect = checkProgress('+'.repeat(22), climb);
 assert.equal(perfect.streak, 22);
 assert.equal(perfect.score, 310);
-const afterTwoErrors = checkProgress('+'.repeat(22) + '--', [...climb, 5,4]);
+const afterTwoErrors = checkProgress('+'.repeat(22) + '--', [...climb, 4,4]);
 assert.deepEqual(afterTwoErrors, { total: 24, correct: 22, streak: 0, longest: 22, score: 310 });
-assert.deepEqual(nextDifficulty({ level: 2, rightRun: 5, wrongRun: 0 }, false),
-  { level: 2, rightRun: 0, wrongRun: 1 });
+assert.deepEqual(nextDifficulty({ ...initialDifficulty, level: 2, rightRun: 5 }, false),
+  { ...initialDifficulty, level: 2, wrongRun: 1 });
 checkProgress('++++-+++++', [1,1,1,1,1, 1,1,1,1,2]);
-checkProgress('+++++-+-+--+++++', [1,1,1,1,2, 2,2,2,2,2,1, 1,1,1,1,2]);
+checkProgress('+++++-+++++', [1,1,1,1,2, 1, 1,1,1,1,2]);
+checkProgress('++++++-+--', [1,1,1,1,2,2,2,2,2,1]);
 checkProgress('+'.repeat(22) + '++++++', [...climb, 5,5,5,5,5,5]);
-const decline = checkProgress('+'.repeat(22) + '-'.repeat(10), [...climb, 5,4, 4,3, 3,2, 2,1, 1,1]);
+const decline = checkProgress('+'.repeat(22) + '-'.repeat(10), [...climb, 4,4, 3,3, 2,2, 1,1, 1,1]);
 assert.deepEqual(decline, { total: 32, correct: 22, streak: 0, longest: 22, score: 310 });
 assert.equal(questionKey('7 × 8'), questionKey('8 × 7'));
 assert.equal(questionKey('6 + 9'), questionKey('9 + 6'));
 assert.notEqual(questionKey('9 − 6'), questionKey('6 − 9'));
-assert.equal(trackFor(junior, '六年级', '上册', '五四制').range, trackFor(primary, '六年级').range);
 
 function leaves(nodes) {
   return nodes.flatMap(n => n.children.length ? leaves(n.children) : [[n.id, n.name]]);
 }
 const pointTrees = { math3: new Map(leaves(primaryMath)), math: new Map(leaves(juniorMath)) };
+const openingIds = {
+  primary: [['121211f','121211k','121211l'], ['1212131'], ['121215d'], ['121218d'], ['121241']],
+  junior: [['2211a'], ['2211c'], ['22122'], ['2211g'], ['2212c']],
+};
+function checkOpening(stage, level, item) {
+  assert(item.opener && openingIds[stage.id][level].includes(item.pointId), item.prompt);
+  if (stage === primary && level === 4) assert(/ × (20|30|50)%$/.test(item.prompt));
+  if (stage === junior && level === 2) assert(/^√\d+ × \d$/.test(item.prompt));
+  if (stage === junior && level === 3) assert(/^\|.*\| × \d$/.test(item.prompt));
+  if (stage === junior && level === 4) assert(/^\(√\d+ \+ \d\)²$/.test(item.prompt));
+}
 const covered = new Set();
 let count = 0;
-const cases = [...'一二三四五六七八九'].flatMap(n => ['上册', '下册'].map(t => [n + '年级', t]));
-for (const [grade, term] of cases) {
-  const stage = defaultStage(grade);
-  const track = trackFor(stage, grade, term);
+const cases = [...'一二三四五六七八九'].flatMap(n => ['六三制', '五四制'].map(system => [n + '年级', system]));
+for (const [grade, system] of cases) {
+  const stage = defaultStage(grade, system);
+  const track = trackFor(stage);
+  assert.equal(track.tiers.length, 5);
   assert.equal(calculate(track.example[0]), +track.example[1]);
   for (const level of track.tiers.keys()) {
-    const deck = createDeck(stage, [], track);
+    const deck = createDeck(stage);
     const unique = new Set();
     let last = '';
     for (let i = 0; i < 300; i++) {
-      const { prompt, answer, pointId, pointName, subjectCode } = deck.draw(level);
+      const item = deck.draw(level);
+      if (!i) checkOpening(stage, level, item);
+      const { prompt, answer, pointId, pointName, subjectCode } = item;
       assert.equal(subjectCode, stage.id === 'junior' ? 'math' : 'math3');
       assert(pointName && pointTrees[subjectCode].get(pointId) === pointName);
       assert.match(pointId, subjectCode === 'math' ? /^221/ : /^1212/);
       covered.add(pointId);
-      if (grade === '二年级' && term === '下册' && level === 1) {
-        const [, op, right] = prompt.split(' ');
-        assert.equal(pointId, op === '×' ? '121215d' : +right <= 6 ? '1212173' : '1212174');
-      }
-      if (grade === '七年级' && level === 0) {
-        assert.equal(pointId, prompt.includes(' + ') ? '22119' : '2211a');
-      }
+      if (stage === junior && level === 0) assert.equal(pointId, prompt.includes(' + ') ? '22119' : '2211a');
+      if (stage === junior && level === 1) assert(['2211c', '2211d', '22115'].includes(pointId));
       const key = questionKey(prompt);
       assert.notEqual(key, last);
       last = key;
@@ -152,28 +175,35 @@ for (const [grade, term] of cases) {
       assert.match(answer, /^(0|[1-9]\d{0,2})$/);
       assert(Math.abs(calculate(prompt) - Number(answer)) < 1e-8, prompt + ' = ' + answer);
       assert(!/(^| )1 [×÷]|[×÷] 1( |$)/.test(prompt), prompt);
-      if (grade === '一年级') {
-        assert(!/[×÷]/.test(prompt));
-        assert(+answer <= (term === '上册' ? 20 : 100));
+      if (stage === primary) {
+        if (level < 2) {
+          assert(!/[×÷]/.test(prompt));
+          assert(+answer <= (level === 0 ? 20 : 100));
+        }
+        if (level === 0) assert(/^\d+ [−+] \d+$/.test(prompt));
+        if (level === 2) assert(/[×÷]/.test(prompt) || pointId === '1212143');
+        if (level === 3) assert(!/[%/]/.test(prompt));
+        if (level === 4) assert(/[.%/]/.test(prompt));
       }
-      if (grade === '二年级' && term === '上册') assert(!prompt.includes('÷'));
-      if (grade === '六年级' && level === 0 && prompt.includes('÷')) assert(prompt.endsWith('÷ 0.5'));
-      if (grade === '五年级') assert(!/[%/]/.test(prompt));
-      if (grade === '七年级') assert(!prompt.includes('√'));
       if (level === 4 && stage.id === 'junior') assert(/[√²×]/.test(prompt));
       count++;
     }
-    assert(unique.size >= 20, [grade, term, level, unique.size].join(' '));
+    assert(unique.size >= 20, [grade, system, level, unique.size].join(' '));
   }
-  const first = createDeck(stage, [], track);
+  const first = createDeck(stage);
   // 在各档往返，降档后仍优先抽取未出现的题。
   const path = [0, 1, 2, 3, 4, 4, 3, 2, 1, 0];
-  const sample = deck => Array.from({length: 45}, (_, i) => questionKey(deck.draw(path[i % path.length]).prompt));
+  const sample = deck => Array.from({length: 45}, (_, i) => {
+    const level = path[i % path.length];
+    const item = deck.draw(level);
+    if (!i || level !== path[(i - 1) % path.length]) checkOpening(stage, level, item);
+    return questionKey(item.prompt);
+  });
   const previous = sample(first);
-  assert.equal(new Set(previous).size, previous.length, grade + term);
-  const replay = createDeck(stage, first.history(), track);
+  assert.equal(new Set(previous).size, previous.length, grade + system);
+  const replay = createDeck(stage, first.history());
   const next = sample(replay);
-  assert.equal(new Set([...previous, ...next]).size, 90, grade + term);
+  assert.equal(new Set([...previous, ...next]).size, 90, grade + system);
 }
 // 预备倒数、正常恢复、封顶、答错、临界时刻与超时不可复活。
 assert.equal(deadlineAfterAnswer(63000, 2999, true), null);
@@ -193,12 +223,9 @@ const scored = scoreAnswer(initialScore, true);
 assert.deepEqual(scoreAnswer(scored, false), { total: 2, correct: 1, streak: 0, longest: 1, score: 10 });
 
 // 上局覆盖整个首档后仍能开局；同局题库耗尽后相邻两题不同。
-const track = trackFor(stages[0], '一年级', '上册');
-const deck = createDeck(stages[0], [], track);
-const previous = [...new Set(Array.from({ length: 100 }, () => deck.draw(0).prompt))];
-assert.notEqual(createDeck(stages[0], previous, track).draw(0).prompt, previous[0]);
-// 五四制六年级使用小学数学知识点，仍归入初中榜。
-const transition = createDeck(junior, [], trackFor(junior, '六年级', '上册', '五四制'));
-assert.equal(transition.draw(1).subjectCode, 'math3');
+const deck = createDeck(primary);
+const previous = [...new Set(Array.from({ length: 300 }, () => deck.draw(0).prompt))];
+assert.notEqual(createDeck(primary, previous).draw(0).prompt, previous[0]);
+assert.equal(createDeck(defaultStage('六年级', '五四制')).draw(0).subjectCode, 'math');
 console.log('已验证菁优网数学叶节点数', covered.size);
-console.log('通过连对升档、连错降档、积分连击、9 个年级上下册、5 档难度、' + count + ' 次抽题、算式验算、加时及跨局避重校验。');
+console.log('通过基础首题、跨局升档首错回退、连对升档、连错降档、积分连击、9 个年级两种学制、学段共用五档、' + count + ' 次抽题、算式验算、加时及跨局避重校验。');

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, CircleHelp, PenLine, ChevronLeft, Play, Star, X, Flame, Timer, Trophy, Volume2, VolumeX } from 'lucide-react';
-import { defaultStage, trackFor, stages, type Stage, type Track, createDeck, deadlineAfterAnswer, bonusSeconds, initialScore, milestones, phaseIndex, points, multiplier,
+import { defaultStage, stages, type Stage, createDeck, deadlineAfterAnswer, bonusSeconds, initialScore, milestones, phaseIndex, points, multiplier,
   resumeDifficulty, nextDifficulty, scoreAnswer, seconds, type Score } from '../../data/speedMath';
 import { ChallengeLeaderboard } from './ChallengeLeaderboard';
 import type { BoardCache, BoardMetric } from '../../data/challengeLeaderboard';
@@ -137,14 +137,17 @@ function useAnswerSound(audio: AudioContext | null) {
   }, [audio]);
 }
 
-function startDeck(stage: Stage, track: Track, key: string, levelKey: string) {
+function startDeck(stage: Stage, key: string, levelKey: string) {
   let previous: string[] = [];
   try {
     const saved = JSON.parse(localStorage.getItem(key) || '[]');
     if (Array.isArray(saved)) previous = saved;
   } catch { /* 无有效记录时从完整题库开始 */ }
-  const deck = createDeck(stage, previous, track);
-  const startingDifficulty = resumeDifficulty(readBest(levelKey));
+  const deck = createDeck(stage, previous);
+  let startingDifficulty = resumeDifficulty(0);
+  try {
+    startingDifficulty = resumeDifficulty(JSON.parse(localStorage.getItem(levelKey) ?? '0'));
+  } catch { /* 无有效存档时从第一档开始 */ }
   return { deck, first: deck.draw(startingDifficulty.level), startingDifficulty };
 }
 
@@ -217,12 +220,12 @@ function useSpeedMathRules(deadline?: React.RefObject<number>) {
 
 type RoundProps = {
   historyKey: string; levelKey: string;
-  stage: Stage; track: Track; onFinish: (score: Score) => void; exit: () => void;
+  stage: Stage; onFinish: (score: Score) => void; exit: () => void;
   audio: AudioContext | null; soundButton: React.ReactNode;
 };
 
-function TimedRound({ stage, track, historyKey, levelKey, onFinish, exit, audio, soundButton }: RoundProps) {
-  const [{ deck, first, startingDifficulty }] = useState(() => startDeck(stage, track, historyKey, levelKey));
+function TimedRound({ stage, historyKey, levelKey, onFinish, exit, audio, soundButton }: RoundProps) {
+  const [{ deck, first, startingDifficulty }] = useState(() => startDeck(stage, historyKey, levelKey));
   const deadline = useRef(Date.now() + (seconds + 3) * 1000);
   const rules = useSpeedMathRules(deadline);
   const quit = useSpeedMathPanel(deadline);
@@ -281,9 +284,10 @@ function TimedRound({ stage, track, historyKey, levelKey, onFinish, exit, audio,
     setBonus(right ? (end - now === seconds * 1000 ? '已回满' : '+' + bonusSeconds + ' 秒') : '');
     const next = scoreAnswer(latest.current, right);
     const adjusted = nextDifficulty(difficulty.current, right);
-    // 换档时立即保存，即使在判题反馈中退出也能从新档位开始。
-    if (adjusted.level !== difficulty.current.level) {
-      try { localStorage.setItem(levelKey, String(adjusted.level)); } catch { /* 仍按本局档位出题 */ }
+    // 判题时一并保存档位与升档首题状态，首题通过后即使档位不变也要清除标记。
+    const { level, promotionPending } = adjusted;
+    if (level !== difficulty.current.level || promotionPending !== difficulty.current.promotionPending) {
+      try { localStorage.setItem(levelKey, JSON.stringify({ level, promotionPending })); } catch { /* 仍按本局档位出题 */ }
     }
     difficulty.current = adjusted;
     latest.current = next;
@@ -331,10 +335,6 @@ function TimedRound({ stage, track, historyKey, levelKey, onFinish, exit, audio,
         </h2>
         <div className="sm-feedback" role="status">
           {score.total > 0 && <AnswerFeedback key={score.total} streak={streak}/>}
-        </div>
-        <div className="sm-stats">
-          <span>连对 <b>{streak}</b> 题</span>
-          <span>累计答题 <b>{score.total}</b> 题</span>
         </div>
       </div>
       <SpeedMathPad deadline={deadline.current} key={question.prompt} size={question.answer.length} keyboard={keyboard}
@@ -425,12 +425,11 @@ function SpeedMathTitle({ title }: { title: '速算闯关' | '闯关规则' | '�
   );
 }
 
-type Props = { player: string; grade?: string; term?: string; schoolSystem?: string; onClose: () => void };
+type Props = { player: string; grade?: string; schoolSystem?: string; onClose: () => void };
 
-export function SpeedMathChallenge({ player, grade = '', term, schoolSystem, onClose }: Props) {
+export function SpeedMathChallenge({ player, grade = '', schoolSystem, onClose }: Props) {
   const prefix = 'ai-companion:speed-math:v3:';
   const stage = defaultStage(grade, schoolSystem);
-  const track = trackFor(stage, grade, term, schoolSystem);
   const scorePrefix = prefix + 'points:';
   const scope = stage.id + ':' + player;
   const historyKey = prefix + 'questions:' + scope;
@@ -485,7 +484,7 @@ export function SpeedMathChallenge({ player, grade = '', term, schoolSystem, onC
   </div>;
 
   return <section className="speed-math" data-screen={screen} role="dialog" aria-label="速算闯关">
-    {screen === 'play' ? <TimedRound key={scope} stage={stage} track={track} historyKey={historyKey} levelKey={levelKey} onFinish={finish} exit={() => show('home')}
+    {screen === 'play' ? <TimedRound key={scope} stage={stage} historyKey={historyKey} levelKey={levelKey} onFinish={finish} exit={() => show('home')}
       audio={sound ? ctx.current : null} soundButton={soundButton}/> : <>
       <div className="sm-lobby" data-cover={home} inert={boardOpen || rules.open}>
         {home && <MathPartyScene/>}

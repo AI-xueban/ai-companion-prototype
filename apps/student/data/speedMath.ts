@@ -45,28 +45,38 @@ export function defaultStage(grade: string, schoolSystem = '六三制'): Stage {
 
 // 每档单独统计连续表现，换档不影响整局的积分连击。
 const promoteAfter = [5, 5, 6, 6] as const;
-export const initialDifficulty = { level: 0, rightRun: 0, wrongRun: 0 };
-export function resumeDifficulty(level: number) {
-  return Number.isInteger(level) && level >= 0 && level <= promoteAfter.length
-    ? { ...initialDifficulty, level } : initialDifficulty;
+export const initialDifficulty = { level: 0, rightRun: 0, wrongRun: 0, promotionPending: false };
+type Difficulty = typeof initialDifficulty;
+
+// 兼容原有单个数字的档位存档。仅升档首题的待判定状态跨局保留。
+export function resumeDifficulty(saved: unknown): Difficulty {
+  const record = typeof saved === 'object' && saved !== null ? saved : null;
+  const level = record && 'level' in record ? record.level : saved;
+  if (typeof level !== 'number' || !Number.isInteger(level) || level < 0 || level > promoteAfter.length) {
+    return initialDifficulty;
+  }
+  const promotionPending = !!record && level > 0 && 'promotionPending' in record && record.promotionPending === true;
+  return { ...initialDifficulty, level, promotionPending };
 }
 
-export function nextDifficulty(prev: typeof initialDifficulty, right: boolean) {
+export function nextDifficulty(prev: Difficulty, right: boolean): Difficulty {
   const { level } = prev;
   const rightRun = right && level < promoteAfter.length ? prev.rightRun + 1 : 0;
   const wrongRun = !right && level > 0 ? prev.wrongRun + 1 : 0;
   if (level < promoteAfter.length && rightRun >= promoteAfter[level]) {
-    return { ...initialDifficulty, level: level + 1 };
+    return { ...initialDifficulty, level: level + 1, promotionPending: true };
   }
-  if (wrongRun >= 2) return { ...initialDifficulty, level: level - 1 };
-  return { level, rightRun, wrongRun };
+  if (wrongRun >= 2 || (prev.promotionPending && wrongRun === 1)) {
+    return { ...initialDifficulty, level: level - 1 };
+  }
+  return { level, rightRun, wrongRun, promotionPending: false };
 }
 
 type PointNode = { id: string; name: string; children: PointNode[] };
 type MathPoint = { pointId: string; pointName: string; subjectCode: 'math3' | 'math' };
-type Calculation = MathPoint & { prompt: string; answer: string };
+type Calculation = MathPoint & { prompt: string; answer: string; opener: boolean };
 
-// 菁优网 point2 的叶节点是抽题单位。年级和档位由下方的速算规则控制。
+// 菁优网 point2 的叶节点是抽题单位。学段和档位由下方的速算规则控制。
 const mathPoints = new Map<string, MathPoint>();
 function indexPoints(nodes: PointNode[], subjectCode: MathPoint['subjectCode']) {
   for (const { id, name, children } of nodes) {
@@ -77,13 +87,13 @@ function indexPoints(nodes: PointNode[], subjectCode: MathPoint['subjectCode']) 
 indexPoints(primaryMath, 'math3');
 indexPoints(juniorMath, 'math');
 
-type Add = (pointId: string, prompt: string, result: number) => void;
+type Add = (pointId: string, prompt: string, result: number, opener?: boolean) => void;
 type Pattern = (add: Add, a: number, b: number) => void;
 
 // a、b 均为 2～9。按算式结构生成可心算的题，手写和键盘只需输入整数。
 const withinTen: Pattern = (add, a, b) => {
-  if (a + b <= 10) add('121211k', a + ' + ' + b, a + b);
-  if (a > b) add('121211l', a + ' − ' + b, a - b);
+  if (a + b < 10) add('121211k', a + ' + ' + b, a + b, true);
+  if (a > b) add('121211l', a + ' − ' + b, a - b, true);
 };
 const teens: Pattern = (add, a, b) => {
   if (a + b <= 9) add('1212121', (10 + a) + ' + ' + b, 10 + a + b);
@@ -91,7 +101,7 @@ const teens: Pattern = (add, a, b) => {
 };
 const bridgeTen: Pattern = (add, a, b) => {
   if (a + b > 10) add('1212127', a + ' + ' + b, a + b);
-  if (a + b === 10) add('121211f', a + ' + ' + b, 10);
+  if (a + b === 10) add('121211f', a + ' + ' + b, 10, true);
 };
 const makeTen: Pattern = (add, a, b) => {
   add('121212f', a + ' + ' + (10 - a) + ' + ' + b, 10 + b);
@@ -109,7 +119,7 @@ const chainTwenty: Pattern = (add, a, b) => {
   if (a + b + c <= 20 && a + b >= 11) add('121212f', a + ' + ' + b + ' + ' + c, a + b + c);
 };
 const tens: Pattern = (add, a, b) => {
-  add('1212131', (10 * a) + ' + ' + b, 10 * a + b);
+  add('1212131', (10 * a) + ' + ' + b, 10 * a + b, true);
   add('1212136', (10 * a + b) + ' − ' + (10 * (a - 1)), 10 + b);
 };
 const carry: Pattern = (add, a, b) => {
@@ -129,7 +139,7 @@ const chainHundred: Pattern = (add, a, b) => {
   add('121213i', x + ' + ' + y + ' − ' + z, x + y - z);
   if (x > z) add('121213i', x + ' − ' + z + ' + ' + y, x - z + y);
 };
-const times: Pattern = (add, a, b) => add('121215d', a + ' × ' + b, a * b);
+const times: Pattern = (add, a, b) => add('121215d', a + ' × ' + b, a * b, true);
 const tables: Pattern = (add, a, b) => {
   times(add, a, b);
   add(b <= 6 ? '1212173' : '1212174', a * b + ' ÷ ' + b, a);
@@ -168,7 +178,7 @@ const twoFactors: Pattern = (add, a, b) => {
 const divideByTens: Pattern = (add, a, b) => {
   const n = 10 + a;
   add('121218e', n * b + ' ÷ ' + n, b);
-  add('121218d', 10 * a * b + ' ÷ ' + (10 * a), b);
+  add('121218d', 10 * a * b + ' ÷ ' + (10 * a), b, true);
 };
 const brackets: Pattern = (add, a, b) => {
   const n = 10 + a, c = 10 + b;
@@ -185,7 +195,7 @@ const decimalSum: Pattern = (add, a, b) => {
   add('1212212', x / 10 + ' + ' + y / 10, a + b + 1);
   add('1212213', (x + b * 10) / 10 + ' − ' + x / 10, b);
 };
-// 高段先用常见小数建立节奏，避免首档出现三位数除以任意小数。
+// 常见小数先练凑整与倍数，再进入第五档的小数混合运算。
 const decimalWarmUp: Pattern = (add, a, b) => {
   const n = 2 * a + 1;
   add('1212222', n / 2 + ' × ' + (2 * b), n * b);
@@ -222,7 +232,7 @@ const fraction: Pattern = (add, a, b) => {
   add('1212326', (a * n) + ' ÷ ' + a + '/' + d, d * n);
 };
 const percent: Pattern = (add, a, b) => {
-  add('121241', 20 * a + ' × ' + b * 10 + '%', 2 * a * b);
+  add('121241', 20 * a + ' × ' + b * 10 + '%', 2 * a * b, [2, 3, 5].includes(b));
   if (b % 2) add('121241', 4 * a + ' × ' + b * 25 + '%', a * b);
 };
 const fractionMix: Pattern = (add, a, b) => {
@@ -263,7 +273,7 @@ const powerFinal: Pattern = (add, a, b) => {
 };
 const radicalFinal: Pattern = (add, a, b) => {
   const n = a + 2;
-  add('2212c', '(√' + n * n + ' + ' + b + ')²', (n + b) ** 2);
+  add('2212c', '(√' + n * n + ' + ' + b + ')²', (n + b) ** 2, true);
   add('2212c', '√' + n * n + ' × (' + b + '² − 1)', n * (b * b - 1));
 };
 
@@ -271,11 +281,11 @@ const signed: Pattern = (add, a, b) => {
   const n = a * 3 + b;
   add('22119', n + ' + (−' + 2 * b + ')', n - 2 * b);
   add('22119', '−' + n + ' + ' + (n + a + b), a + b);
-  add('2211a', a + ' − (−' + (10 + b) + ')', a + 10 + b);
+  add('2211a', a + ' − (−' + (10 + b) + ')', a + 10 + b, true);
 };
 const signedProducts: Pattern = (add, a, b) => {
   const n = 10 + a;
-  add('2211c', '(−' + n + ') × (−' + b + ')', n * b);
+  add('2211c', '(−' + n + ') × (−' + b + ')', n * b, true);
   add('2211d', '−' + n * b + ' ÷ (−' + b + ')', n);
 };
 const absolute: Pattern = (add, a, b) => {
@@ -290,7 +300,7 @@ const powers: Pattern = (add, a, b) => {
 const signedMix: Pattern = (add, a, b) => {
   const n = 10 + a;
   add('2211g', '−' + b + ' − ' + a + ' × (−' + n + ')', a * n - b);
-  add('2211g', '|' + b + ' − ' + n + '| × ' + a, (n - b) * a);
+  add('2211g', '|' + b + ' − ' + n + '| × ' + a, (n - b) * a, true);
 };
 const squareMix: Pattern = (add, a, b) => {
   add('2211g', '(−' + (a + 1) + ')² + ' + b + '²', (a + 1) ** 2 + b ** 2);
@@ -299,7 +309,7 @@ const squareMix: Pattern = (add, a, b) => {
 };
 const roots: Pattern = (add, a, b) => {
   const n = a + 2;
-  add('22122', '√' + n * n + ' × ' + b, n * b);
+  add('22122', '√' + n * n + ' × ' + b, n * b, true);
   add('22122', b + '² + √' + n * n, b * b + n);
 };
 const identities: Pattern = (add, a, b) => {
@@ -319,50 +329,32 @@ export type Track = {
   example: [string, string];
   tiers: [Pattern[], Pattern[], Pattern[], Pattern[], Pattern[]];
 };
-const tracks = {
-  firstAutumn: { range: '20 以内加减与凑十', example: ['8 + 7', '15'],
-    tiers: [[withinTen], [teens], [bridgeTen], [makeTen], [chainTwenty]] },
-  firstSpring: { range: '退位减法、百以内加减', example: ['14 − 6', '8'],
-    tiers: [[tens, withinTwenty], [chainTwenty], [carry], [firstMix], [firstFinal]] },
-  secondAutumn: { range: '百以内加减、表内乘法', example: ['7 × 8', '56'],
-    tiers: [[carry], [twoDigits], [times, twoDigits], [chainHundred], [tableMix, chainHundred]] },
-  secondSpring: { range: '表内乘除、两步混合', example: ['54 ÷ 6', '9'],
-    tiers: [[twoDigits], [tables], [chainHundred], [tableMix], [tableOrder]] },
-  thirdAutumn: { range: '整十数、多位数乘一位数', example: ['23 × 3', '69'],
-    tiers: [[tables, twoDigits], [roundNumbers], [tableOrder], [multiply], [mixed]] },
-  thirdSpring: { range: '多位数乘除与两步运算', example: ['84 ÷ 6', '14'],
-    tiers: [[roundNumbers], [multiply], [divide], [mixed], [twoFactors, brackets]] },
-  fourthAutumn: { range: '两位数乘除与混合运算', example: ['144 ÷ 12', '12'],
-    tiers: [[multiply, divide], [divideByTens], [twoFactors], [brackets], [largeMix]] },
-  fourthSpring: { range: '四则混合与运算律', example: ['25 × 16', '400'],
-    tiers: [[divideByTens], [twoFactors], [brackets], [distribute], [largeMix, cleverMix]] },
-  fifth: { range: '小数乘除与巧算', example: ['2.5 × 8', '20'],
-    tiers: [[decimalSum, decimalWarmUp], [decimalProduct], [decimalTrick], [decimalMix], [decimalFinal, cleverMix]] },
-  sixth: { range: '分数、百分数与混合运算', example: ['80 × 25%', '20'],
-    tiers: [[decimalWarmUp], [fraction], [percent], [fractionMix], [percentMix, decimalFinal]] },
-  seventh: { range: '有理数、绝对值与乘方', example: ['(−6)²', '36'],
-    tiers: [[signed], [signedProducts, absolute], [powers], [signedMix], [squareMix, powerFinal]] },
-  senior: { range: '幂、平方根与平方差', example: ['√81 + 5²', '34'],
-    tiers: [[signedProducts, absolute], [powers, roots], [signedMix, squareMix], [rootMix, powerFinal], [identities, radicalFinal]] },
-} satisfies Record<string, Track>;
+// 学制和年级只用于确定学段。每个学段使用一套固定的五档模板。
+const tracks: Record<Stage['id'], Track> = {
+  primary: {
+    range: '整数四则、小数、分数与百分数', example: ['8 + 7', '15'],
+    tiers: [
+      [withinTen, teens, bridgeTen, withinTwenty],
+      [makeTen, chainTwenty, tens, carry, twoDigits, firstMix, firstFinal, chainHundred],
+      [tables, tableMix, tableOrder, roundNumbers, multiply, divide],
+      [mixed, twoFactors, divideByTens, brackets, distribute, largeMix, cleverMix, decimalSum, decimalWarmUp],
+      [decimalProduct, decimalTrick, decimalMix, decimalFinal, fraction, percent, fractionMix, percentMix],
+    ],
+  },
+  junior: {
+    range: '有理数、乘方、平方根与平方差', example: ['6 − (−15)', '21'],
+    tiers: [
+      [signed],
+      [signedProducts, absolute],
+      [powers, roots],
+      [signedMix, squareMix, powerFinal, rootMix],
+      [identities, radicalFinal],
+    ],
+  },
+};
 
-export function trackFor(stage: Stage, grade = '', term = '上册', schoolSystem = '六三制'): Track {
-  const spring = term.includes('下');
-  const year = /^初/.test(grade) ? 6 + gradeNumber(grade.slice(1)) : gradeNumber(grade);
-  const fiveFour = schoolSystem === '五四制';
-  // 跨学段时，向下取小学毕业年级，向上取初中起始年级。
-  if (stage.id === 'junior') {
-    if (fiveFour && year <= 6) return tracks.sixth;
-    return year <= 7 ? tracks.seventh : tracks.senior;
-  }
-  switch (year) {
-    case 1: return spring ? tracks.firstSpring : tracks.firstAutumn;
-    case 2: return spring ? tracks.secondSpring : tracks.secondAutumn;
-    case 3: return spring ? tracks.thirdSpring : tracks.thirdAutumn;
-    case 4: return spring ? tracks.fourthSpring : tracks.fourthAutumn;
-    case 5: return tracks.fifth;
-    default: return fiveFour ? tracks.fifth : tracks.sixth;
-  }
+export function trackFor(stage: Stage): Track {
+  return tracks[stage.id];
 }
 
 // 单步加法、乘法交换两个数仍算同一道。复合式保留运算顺序。
@@ -374,14 +366,14 @@ export function questionKey(prompt: string) {
 function makePointPools(patterns: Pattern[]) {
   const groups = new Map<string, Calculation[]>();
   const keys = new Set<string>();
-  const add: Add = (pointId, prompt, result) => {
+  const add: Add = (pointId, prompt, result, opener = false) => {
     const point = mathPoints.get(pointId);
     if (!point) throw new Error('未找到速算知识点 ' + pointId);
     const key = questionKey(prompt);
     if (keys.has(key) || !Number.isInteger(result) || result < 0 || result > 999) return;
     keys.add(key);
     const group = groups.get(pointId) ?? [];
-    group.push({ ...point, prompt, answer: String(result) });
+    group.push({ ...point, prompt, answer: String(result), opener });
     groups.set(pointId, group);
   };
   for (const pattern of patterns) {
@@ -392,7 +384,8 @@ function makePointPools(patterns: Pattern[]) {
   return [...groups.values()];
 }
 
-export function createDeck(stage: Stage, previous: string[] = [], track = trackFor(stage)) {
+export function createDeck(stage: Stage, previous: string[] = []) {
+  const track = trackFor(stage);
   const seen = new Set<string>();
   const avoid = new Set(previous.map(questionKey));
   let last = questionKey(previous[0] || '');
@@ -410,7 +403,16 @@ export function createDeck(stage: Stage, previous: string[] = [], track = trackF
     if (difficulty !== level) {
       level = difficulty;
       bank = makePointPools(track.tiers[level]);
+      // 每次进入一档（含重开、升档和降档）都从该档基础题中选一道。
+      const starters = bank.flat().filter(q => q.opener && questionKey(q.prompt) !== last);
+      const unused = starters.filter(q => !seen.has(questionKey(q.prompt)));
+      const fresh = unused.filter(q => !avoid.has(questionKey(q.prompt)));
+      const choices = fresh.length ? fresh : unused.length ? unused : starters;
+      const first = choices[Math.floor(Math.random() * choices.length)];
+      last = questionKey(first.prompt);
+      seen.add(last);
       refill(true);
+      return first;
     }
     // 当前档位耗尽时只放开这一档的限制，下一档继续避开上局的题。
     if (!pools.length) refill(false);
