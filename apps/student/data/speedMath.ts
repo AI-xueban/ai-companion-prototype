@@ -2,7 +2,7 @@ import primaryMath from './learning-books/point-trees/math3.json' with { type: '
 import juniorMath from './learning-books/point-trees/math.json' with { type: 'json' };
 
 export const seconds = 60;
-export const bonusSeconds = 5;
+export const bonusSeconds = 2;
 
 // 以判题时刻为准，不能在准备阶段或归零后抢答，也不积攒超出上限的时间。
 export function deadlineAfterAnswer(deadline: number, now: number, right: boolean) {
@@ -11,13 +11,11 @@ export function deadlineAfterAnswer(deadline: number, now: number, right: boolea
   return right ? Math.min(cap, deadline + bonusSeconds * 1000) : deadline;
 }
 
-export const demoPlayers = [
-  { name: '林小雨', score: 3150 }, { name: '张子轩', score: 2400 },
-  { name: '陈晨', score: 1550 }, { name: '许乐乐', score: 720 },
-];
 export const phases = ['热身', '加速', '高能', '冲刺'];
 export const phaseIndex = (left: number) => left > 40 ? 0 : left > 20 ? 1 : left > 10 ? 2 : 3;
-export const points = (streak: number) => streak >= 20 ? 200 : streak >= 10 ? 150 : streak >= 5 ? 120 : 100;
+export const basePoints = 10;
+export const multiplier = (streak: number) => streak >= 20 ? 2 : streak >= 10 ? 1.5 : streak >= 5 ? 1.2 : 1;
+export const points = (streak: number) => basePoints * multiplier(streak);
 export const milestones = new Map([[5, '太棒了！'], [10, '势不可挡！'], [20, '速算之王！']]);
 export const initialScore = { correct: 0, total: 0, streak: 0, longest: 0, score: 0 };
 export type Score = typeof initialScore;
@@ -30,9 +28,7 @@ export function scoreAnswer(prev: Score, right: boolean): Score {
 }
 
 export const stages = [
-  { id: 'lower', name: '小学低段' },
-  { id: 'middle', name: '小学中段' },
-  { id: 'upper', name: '小学高段' },
+  { id: 'primary', name: '小学' },
   { id: 'junior', name: '初中' },
 ] as const;
 export type Stage = typeof stages[number];
@@ -42,14 +38,13 @@ function gradeNumber(grade: string) {
   return '一二三四五六七八九'.indexOf(label[0]) + 1 || Number.parseInt(label, 10) || 3;
 }
 
-export function defaultStage(grade: string, junior: boolean): Stage {
-  if (junior || /^初/.test(grade)) return stages[3];
-  const year = gradeNumber(grade);
-  return stages[year <= 2 ? 0 : year <= 4 ? 1 : year <= 6 ? 2 : 3];
+export function defaultStage(grade: string, schoolSystem = '六三制'): Stage {
+  const firstJuniorYear = schoolSystem === '五四制' ? 6 : 7;
+  return /^初/.test(grade) || gradeNumber(grade) >= firstJuniorYear ? stages[1] : stages[0];
 }
 
 // 每档单独统计连续表现，换档不影响整局的积分连击。
-const promoteAfter = [3, 3, 4, 4] as const;
+const promoteAfter = [5, 5, 6, 6] as const;
 export const initialDifficulty = { level: 0, rightRun: 0, wrongRun: 0 };
 export function nextDifficulty(prev: typeof initialDifficulty, right: boolean) {
   const { level } = prev;
@@ -58,7 +53,7 @@ export function nextDifficulty(prev: typeof initialDifficulty, right: boolean) {
   if (level < promoteAfter.length && rightRun >= promoteAfter[level]) {
     return { ...initialDifficulty, level: level + 1 };
   }
-  if (wrongRun >= 3) return { ...initialDifficulty, level: level - 1 };
+  if (wrongRun >= 2) return { ...initialDifficulty, level: level - 1 };
   return { level, rightRun, wrongRun };
 }
 
@@ -346,22 +341,22 @@ const tracks = {
     tiers: [[signedProducts, absolute], [powers, roots], [signedMix, squareMix], [rootMix, powerFinal], [identities, radicalFinal]] },
 } satisfies Record<string, Track>;
 
-export function trackFor(stage: Stage, grade = '', term = '上册', junior = false): Track {
+export function trackFor(stage: Stage, grade = '', term = '上册', schoolSystem = '六三制'): Track {
   const spring = term.includes('下');
   const year = /^初/.test(grade) ? 6 + gradeNumber(grade.slice(1)) : gradeNumber(grade);
-  // 跨学段体验时采用目标学段的基础年级，向下复习则采用该学段的毕业年级。
-  switch (stage.id) {
-    case 'lower':
-      if (year === 1) return spring ? tracks.firstSpring : tracks.firstAutumn;
-      return year === 2 && !spring ? tracks.secondAutumn : tracks.secondSpring;
-    case 'middle':
-      if (year <= 3) return year === 3 && spring ? tracks.thirdSpring : tracks.thirdAutumn;
-      return year === 4 && !spring ? tracks.fourthAutumn : tracks.fourthSpring;
-    case 'upper':
-      return year <= 5 ? tracks.fifth : tracks.sixth;
-    case 'junior':
-      if (junior && year === 6) return tracks.sixth;
-      return year <= 7 ? tracks.seventh : tracks.senior;
+  const fiveFour = schoolSystem === '五四制';
+  // 跨学段时，向下取小学毕业年级，向上取初中起始年级。
+  if (stage.id === 'junior') {
+    if (fiveFour && year <= 6) return tracks.sixth;
+    return year <= 7 ? tracks.seventh : tracks.senior;
+  }
+  switch (year) {
+    case 1: return spring ? tracks.firstSpring : tracks.firstAutumn;
+    case 2: return spring ? tracks.secondSpring : tracks.secondAutumn;
+    case 3: return spring ? tracks.thirdSpring : tracks.thirdAutumn;
+    case 4: return spring ? tracks.fourthSpring : tracks.fourthAutumn;
+    case 5: return tracks.fifth;
+    default: return fiveFour ? tracks.fifth : tracks.sixth;
   }
 }
 
