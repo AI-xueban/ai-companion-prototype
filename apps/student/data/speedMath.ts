@@ -46,6 +46,11 @@ export function defaultStage(grade: string, schoolSystem = '六三制'): Stage {
 // 每档单独统计连续表现，换档不影响整局的积分连击。
 const promoteAfter = [5, 5, 6, 6] as const;
 export const initialDifficulty = { level: 0, rightRun: 0, wrongRun: 0 };
+export function resumeDifficulty(level: number) {
+  return Number.isInteger(level) && level >= 0 && level <= promoteAfter.length
+    ? { ...initialDifficulty, level } : initialDifficulty;
+}
+
 export function nextDifficulty(prev: typeof initialDifficulty, right: boolean) {
   const { level } = prev;
   const rightRun = right && level < promoteAfter.length ? prev.rightRun + 1 : 0;

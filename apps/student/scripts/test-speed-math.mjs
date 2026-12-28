@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import primaryMath from '../data/learning-books/point-trees/math3.json' with { type: 'json' };
 import juniorMath from '../data/learning-books/point-trees/math.json' with { type: 'json' };
-import { defaultStage, stages, createDeck, initialDifficulty, nextDifficulty, questionKey, trackFor, deadlineAfterAnswer, phaseIndex, scoreAnswer, initialScore, multiplier, points } from '../data/speedMath.ts';
+import { defaultStage, stages, createDeck, initialDifficulty, resumeDifficulty, nextDifficulty, questionKey, trackFor, deadlineAfterAnswer, phaseIndex, scoreAnswer, initialScore, multiplier, points } from '../data/speedMath.ts';
 import { getSpeedMathBoard, readStageRecord, updateRecord } from '../data/speedMathLeaderboard.ts';
 
 const empty = { score: 0, bestStreak: 0 };
@@ -51,6 +51,13 @@ assert.equal(trackFor(primary, '八年级'), trackFor(primary, '六年级'));
 assert.equal(trackFor(primary, '八年级', '上册', '五四制'), trackFor(primary, '五年级'));
 assert.equal(trackFor(junior, '四年级'), trackFor(junior, '七年级'));
 assert.equal(trackFor(junior, '四年级', '下册', '五四制'), trackFor(primary, '六年级'));
+for (const level of [0, 1, 2, 3, 4]) {
+  assert.deepEqual(resumeDifficulty(level), { level, rightRun: 0, wrongRun: 0 });
+}
+for (const bad of [-1, 5, 1.5, NaN]) assert.deepEqual(resumeDifficulty(bad), initialDifficulty);
+const promoted = nextDifficulty({ level: 1, rightRun: 4, wrongRun: 0 }, true);
+const demoted = nextDifficulty({ level: 3, rightRun: 0, wrongRun: 1 }, false);
+for (const end of [promoted, demoted]) assert.deepEqual(resumeDifficulty(end.level), { level: 2, rightRun: 0, wrongRun: 0 });
 const oldRecords = new Map([
   ['points:primary:甲', 70], ['points:lower:甲', 90], ['middle:甲', 1300],
   ['streak:upper:甲', 7], ['points:junior:甲', 160], ['points:primary:乙', 200],
@@ -59,6 +66,15 @@ const read = key => oldRecords.get(key) ?? 0;
 assert.deepEqual(readStageRecord(primary, '甲', read), { score: 130, bestStreak: 7 });
 assert.deepEqual(readStageRecord(junior, '甲', read), { score: 160, bestStreak: 0 });
 assert.deepEqual(readStageRecord(primary, '乙', read), { score: 200, bestStreak: 0 });
+
+// 同一学生通过修改年级往返跨学段，首次使用空记录，返回时恢复各自成绩。
+const byGrade = grade => readStageRecord(defaultStage(grade), '乙', read);
+assert.deepEqual(byGrade('六年级'), { score: 200, bestStreak: 0 });
+assert.deepEqual(byGrade('七年级'), empty);
+oldRecords.set('points:junior:乙', 52);
+oldRecords.set('streak:junior:乙', 5);
+assert.deepEqual(byGrade('六年级'), { score: 200, bestStreak: 0 });
+assert.deepEqual(byGrade('七年级'), { score: 52, bestStreak: 5 });
 
 // 用独立的算式求值复核每一档。只解析本地生成器输出的数字和运算符。
 function calculate(prompt) {

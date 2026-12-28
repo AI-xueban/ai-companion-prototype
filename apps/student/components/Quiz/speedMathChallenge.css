@@ -108,11 +108,11 @@
 .sm-logo {display:block;width:100%;filter:drop-shadow(0 .6cqw .55cqw #14269488)}
 .sm-logo>svg {display:block;width:100%;overflow:visible}
 .sm-logo text {font:1000 96px "Microsoft YaHei",sans-serif;letter-spacing:1px}
-.sm-lobby .sm-bar .sm-choose {
-  width:auto;min-width:16cqw;padding:0 1.8cqw;gap:.8cqw;white-space:nowrap;font-size:2cqw;
+.sm-current-stage {
+  background:#dcf1ff;color:#135da3;font-size:1.95cqw;line-height:1.75;font-weight:800;
+  border-radius:3cqw;padding:0 1.15cqw;white-space:nowrap;
 }
-.sm-choose b {font-size:2.35cqw;color:#006cbf;line-height:1.25}
-.sm-lobby .sm-bar .sm-choose svg {width:2.7cqw;height:2.7cqw}
+.sm-lobby .sm-bar>b .sm-current-stage {margin-left:-1cqw;margin-right:.4cqw}
 .sm-launch .sm-actions {flex-direction:column;width:100%;gap:2.65cqw}
 .speed-math .sm-start {
   position:relative;overflow:hidden;background:linear-gradient(#fff57a,#ffcf04 65%,#ff9b0c);
@@ -141,29 +141,6 @@
   padding:0 .85em;border-radius:999px;background:#d8edff;color:#15599c;
 }
 .sm-result .sm-stage-badge {top:3.5cqw;left:3cqw;font-size:2cqw}
-.sm-board[data-panel="stage"] {
-  width:min(510px,88%);padding:17px 24px 29px;
-  background:linear-gradient(#d8f5ff,#f3fbff 34%,#e7f6ff);
-}
-.sm-board[data-panel="stage"] h2 {font-size:26px;line-height:38px;margin:0 0 23px}
-.sm-bands {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:21px 16px}
-.sm-bands button {
-  position:relative;height:clamp(68px,10cqw,86px);padding:0;border-radius:20px;
-  color:#185999;font-size:clamp(18px,3cqw,23px);font-weight:900;
-  background:linear-gradient(white,#f5fbff);border:2px solid #c0e2fb;
-  box-shadow:inset 0 -4px #e7f5ff,0 4px #b6d8f4;
-}
-.sm-bands button[aria-pressed=true] {
-  background:linear-gradient(#159ff7,#106de0);border-color:#0f81ee;
-  box-shadow:inset 0 3px #64caff,0 4px #1159bd;color:white;text-shadow:0 2px #0057be;
-}
-.sm-bands button>svg {position:absolute;right:7px;top:6px}
-.sm-bands small {
-  position:absolute;top:-12px;left:11px;display:flex;align-items:center;gap:4px;
-  padding:2px 10px;font-size:14px;font-weight:900;line-height:19px;text-shadow:none;
-  background:linear-gradient(#fff090,#ffca36);color:#884000;border:2px solid white;
-  border-radius:16px;box-shadow:0 2px 4px #83520b29;
-}
 .speed-math .sm-bar .sm-help svg {width:3.35cqw;height:3.35cqw}
 .sm-round .sm-bar {gap:1cqw}
 .sm-round[inert] .sm-arena,.sm-round[inert] .sm-ready {visibility:hidden}
@@ -212,20 +189,13 @@
   opacity:1;transform:none;
 }
 .speed-math .challenge-board-title {
-  position:relative;flex:none;flex-direction:column;align-items:center;gap:.95cqw;margin-bottom:1.3cqh;
+  position:relative;flex:none;justify-content:center;align-items:center;margin-bottom:1.8cqh;
 }
 .speed-math .challenge-board-title .sm-logo {filter:drop-shadow(0 .32cqw .25cqw #35179b66)}
 .speed-math .challenge-board-title .sm-logo svg {width:auto;height:5.4cqw}
-.sm-board-stages {
-  display:flex;padding:.3cqw;border-radius:4cqw;background:#e1f6ff;
-  border:.2cqw solid white;box-shadow:0 .32cqw .55cqw #0861a72e;
-}
-.speed-math .sm-board-stages button {
-  width:10.5cqw;height:4cqw;padding:0;border-radius:3cqw;background:none;box-shadow:none;
-  color:#195999;font-size:1.88cqw;font-weight:800;
-}
-.speed-math .sm-board-stages button[aria-pressed=true] {
-  color:white;background:linear-gradient(#228afb,#1261d8);box-shadow:0 .18cqw .4cqw #0652c443;
+.speed-math .challenge-board-title .sm-current-stage {
+  position:absolute;left:0;top:50%;transform:translateY(-50%);
+  line-height:2;padding:0 2.1cqw;background:#e1f6ff;border:.2cqw solid white;
 }
 .speed-math .challenge-board-title>button {
   position:absolute;top:.2cqw;right:0;width:4.95cqw;height:4.95cqw;

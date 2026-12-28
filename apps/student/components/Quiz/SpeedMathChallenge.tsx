@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, CircleHelp, PenLine, ChevronLeft, ChevronDown, GraduationCap, Play, Star, X, CheckCircle2, Flame, Timer, Trophy, Volume2, VolumeX } from 'lucide-react';
+import { ArrowLeft, CircleHelp, PenLine, ChevronLeft, Play, Star, X, Flame, Timer, Trophy, Volume2, VolumeX } from 'lucide-react';
 import { defaultStage, trackFor, stages, type Stage, type Track, createDeck, deadlineAfterAnswer, bonusSeconds, initialScore, milestones, phaseIndex, points, multiplier,
-  initialDifficulty, nextDifficulty, scoreAnswer, seconds, type Score } from '../../data/speedMath';
+  resumeDifficulty, nextDifficulty, scoreAnswer, seconds, type Score } from '../../data/speedMath';
 import { ChallengeLeaderboard } from './ChallengeLeaderboard';
 import type { BoardCache, BoardMetric } from '../../data/challengeLeaderboard';
 import { getSpeedMathBoard, readStageRecord, updateRecord, type SpeedMathRecord } from '../../data/speedMathLeaderboard';
@@ -137,24 +137,25 @@ function useAnswerSound(audio: AudioContext | null) {
   }, [audio]);
 }
 
-function startDeck(stage: Stage, track: Track, key: string) {
+function startDeck(stage: Stage, track: Track, key: string, levelKey: string) {
   let previous: string[] = [];
   try {
     const saved = JSON.parse(localStorage.getItem(key) || '[]');
     if (Array.isArray(saved)) previous = saved;
   } catch { /* 无有效记录时从完整题库开始 */ }
   const deck = createDeck(stage, previous, track);
-  return { deck, first: deck.draw(initialDifficulty.level) };
+  const startingDifficulty = resumeDifficulty(readBest(levelKey));
+  return { deck, first: deck.draw(startingDifficulty.level), startingDifficulty };
 }
 
 type PanelProps = {
-  kind: 'stage' | 'rules' | 'exit';
+  kind: 'rules' | 'exit';
   close: () => void;
   children: React.ReactNode;
 };
 
 function SpeedMathPanel({ kind, close, children }: PanelProps) {
-  const title = { rules: '闯关规则', stage: '选择学段', exit: '确定退出闯关吗？' }[kind];
+  const title = { rules: '闯关规则', exit: '确定退出闯关吗？' }[kind];
   return <div className="sm-shade" onClick={event => {
     if (event.target === event.currentTarget) close();
   }} onKeyDown={event => {
@@ -215,13 +216,13 @@ function useSpeedMathRules(deadline?: React.RefObject<number>) {
 }
 
 type RoundProps = {
-  historyKey: string;
+  historyKey: string; levelKey: string;
   stage: Stage; track: Track; onFinish: (score: Score) => void; exit: () => void;
   audio: AudioContext | null; soundButton: React.ReactNode;
 };
 
-function TimedRound({ stage, track, historyKey, onFinish, exit, audio, soundButton }: RoundProps) {
-  const [{ deck, first }] = useState(() => startDeck(stage, track, historyKey));
+function TimedRound({ stage, track, historyKey, levelKey, onFinish, exit, audio, soundButton }: RoundProps) {
+  const [{ deck, first, startingDifficulty }] = useState(() => startDeck(stage, track, historyKey, levelKey));
   const deadline = useRef(Date.now() + (seconds + 3) * 1000);
   const rules = useSpeedMathRules(deadline);
   const quit = useSpeedMathPanel(deadline);
@@ -243,7 +244,7 @@ function TimedRound({ stage, track, historyKey, onFinish, exit, audio, soundButt
   }, [deck, historyKey, ready]);
   const finish = useRef(onFinish);
   const latest = useRef(initialScore);
-  const difficulty = useRef(initialDifficulty);
+  const difficulty = useRef(startingDifficulty);
   const locked = useRef(false);
   useEffect(() => { finish.current = onFinish; }, [onFinish]);
   useEffect(() => {
@@ -279,12 +280,17 @@ function TimedRound({ stage, track, historyKey, onFinish, exit, audio, soundButt
     setLeft(Math.ceil((end - now) / 1000));
     setBonus(right ? (end - now === seconds * 1000 ? '已回满' : '+' + bonusSeconds + ' 秒') : '');
     const next = scoreAnswer(latest.current, right);
-    difficulty.current = nextDifficulty(difficulty.current, right);
+    const adjusted = nextDifficulty(difficulty.current, right);
+    // 换档时立即保存，即使在判题反馈中退出也能从新档位开始。
+    if (adjusted.level !== difficulty.current.level) {
+      try { localStorage.setItem(levelKey, String(adjusted.level)); } catch { /* 仍按本局档位出题 */ }
+    }
+    difficulty.current = adjusted;
     latest.current = next;
     setScore(next);
     setFeedback(right ? 'right' : 'wrong');
     playAnswer(right);
-  }, [playAnswer, question]);
+  }, [playAnswer, question, levelKey]);
 
   const changeTime = milestones.has(score.streak) ? 600 : 280;
   useEffect(() => {
@@ -343,7 +349,7 @@ function TimedRound({ stage, track, historyKey, onFinish, exit, audio, soundButt
       <div>当前连对<b>{streak} 题</b></div>
       <div>累计答对<b>{score.correct} 题</b></div>
     </div>
-    <p>{ready ? '退出后将返回速算首页，再次开始会重新倒数。' : '现在退出，本局进度和成绩都不会保存。'}</p>
+    <p>{ready ? '退出后将返回速算首页，再次开始会重新倒数。' : '退出后保留当前难度，本局成绩不计入榜单。'}</p>
     <div className="sm-actions">
       <button onClick={exit}>确认退出</button>
       <button className="sm-start" onClick={quit.close}>继续闯关</button>
@@ -423,27 +429,25 @@ type Props = { player: string; grade?: string; term?: string; schoolSystem?: str
 
 export function SpeedMathChallenge({ player, grade = '', term, schoolSystem, onClose }: Props) {
   const prefix = 'ai-companion:speed-math:v3:';
-  const recommendedStage = defaultStage(grade, schoolSystem);
-  const [stage, setStage] = useState(recommendedStage);
+  const stage = defaultStage(grade, schoolSystem);
   const track = trackFor(stage, grade, term, schoolSystem);
   const scorePrefix = prefix + 'points:';
-  const historyKey = prefix + 'questions:' + stage.id + ':' + player;
+  const scope = stage.id + ':' + player;
+  const historyKey = prefix + 'questions:' + scope;
+  const levelKey = prefix + 'level:' + scope;
   const [records, setRecords] = useState(() => Object.fromEntries(
     stages.map(item => [item.id, readStageRecord(item, player, key => readBest(prefix + key))] as const)));
   const record: SpeedMathRecord = records[stage.id];
   const best = record.score;
-  // 榜单仅用于查看，独立于当前闯关的出题学段。
-  const [boardStage, setBoardStage] = useState(stage);
-  const boardRecord = records[boardStage.id];
   const boardCaches = useRef<Record<string, BoardCache>>({});
-  const cache = boardCaches.current[boardStage.id] ??= {};
+  const cache = boardCaches.current[stage.id] ??= {};
   const loadBoard = useCallback((metric: BoardMetric) =>
-    getSpeedMathBoard(boardStage, player, boardRecord, metric), [boardStage, player, boardRecord]);
+    getSpeedMathBoard(stage, player, record, metric), [stage, player, record]);
   const [screen, show] = useState<'home' | 'play' | 'result'>('home');
-  const [panel, setPanel] = useState<'board' | 'stage' | null>(null);
+  const [boardOpen, setBoardOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement | null>(null);
   function closePanel() {
-    setPanel(null);
+    setBoardOpen(false);
     requestAnimationFrame(() => trigger.current?.focus());
   }
   const [result, setResult] = useState(initialScore);
@@ -454,10 +458,6 @@ export function SpeedMathChallenge({ player, grade = '', term, schoolSystem, onC
   const ctx = useSpeedMathAudio(sound, home);
   const boardTitle = '积分榜单';
 
-  function choose(item: Stage) {
-    setStage(item);
-    closePanel();
-  }
   function start() {
     show('play');
   }
@@ -465,11 +465,10 @@ export function SpeedMathChallenge({ player, grade = '', term, schoolSystem, onC
     setPrevious(best);
     setResult(score);
     const next = updateRecord(record, score);
-    const key = stage.id + ':' + player;
     setRecords(prev => ({ ...prev, [stage.id]: next }));
     try {
-      if (next.score > best) localStorage.setItem(scorePrefix + key, String(next.score));
-      if (next.bestStreak > record.bestStreak) localStorage.setItem(prefix + 'streak:' + key, String(next.bestStreak));
+      if (next.score > best) localStorage.setItem(scorePrefix + scope, String(next.score));
+      if (next.bestStreak > record.bestStreak) localStorage.setItem(prefix + 'streak:' + scope, String(next.bestStreak));
     } catch { /* 存储不可用时本次仍显示新纪录 */ }
     if (sound) [523, 659, 784, 1046].forEach((note, i) => tone(ctx.current, note, .25, i * .11));
     show('result');
@@ -479,29 +478,22 @@ export function SpeedMathChallenge({ player, grade = '', term, schoolSystem, onC
   }}>{sound ? <Volume2 size={21}/> : <VolumeX size={21}/>}</button>;
   const actions = <div className="sm-actions">
     <button className="sm-start" onClick={start}>{home ? '开始闯关' : '再来一局'}{home && <Play size={25} fill="currentColor"/>}</button>
-    <button className="sm-ranking" aria-haspopup="dialog" aria-expanded={panel === 'board'} onClick={event => {
+    <button className="sm-ranking" aria-haspopup="dialog" aria-expanded={boardOpen} onClick={event => {
       trigger.current = event.currentTarget;
-      setBoardStage(stage);
-      setPanel('board');
+      setBoardOpen(true);
     }}>{home && <Trophy size={24} strokeWidth={2.5} color="#e68b00" fill="#ffd533"/>}{boardTitle}</button>
   </div>;
 
   return <section className="speed-math" data-screen={screen} role="dialog" aria-label="速算闯关">
-    {screen === 'play' ? <TimedRound stage={stage} track={track} historyKey={historyKey} onFinish={finish} exit={() => show('home')}
+    {screen === 'play' ? <TimedRound key={scope} stage={stage} track={track} historyKey={historyKey} levelKey={levelKey} onFinish={finish} exit={() => show('home')}
       audio={sound ? ctx.current : null} soundButton={soundButton}/> : <>
-      <div className="sm-lobby" data-cover={home} inert={panel !== null || rules.open}>
+      <div className="sm-lobby" data-cover={home} inert={boardOpen || rules.open}>
         {home && <MathPartyScene/>}
         <div className="sm-bar">
           <button aria-label={home ? '返回首页' : '返回速算闯关'} onClick={home ? onClose : () => show('home')}>
             <ChevronLeft strokeWidth={3.5}/>
           </button>
-          {home && <b><Star size={21} fill="#ffcf28" color="#f19800"/> 个人最佳 <strong>{best}</strong> 分</b>}
-          {home && <button className="sm-choose" aria-label={`切换学段，当前${stage.name}`} aria-haspopup="dialog" onClick={event => {
-            trigger.current = event.currentTarget;
-            setPanel('stage');
-          }}>
-            <GraduationCap size={23} strokeWidth={2.6}/><b>{stage.name}</b><ChevronDown size={21} strokeWidth={3}/>
-          </button>}
+          {home && <b><span className="sm-current-stage">{stage.name}</span><Star size={21} fill="#ffcf28" color="#f19800"/> 个人最佳 <strong>{best}</strong> 分</b>}
           {home && rules.button}
           {soundButton}
         </div>
@@ -521,24 +513,12 @@ export function SpeedMathChallenge({ player, grade = '', term, schoolSystem, onC
           {actions}
         </div>}
       </div>
-      <ChallengeLeaderboard player={player} open={panel === 'board'} close={closePanel}
+      <ChallengeLeaderboard player={player} open={boardOpen} close={closePanel}
         cache={cache} load={loadBoard} firstMetric="score" singleMetric pinMine title={boardTitle}
-        titleArt={<SpeedMathTitle title={boardTitle}/>} scoreLabel={boardStage.name + '积分榜'} scoreUnit="分"
+        titleArt={<SpeedMathTitle title={boardTitle}/>} scoreLabel={stage.name + '积分榜'} scoreUnit="分"
         scoreColumnLabel="单局最高分"
-        badge={<div className="sm-board-stages" role="group" aria-label="榜单学段">
-          {stages.map(item => <button key={item.id} aria-pressed={item.id === boardStage.id}
-            onClick={() => setBoardStage(item)}>{item.name}</button>)}
-        </div>}/>
+        badge={<span className="sm-current-stage">{stage.name}</span>}/>
       {rules.dialog}
-      {panel === 'stage' && <SpeedMathPanel kind="stage" close={closePanel}>
-        <div className="sm-bands">
-          {stages.map(item => <button key={item.id} aria-pressed={stage.id === item.id} onClick={() => choose(item)}>
-            <span>{item.name}</span>
-            {item.id === recommendedStage.id && <small><Star aria-hidden="true" size={14} fill="currentColor"/>推荐</small>}
-            {stage.id === item.id && <CheckCircle2 aria-hidden="true" size={24} color="#1276dc" fill="white"/>}
-          </button>)}
-        </div>
-      </SpeedMathPanel>}
     </>}
   </section>;
 }
