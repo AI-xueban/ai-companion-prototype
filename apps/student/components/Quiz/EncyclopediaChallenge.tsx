@@ -236,7 +236,7 @@ export function EncyclopediaChallenge({ player, onClose }: { player: string; onC
         aria-labelledby="enc-exit-title" aria-describedby="enc-exit-description">
         <h2 id="enc-exit-title">确认退出答题？</h2>
         <p id="enc-exit-description">{streak > 0
-          ? <>答题进度会自动保存，当前连对 <b>{streak}</b> 题也会保留。</>
+          ? <>答题进度会自动保存，当前连对 <b>{streak}</b> 题会保留。</>
           : '退出后会自动保存答题进度和当前连对题数。'}</p>
         <div>
           <button onClick={backToCover}>确认退出</button>
