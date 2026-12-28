@@ -11,8 +11,8 @@ import './encyclopediaChallenge.css';
 const awardHoldMs = 2000;
 const awardCollectMs = 420;
 
-function AwardCelebration({ awards }: { awards: EncyclopediaMedal[] }) {
-  return <div className="enc-award-layer" role="status" aria-atomic="true" style={{
+function AwardCelebration({ awards, paused }: { awards: EncyclopediaMedal[]; paused: boolean }) {
+  return <div className="enc-award-layer" role="status" aria-atomic="true" aria-hidden={paused} style={{
     '--hold': awardHoldMs + 'ms', '--collect': awardCollectMs + 'ms',
   } as React.CSSProperties}>
     <div className="enc-win-medals">
@@ -98,6 +98,7 @@ export function EncyclopediaChallenge({ player, onClose }: { player: string; onC
   const [confirmingExit, setConfirmingExit] = useState(false);
   const backButton = useRef<HTMLButtonElement>(null);
   const paused = disconnected || confirmingExit;
+  const remainingMs = useRef(0);
 
   useEffect(() => {
     const pause = () => { if (playing) setDisconnected(true); };
@@ -132,10 +133,14 @@ export function EncyclopediaChallenge({ player, onClose }: { player: string; onC
 
   useEffect(() => {
     if (!playing || !isCorrect || paused) return;
-    // 悬浮奖牌收起后再开放下一题，普通答对沿用快速切题。
-    const timer = window.setTimeout(advance, earned ? awardHoldMs + awardCollectMs : 650);
-    return () => window.clearTimeout(timer);
-  }, [playing, isCorrect, advance, paused, earned]);
+    // 断网或确认退出时，切题倒计时与颁奖动画一起暂停。
+    const started = performance.now();
+    const timer = window.setTimeout(advance, remainingMs.current);
+    return () => {
+      window.clearTimeout(timer);
+      remainingMs.current = Math.max(0, remainingMs.current - (performance.now() - started));
+    };
+  }, [playing, isCorrect, advance, paused]);
 
   useEffect(() => {
     if (!celebratingStreak || paused) return;
@@ -164,6 +169,7 @@ export function EncyclopediaChallenge({ player, onClose }: { player: string; onC
     const next = applyAnswer(progress, correct);
     const extended = next.streak > streak;
     const awards = newMedals(progress, next);
+    remainingMs.current = awards.length ? awardHoldMs + awardCollectMs : 650;
     // 一次作答只播一个提示，同题解锁多枚奖牌也只庆祝一次。
     music.playEffect(awards.length ? 'medal' : correct ? 'correct' : 'wrong');
     setResult({ choice: option, scored: next.total > total, extended, awards });
@@ -174,7 +180,7 @@ export function EncyclopediaChallenge({ player, onClose }: { player: string; onC
   }
 
   return <section className="enc-game" role="dialog" aria-label="百问百科">
-    {earned && !paused && <AwardCelebration awards={result.awards}/>}
+    {earned && <AwardCelebration awards={result.awards} paused={paused}/>}
     <div inert={paused || earned} className="enc-stage">
     {!playing || !question ? <EncyclopediaExplore boardCache={boardCache} intro={!question} canResume={canResume || !!question} total={total} bestStreak={bestStreak}
       clearMedals={clearMedals} musicButton={musicButton} close={onClose} start={start} player={player} /> : <>

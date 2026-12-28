@@ -122,6 +122,10 @@
   100% {opacity:0;transform:translateY(46cqh) scale(.03)}
 }
 @keyframes enc-award-out {to {opacity:0}}
+.enc-award-layer[aria-hidden=true] {visibility:hidden;pointer-events:none}
+.enc-award-layer[aria-hidden=true],
+.enc-award-layer[aria-hidden=true] *,
+.enc-award-layer[aria-hidden=true] *::after {animation-play-state:paused}
 @media (prefers-reduced-motion:reduce) {
   .enc-win-medals,.enc-win-medal,.enc-award-art::after,.enc-award-glint {animation:none}
 }

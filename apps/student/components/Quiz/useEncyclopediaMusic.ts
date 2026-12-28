@@ -55,6 +55,13 @@ export function useEncyclopediaMusic(playingRound: boolean, student: string) {
     player.current = null;
   }, []);
 
+  const disableOnFailure = useCallback(() => {
+    // 本次会话停播，保留学生主动选择的音乐偏好。
+    musicEnabled.current = false;
+    setEnabled(false);
+    dispose();
+  }, [dispose]);
+
   const syncPlayback = useCallback(() => {
     if (!musicEnabled.current || document.hidden) {
       // 静音或切到后台时丢弃短音效，恢复时只续播背景音乐。
@@ -83,14 +90,12 @@ export function useEncyclopediaMusic(playingRound: boolean, student: string) {
       }
       void context.resume().catch(() => {});
       void loadLoop(context, volume, cancel.signal).catch(() => {
-        if (cancel.signal.aborted) return;
-        dispose();
-        setEnabled(false);
+        if (!cancel.signal.aborted) disableOnFailure();
       });
     } catch {
-      setEnabled(false);
+      disableOnFailure();
     }
-  }, [dispose, level]);
+  }, [disableOnFailure, level]);
 
   useEffect(() => dispose, [dispose]);
   useEffect(() => {
