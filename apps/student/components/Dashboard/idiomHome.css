@@ -13,7 +13,7 @@
 .ig-home header button svg{stroke-width:4}
 .ih-scene,.ih-overlay{position:absolute;inset:0}
 .ih-scene .ih-guide{position:absolute;left:1%;top:39%;width:30%;height:45%;overflow:visible;background:transparent}
-.ih-guide span{position:absolute;z-index:2;bottom:99%;left:10%;width:194px;background:#fffaeb;border:2px solid #f4ca72;
+.ih-guide span{position:absolute;z-index:2;bottom:99%;left:10%;width:max-content;min-width:194px;max-width:255px;text-wrap:pretty;background:#fffaeb;border:2px solid #f4ca72;
   border-radius:17px;padding:9px;box-shadow:0 3px 10px #29381340}
 .ih-guide span:after{content:'';position:absolute;top:100%;left:36%;border:9px solid transparent;border-top-color:#fffaeb}
 .ih-actions{position:absolute;top:46%;left:37%;width:36%;display:flex;flex-direction:column;align-items:center;gap:21px}

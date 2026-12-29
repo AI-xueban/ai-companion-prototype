@@ -114,7 +114,8 @@ export function IdiomHome({intro,daily,start,board,boardOpen,solvedDailyKey,solv
   },[puzzle.key]);
   useEffect(()=>{
     if(!quote)return;
-    const timer=window.setTimeout(()=>setQuote(''),4200);
+    const readingTime=Math.max(4200,Array.from(quote).length*200);
+    const timer=window.setTimeout(()=>setQuote(''),readingTime);
     return ()=>window.clearTimeout(timer);
   },[quote]);
   const collected=React.useMemo(()=>collectedRiddles(daily),[daily]);
