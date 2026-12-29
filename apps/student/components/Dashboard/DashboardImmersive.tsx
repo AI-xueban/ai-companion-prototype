@@ -8,9 +8,11 @@ import { EnglishSpeaking } from '../EnglishSpeaking/EnglishSpeaking';
 import { TaskStream } from './TaskStream';
 import { DiscoveryFullPage } from './DiscoveryFullPage';
 import { StudentNotificationRail } from './StudentNotificationRail';
-import { ThirdPartyAppRail } from './ThirdPartyAppRail';
+import { MoreAppsPage, type BuiltInApp } from './ThirdPartyAppRail';
 import { ZhiyueHomeworkFlow } from './ZhiyueHomework/ZhiyueHomeworkFlow';
 import { ArticleReader } from '../Learning/ArticleReader';
+import { SpeedMathChallenge } from '../Quiz/SpeedMathChallenge';
+import { EncyclopediaEntry } from '../Quiz/EncyclopediaEntry';
 const loadIdioms = () => import('./IdiomGame').then(({IdiomGame}) => ({default: IdiomGame}));
 const IdiomGame = React.lazy(loadIdioms);
 
@@ -30,7 +32,7 @@ import defaultAvatar from '@/assets/girl_v0.1-head.png';
 import { applyStageDonation, getStageStudentLabel, isCharityCampaignRunning, useDonationStage, validateStageDonation } from '../../data/charityStage';
 import { isJuniorGrade, type UiSchoolSystem } from '../../data/juniorDemoCatalog';
 import { STUDENT_NOTIFICATION_DEMO, type StudentNotification } from '../../data/studentNotifications';
-import { THIRD_PARTY_APPS, type ThirdPartyApp } from '../../data/thirdPartyApps';
+import { THIRD_PARTY_APPS } from '../../data/thirdPartyApps';
 
 import { AITutorLayer } from './AITutorLayer';
 import { VoiceTranscriptionBubble } from './VoiceTranscriptionBubble';
@@ -121,12 +123,12 @@ export const DashboardImmersive: React.FC<DashboardImmersiveProps> = ({
   const isNewbiePersona = userPersona === 'newbie';
   const isPreL1 = userLevel < 1;
   const isJuniorStudent = isJuniorGrade(userGrade || '', schoolSystem as UiSchoolSystem);
-  const [idiomsOpen, setIdiomsOpen] = useState(false);
+  const [activeBuiltIn, setActiveBuiltIn] = useState<BuiltInApp | null>(null);
   const [englishSpeakingOpen, setEnglishSpeakingOpen] = useState(false);
   const [activePanel, setActivePanel] = useState<'tasks' | 'league' | 'stats' | 'tutor' | 'discovery_full' | null>(null);
   const [worldLockDialogOpen, setWorldLockDialogOpen] = useState(false);
   const [worldLockToast, setWorldLockToast] = useState(false);
-  const [isThirdPartyOpen, setIsThirdPartyOpen] = useState(false);
+  const [moreAppsOpen, setMoreAppsOpen] = useState(false);
   const [readingArticleId, setReadingArticleId] = useState<string | null>(null);
   const [readerHideNav, setReaderHideNav] = useState(false);
   const [fromVideoFeed, setFromVideoFeed] = useState(false);
@@ -472,10 +474,8 @@ export const DashboardImmersive: React.FC<DashboardImmersiveProps> = ({
           onPractice={() => onOpenHomeTool?.(isJuniorStudent ? 'practice' : 'lesson-practice')}
           onSync={() => onOpenHomeTool?.('sync')}
           onEssay={onOpenEssayLab}
-          onPrepareIdioms={prepareIdioms}
-          onIdioms={() => setIdiomsOpen(true)}
           onSpeaking={() => setEnglishSpeakingOpen(true)}
-          onMore={() => setIsThirdPartyOpen(true)}
+          onMore={() => setMoreAppsOpen(true)}
         />
 
       </div>
@@ -872,19 +872,13 @@ export const DashboardImmersive: React.FC<DashboardImmersiveProps> = ({
           )}
       </AnimatePresence>
 
-      <ThirdPartyAppRail
-        showEntry={false}
-        isOpen={isThirdPartyOpen}
+      <MoreAppsPage
+        isOpen={moreAppsOpen}
+        hidden={activeBuiltIn !== null}
         apps={THIRD_PARTY_APPS}
-        onToggle={() => setIsThirdPartyOpen((open) => !open)}
-        onClose={() => setIsThirdPartyOpen(false)}
-        onOpenApp={(app: ThirdPartyApp) => {
-          if (app.launchUrl) {
-            window.location.href = app.launchUrl;
-          } else {
-            window.alert('即将打开' + app.name + '。接入平板原生能力后将通过包名 ' + (app.packageName || '—') + ' 启动应用。');
-          }
-        }}
+        onClose={() => setMoreAppsOpen(false)}
+        onOpenBuiltIn={setActiveBuiltIn}
+        onPrepareIdioms={prepareIdioms}
       />
 
       <StudentNotificationRail
@@ -997,7 +991,12 @@ export const DashboardImmersive: React.FC<DashboardImmersiveProps> = ({
       </AnimatePresence>
 
       <StarlightLeague open={activePanel === 'league'} onClose={() => setActivePanel(null)} userName={userName} userAvatar={userAvatar} weeklyXp={weeklyXp} totalXp={totalXp} grade={userGrade || '同年级'} persona={userPersona} solo={leagueSparse} suspended={isRewardAccountOpen} onExperience={onOpenMyExperience} onStudy={handleGoStudy} />
-      {idiomsOpen && createPortal(<React.Suspense fallback={<div role="status" className="fixed inset-0 z-[200] grid place-items-center bg-[#fff6db] text-xl text-[#20594e]">正在打开成语闯关…</div>}><IdiomGame key={userPersona} studentId={userPersona} player={userName} onClose={() => setIdiomsOpen(false)} /></React.Suspense>, document.getElementById('app-viewport') || document.body)}
+      {activeBuiltIn === '百问百科' && createPortal(
+        <EncyclopediaEntry key={userName} player={userName} onClose={() => setActiveBuiltIn(null)} />,
+        document.getElementById('app-viewport') || document.body
+      )}
+      {activeBuiltIn === '速算闯关' && createPortal(<SpeedMathChallenge grade={userGrade} schoolSystem={schoolSystem} key={userName} player={userName} onClose={() => setActiveBuiltIn(null)} />, document.getElementById('app-viewport') || document.body)}
+      {activeBuiltIn === '成语闯关' && createPortal(<React.Suspense fallback={<div role="status" className="fixed inset-0 z-[200] grid place-items-center bg-[#fff6db] text-xl text-[#20594e]">正在打开成语闯关…</div>}><IdiomGame key={userPersona} studentId={userPersona} player={userName} onClose={() => setActiveBuiltIn(null)} /></React.Suspense>, document.getElementById('app-viewport') || document.body)}
       {englishSpeakingOpen && createPortal(<EnglishSpeaking onClose={() => setEnglishSpeakingOpen(false)} />, document.getElementById('app-viewport') || document.body)}
       {worldLockToast && !worldLockDialogOpen && (
         <div role="status" className="pointer-events-none absolute inset-x-0 top-24 z-[520] flex justify-center px-4">

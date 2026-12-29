@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 480 240">
+  <defs>
+    <linearGradient id="gold" x1=".2" y1="0" x2=".65" y2="1">
+      <stop stop-color="#ffa30a"/><stop offset=".16" stop-color="#fffbc0"/><stop offset=".29" stop-color="#ffce20"/>
+      <stop offset=".54" stop-color="#ff9a00"/><stop offset=".72" stop-color="#ffe366"/><stop offset=".91" stop-color="#ed7100"/><stop offset="1" stop-color="#ffbd27"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#fffde5"/><stop offset=".25" stop-color="#ffed58"/><stop offset=".7" stop-color="#ff9100"/><stop offset="1" stop-color="#a73900"/>
+    </linearGradient>
+    <radialGradient id="jade" cx=".4" cy=".25" r=".76">
+      <stop stop-color="#4affcf"/><stop offset=".45" stop-color="#00c27a"/><stop offset=".86" stop-color="#008246"/><stop offset=".97" stop-color="#00623c"/><stop offset="1" stop-color="#10ce81"/>
+    </radialGradient>
+    <linearGradient id="ribbon" x1=".35" y1=".15" x2=".65" y2=".97">
+      <stop stop-color="#005223"/><stop offset=".5" stop-color="#00c94d"/><stop offset=".83" stop-color="#74ed1f"/><stop offset="1" stop-color="#11b72b"/>
+    </linearGradient>
+    <linearGradient id="leafGold" x1="0" y1=".35" x2=".75" y2=".82">
+      <stop stop-color="#fffdab"/><stop offset=".52" stop-color="#ffd41b"/><stop offset="1" stop-color="#ef7000"/>
+    </linearGradient>
+    <g id="leaf">
+      <path d="M0 0Q-15-5-11-30Q6-21 0 0" fill="url(#leafGold)" stroke="#ffac19" stroke-width=".9"/>
+      <path d="M-10-28Q-11-10-1-2Q-8-13-10-28" fill="#ffffaf"/>
+    </g>
+    <g id="laurel">
+      <path d="M96 199Q11 162 30 78" fill="none" stroke="url(#rim)" stroke-width="5"/>
+      <use xlink:href="#leaf" transform="translate(30 86) rotate(43) scale(.86)"/>
+      <use xlink:href="#leaf" transform="translate(29 109) rotate(20)"/>
+      <use xlink:href="#leaf" transform="translate(34 132) rotate(-1)"/>
+      <use xlink:href="#leaf" transform="translate(48 154) rotate(-23) scale(1.12)"/>
+      <use xlink:href="#leaf" transform="translate(66 176) rotate(-36) scale(1.22)"/>
+      <use xlink:href="#leaf" transform="translate(94 197) rotate(-55) scale(1.33)"/>
+    </g>
+    <g id="wreath">
+      <use xlink:href="#laurel"/><use xlink:href="#laurel" transform="translate(240 0) scale(-1 1)"/>
+    </g>
+    <path id="tail" d="M75 143L31 222L67 218L86 237L117 175Z" fill="url(#ribbon)" stroke="url(#gold)" stroke-width="3" stroke-linejoin="round"/>
+    <radialGradient id="red" cx=".39" cy=".29" r=".65">
+      <stop stop-color="#ff8931"/><stop offset=".43" stop-color="#f94005"/><stop offset=".85" stop-color="#ce1a04"/><stop offset="1" stop-color="#8e1507"/>
+    </radialGradient>
+    <linearGradient id="flame" x1=".5" y1="0" x2=".5" y2="1">
+      <stop stop-color="#fffddb"/><stop offset=".42" stop-color="#fff22c"/><stop offset="1" stop-color="#ff9600"/>
+    </linearGradient>
+    <path id="shield" d="M120 10Q151 30 195 40Q203 41 203 52V110Q202 169 120 213Q38 169 37 110V52Q37 41 45 40Q89 30 120 10Z"/>
+  </defs>
+  <g transform="translate(9 -1) scale(.925 1)">
+    <use xlink:href="#tail"/><use xlink:href="#tail" transform="translate(240 0) scale(-1 1)"/>
+    <circle cx="120" cy="103" r="92" fill="#ac4600"/>
+    <circle cx="120" cy="99" r="92" fill="url(#gold)" stroke="url(#rim)" stroke-width="3"/>
+    <circle cx="120" cy="99" r="82" fill="url(#jade)" stroke="#ffec77" stroke-width="3"/>
+    <path d="M51 78Q63 32 112 24Q71 35 51 78" fill="#c2ffeb"/>
+    <path d="M120 32L145 76L188 102L145 128L120 172L95 128L52 102L95 76Z" fill="#83470d" stroke="#744011" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M120 28L145 72L188 98L145 124L120 168L95 124L52 98L95 72Z" fill="#ffce08" stroke="url(#rim)" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M120 28L95 72L52 98H120Z" fill="#ffffaf"/>
+    <path d="M95 72L120 98V28Z" fill="#fff340"/>
+    <path d="M120 28L145 72L120 98Z" fill="#ffb800"/>
+    <path d="M52 98L95 124L120 98ZM120 98L188 98L145 124Z" fill="#ff9000"/>
+    <path d="M120 98L145 124L120 168Z" fill="#dd6500"/>
+    <path d="M120 28L122 96L188 98L120 100L52 98L118 96Z" fill="#fffdd3"/>
+    <use xlink:href="#wreath" transform="translate(0 -7)"/>
+  </g>
+  <g transform="translate(240 0)">
+    <use xlink:href="#wreath" transform="translate(-11 2) scale(1.09 1.05)"/>
+    <use xlink:href="#shield" y="6" fill="#b54600"/>
+    <use xlink:href="#shield" fill="url(#gold)" stroke="url(#rim)" stroke-width="4"/>
+    <path d="M120 11Q158 34 196 42L188 53Q148 40 120 28Z" fill="#fff497"/>
+    <use xlink:href="#shield" transform="translate(20.4 21) scale(.83 .81)" fill="url(#red)" stroke="#fff07b" stroke-width="5"/>
+    <path d="M58 89V58Q92 50 120 34Q95 52 64 62Z" fill="#fff8bc"/>
+    <path d="M118 174C67 163 67 119 95 93Q89 111 103 117C97 92 133 89 111 50Q157 80 138 113Q155 107 154 90C188 136 154 171 118 174Z" fill="#ae3009" transform="translate(0 4)"/>
+    <path d="M118 174C67 163 67 119 95 93Q89 111 103 117C97 92 133 89 111 50Q157 80 138 113Q155 107 154 90C188 136 154 171 118 174Z" fill="url(#flame)" stroke="url(#rim)" stroke-width="2"/>
+    <path d="M120 169C86 152 119 134 121 112C125 131 151 152 120 169Z" fill="#ff7900"/>
+    <path d="M118 166Q97 152 121 121Q108 149 118 166" fill="#ffbb04"/>
+  </g>
+</svg>
