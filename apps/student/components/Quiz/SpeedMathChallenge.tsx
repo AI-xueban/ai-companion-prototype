@@ -489,7 +489,7 @@ export function SpeedMathChallenge({ player, grade = '', schoolSystem, onClose }
       <div className="sm-lobby" data-cover={home} inert={boardOpen || rules.open}>
         {home && <MathPartyScene/>}
         <div className="sm-bar">
-          <button aria-label={home ? '返回首页' : '返回速算闯关'} onClick={home ? onClose : () => show('home')}>
+          <button aria-label={home ? '返回更多应用' : '返回速算闯关'} onClick={home ? onClose : () => show('home')}>
             <ChevronLeft strokeWidth={3.5}/>
           </button>
           {home && <b><span className="sm-current-stage">{stage.name}</span><Star size={21} fill="#ffcf28" color="#f19800"/> 个人最佳 <strong>{best}</strong> 分</b>}

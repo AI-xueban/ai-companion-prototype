@@ -127,7 +127,7 @@ export function IdiomGame({studentId,player,onClose}:{studentId:string;player:st
   <section className={'idioms ig-'+(cover?'home':screen)+(intro?' ig-opening':'')} role="dialog" aria-label="成语闯关"
     style={cover?undefined:{'--scene':'url("'+(screen==='play'?sceneAt(mapLevel):chapters[chapter].image)+'")','--landmark':landmark(mapLevel)} as React.CSSProperties}>
     <header inert={boardOpen||mapOpen||rules||unlocked!==null}>
-      <button aria-label={screen==='home'?'返回首页':screen==='play'?'返回选关':'返回主页'}
+      <button aria-label={screen==='home'?'返回更多应用':screen==='play'?'返回选关':'返回主页'}
         onClick={screen==='home'?onClose:screen==='play'?()=>show('levels'):home}><ArrowLeft size={20}/></button>
       {screen==='levels'&&<button ref={mapButton} className="ir-map-trigger" disabled={continueTo!==null}
         aria-haspopup="dialog" aria-expanded={mapOpen} onClick={()=>setMapOpen(true)}>

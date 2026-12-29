@@ -61,7 +61,7 @@ export function EncyclopediaExplore({ boardCache, intro, canResume, bestStreak, 
   return <>
     <div inert={panel !== null}>
       <header className="enc-header">
-        <button onClick={close} aria-label="返回首页">
+        <button onClick={close} aria-label="返回更多应用">
           <ChevronLeft strokeWidth={3.5}/>
         </button>
         <span className="enc-best"><Flame fill="#ff9b31" color="#f67817" aria-hidden="true"/>最高连对 <b>{bestStreak}</b> 题</span>
