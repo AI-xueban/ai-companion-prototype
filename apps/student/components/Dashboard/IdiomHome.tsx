@@ -2,10 +2,11 @@ import { groupAt, levelCount } from '../../services/idiomPuzzles';
 import React, { useEffect, useState } from 'react';
 import { dailyPuzzle, dailyCards, matchesDailyCard, riddles, collectedRiddles } from '../../data/idiomRiddles';
 import { APP_CONFIG } from '../../config/appConfig';
-import { ChevronRight, RefreshCw, Trophy, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, RefreshCw, Trophy, X } from 'lucide-react';
 import coverUrl from '../../assets/idiom-panda-lake-screen.jpg';
 import fallbackUrl from '../../assets/idiom-panda-lake-fallback.jpg?inline';
 import './idiomHome.css';
+import { useWrongCard } from './useWrongCard';
 import { LakeAnimation } from './LakeAnimation';
 
 const IdiomCover=React.memo(function IdiomCover({intro,gesture}:{intro:boolean;gesture:number}){
@@ -45,7 +46,7 @@ function Daily({index, dayKey, solved, onSolve}:{
   const [answer,meaning,extra]=riddles[index];
   const [used,setUsed]=useState<number[]>([]);
   const count=used.length;
-  const [wrong,setWrong]=useState(false);
+  const {shake,resetShake}=useWrongCard();
   const chars=dailyCards(answer,extra,dayKey);
   return <div className="ih-daily">
     <Picture index={index}/>
@@ -54,11 +55,11 @@ function Daily({index, dayKey, solved, onSolve}:{
       <p>{meaning}</p>
     </div>:<div>
         <div className="ih-slots">{Array.from(answer,(c,i)=><span key={i}>{i<count?c:''}</span>)}</div>
-        <p role="status">{wrong?'再想一想，换个字试试':'看图，依次选出四个字'}</p>
+        <p>看图，依次选出四个字</p>
         <div className="ih-choices">{chars.map((char,i)=>
-          <button key={i} disabled={used.includes(i)} onClick={()=>{
-            if(!matchesDailyCard(answer,chars,used,i)){setWrong(true);return}
-            setWrong(false);
+          <button key={i} disabled={used.includes(i)} onClick={event=>{
+            if(!matchesDailyCard(answer,chars,used,i))return shake(event.currentTarget);
+            resetShake();
             if(count===answer.length-1)onSolve();
             else setUsed([...used,i]);
           }}>{char}</button>)}</div>
@@ -72,13 +73,15 @@ type Props={
   start:()=>void; board:()=>void; boardOpen:boolean; solveDaily:(index:number,key?:string)=>void;
 };
 
+const stampsPerPage=9;
+
 export function IdiomHome({intro,daily,start,board,boardOpen,solvedDailyKey,solveDaily}:Props) {
   const [panel,setPanel]=useState<'daily'|'album'|null>(null);
   const boardButton=React.useRef<HTMLButtonElement>(null);
   useEffect(()=>{
     if(boardOpen)return ()=>boardButton.current?.focus({preventScroll:true});
   },[boardOpen]);
-  const [selected,select]=useState(-1);
+  const [stampIndex,setStampIndex]=useState(0);
   const [gesture,wave]=useState(0);
   const [quote,setQuote]=useState('');
   const [puzzle,setPuzzle]=useState(dailyPuzzle);
@@ -116,10 +119,14 @@ export function IdiomHome({intro,daily,start,board,boardOpen,solvedDailyKey,solv
   },[quote]);
   const collected=React.useMemo(()=>collectedRiddles(daily),[daily]);
   function album(){
-    select(collected[0]??-1);
+    setStampIndex(0);
     setPanel('album');
   }
+  const selected=collected[stampIndex];
   const active=riddles[selected];
+  const page=Math.floor(stampIndex/stampsPerPage);
+  const pageCount=Math.ceil(collected.length/stampsPerPage);
+  const pageStart=page*stampsPerPage;
   return <>
     <IdiomCover intro={intro} gesture={gesture}/>
     <div className="ih-scene" inert={boardOpen||!!panel}>
@@ -161,11 +168,24 @@ export function IdiomHome({intro,daily,start,board,boardOpen,solvedDailyKey,solv
           <h2>印章册</h2>
           <p className="ih-collection">已收集 {collected.length} 枚</p>
           {active?<div className="ih-album">
-            <div>{collected.map(i=>(
-              <button key={i} aria-pressed={selected===i} onClick={()=>select(i)}>
-                {riddles[i][0]}
-              </button>
-            ))}</div>
+            <div>
+              <div className="ih-stamps">
+                {collected.slice(pageStart,pageStart+stampsPerPage).map((id,index)=>(
+                  <button key={id} aria-pressed={selected===id} onClick={()=>setStampIndex(pageStart+index)}>
+                    {riddles[id][0]}
+                  </button>
+                ))}
+              </div>
+              {pageCount>1&&<nav className="ih-stamp-pages" aria-label="印章翻页">
+                <button disabled={page===0} onClick={()=>setStampIndex(pageStart-stampsPerPage)}>
+                  <ChevronLeft size={16} aria-hidden/>上一页
+                </button>
+                <span aria-live="polite" aria-atomic="true">第 {page+1} / {pageCount} 页</span>
+                <button disabled={page===pageCount-1} onClick={()=>setStampIndex(pageStart+stampsPerPage)}>
+                  下一页<ChevronRight size={16} aria-hidden/>
+                </button>
+              </nav>}
+            </div>
             <article>
               <h3>{active[0]}</h3>
               <p>{active[1]}</p>

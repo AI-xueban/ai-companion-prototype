@@ -57,9 +57,13 @@
 .ih-collection{text-align:center;margin:-6px 0 18px;color:#227665;font-size:16px;font-weight:700}
 .ih-empty{text-align:center;padding:24px 0;background:#f7edcf;border-radius:16px}
 .ih-empty p{margin-bottom:12px;font-size:16px}
-.ih-album>div{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;max-height:228px;overflow-y:auto;overscroll-behavior:contain;padding:4px 18px}
-.ih-album>div button{width:64px;height:64px;border:3px double currentColor;color:#b53521;border-radius:10px;font:900 22px/1 KaiTi,serif;padding:5px}
-.ih-album>div button[aria-pressed=true]{background:#bd4127;color:#fff3d1}
+.ih-stamps{display:grid;grid-template-columns:repeat(3,64px);gap:14px;justify-content:center;padding:4px}
+.ih-stamps:has(+.ih-stamp-pages){min-height:228px;align-content:start}
+.ih-stamp-pages{display:flex;align-items:center;justify-content:space-between;margin-top:12px;gap:4px;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ih-stamp-pages button{height:36px;min-width:82px;gap:2px;border-radius:20px;background:#227665;color:#fffbe6;box-shadow:0 3px #114940}
+.ih-stamp-pages button:disabled{background:#efe5cb;color:#887755;box-shadow:0 2px #d7c79f;cursor:default}
+.ih-stamps button{width:64px;height:64px;border:3px double currentColor;color:#b53521;border-radius:10px;font:900 22px/1 KaiTi,serif;padding:5px}
+.ih-stamps button[aria-pressed=true]{background:#bd4127;color:#fff3d1}
 .ih-album article{padding:14px 20px;background:#f7edcf;border-radius:16px;min-height:220px;display:grid;align-content:center;text-align:center}
 .ih-album h3{font:900 24px KaiTi,serif;color:#983617}
 .ih-album article .ih-picture{width:165px;margin:auto}

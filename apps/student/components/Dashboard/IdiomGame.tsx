@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useWrongCard } from './useWrongCard';
 import { useIdiomMusic } from './useIdiomMusic';
 import { ArrowLeft, Volume2, VolumeX, CircleHelp, Lightbulb, RotateCcw, Trophy, ChevronRight, ChevronDown, X, LockKeyhole, Check, Home, Moon, Trees, ChevronLeft, Wheat, Sailboat, BookOpen, Flower2, Landmark, Mountain, Sprout, Waves, Leaf, Sun, Star, Bird, Wind, Lamp, Cloud, Sunrise, Castle } from 'lucide-react';
 import './idiomGame.css';
@@ -449,7 +450,7 @@ function Round({plan,group,mode,level,cards:bank,finish,home,advance,pending,pla
   const [used,setUsed]=useState<Record<number,number>>({});
   const [selection,setSelection]=useState(()=>selectBlank(paths,blanks[0]));
   const {cell:focus,row}=selection;
-  const [message,setMessage]=useState('');
+  const {shake,resetShake}=useWrongCard();
   const remaining=blanks.filter(i=>used[i]===undefined);
   const done=!remaining.length;
   const [hintOpen,setHintOpen]=useState(false);
@@ -462,18 +463,20 @@ function Round({plan,group,mode,level,cards:bank,finish,home,advance,pending,pla
   function selectCell(next:typeof selection){
     if(hard ? next.cell!==focus : next.row!==row)setHintOpen(false);
     setSelection(next);
-    setMessage('');
+    resetShake();
   }
-  function pick(index:number){
+  function pick(index:number,card:HTMLButtonElement){
     if(done)return;
-    if(bank[index]!==answer[focus]){setMessage('再想想，试试别的字');return}
+    if(bank[index]!==answer[focus])return shake(card);
     setUsed({...used,[focus]:index});
-    setMessage('');
     const next=nextBlank(paths,remaining.filter(i=>i!==focus),selection);
     if(next){
       playSound('fill');
       selectCell(next);
-    }else finish();
+    }else{
+      resetShake();
+      finish();
+    }
   }
   function tile(i:number){
     const empty=remaining.includes(i);
@@ -510,11 +513,11 @@ function Round({plan,group,mode,level,cards:bank,finish,home,advance,pending,pla
           {hintOpen&&<><b>释义</b><p>{meaning}</p></>}
         </div>}
         <div className="ig-bank" id="ig-bank" style={{gridTemplateColumns:'repeat('+(bank.length<=4?2:bank.length<=9?3:4)+', 1fr)'}}>
-          {bank.map((char,i)=><button key={i} disabled={taken.includes(i)} onClick={()=>pick(i)}
+          {bank.map((char,i)=><button key={i} disabled={taken.includes(i)} onClick={event=>pick(i,event.currentTarget)}
             className={i===hintCard?'ig-hint-card':undefined}
             aria-label={i===hintCard?char+'，当前空格的答案':undefined}>{char}</button>)}
         </div>
-        <p role="status">{message||'已填 '+taken.length+' / '+blanks.length}</p>
+        <p role="status">已填 {taken.length} / {blanks.length}</p>
         <footer><button onClick={()=>{setUsed({});setHintOpen(false);selectCell(selectBlank(paths,blanks[0]))}}><RotateCcw size={16}/>重玩</button>
         <button aria-expanded={hard?undefined:hintOpen} aria-pressed={hard?hintOpen:undefined}
             aria-controls={hard?'ig-bank':'ig-hint'} onClick={()=>setHintOpen(open=>!open)}>
