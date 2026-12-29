@@ -83,7 +83,7 @@
   box-shadow:inset 0 0 0 2px #fff5c9,0 4px #b56913,0 0 14px #ffbd38aa
 }
 .ig-meaning{
-  flex:none;display:grid;align-content:center;gap:4px;width:94%;height:74px;margin-top:11px;
+  flex:none;display:grid;align-content:center;gap:4px;width:94%;min-height:74px;margin-top:11px;
   text-align:center;color:#154f44
 }
 .ig-meaning b{display:flex;align-items:center;justify-content:center;gap:10px;font:900 18px KaiTi,serif;color:#915021}
@@ -110,7 +110,7 @@
 .ig-cup{width:35px;height:35px;filter:drop-shadow(0 2px 1px #852400)}
 .ig-sparks{display:none}
 .ig-answers{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:space-evenly;overflow:auto;padding:0 3px}
-.ig-answers>div{padding:2px 0}
+.ig-answers>div{flex:none;padding:2px 0}
 .ig-answers>div+div{border-top:1px solid #d7ac6759}
 .ig-answers b{display:flex;align-items:center;gap:7px;font-size:17px;letter-spacing:1px;color:#16594e}
 .ig-answers b:before{content:'';width:7px;height:7px;transform:rotate(45deg);background:#e79a26;box-shadow:inset 0 0 0 1px #ad6017}
