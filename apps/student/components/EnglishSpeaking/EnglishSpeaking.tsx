@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, AudioLines, Award, CheckCircle2, MessageCircle, Sparkles, CalendarDays, ChevronDown, Coffee, GraduationCap, Headphones, Lightbulb, Mic, Music2, Settings, User, Languages, RefreshCw, X, History, ChevronLeft, Home, Users, Plane, Utensils, Leaf, Compass } from 'lucide-react';
 import './englishSpeaking.css';
+import { TopicVoiceInput } from './TopicVoiceInput';
 import { SPEAKING_DAILY_LIMIT, SPEAKING_DAILY_QUOTA_KEY, remainingSpeakingPractices, consumeSpeakingPractice, resetSpeakingPractices } from '../../services/speakingDailyQuota';
 import { LocalSpeakingAudioCapture } from '../../services/localSpeakingAudioCapture';
 import sceneArtwork from '../../assets/speaking-scene-artwork-v1.png';
@@ -78,6 +79,8 @@ export function EnglishSpeaking({ onClose }: { onClose: () => void }) {
   const [selectedTopic, setSelectedTopic] = useState(0);
   const [customOpen, setCustomOpen] = useState(false);
   const [customDraft, setCustomDraft] = useState('');
+  const topicInput = useRef<HTMLTextAreaElement>(null);
+  const [listening, setListening] = useState(false);
   const customTopicText = customDraft.trim();
   const [customGenerating, setCustomGenerating] = useState(false);
   const [customError, setCustomError] = useState('');
@@ -367,6 +370,7 @@ export function EnglishSpeaking({ onClose }: { onClose: () => void }) {
     return true;
   }
   function closeCustomTopic() {
+    setListening(false);
     customVersion.current += 1;
     setCustomOpen(false);
     setCustomGenerating(false);
@@ -384,7 +388,7 @@ export function EnglishSpeaking({ onClose }: { onClose: () => void }) {
     setCustomOpen(true);
   }
   async function generateCustomTopic(topicText: string) {
-    if (customGenerating || !topicText) return;
+    if (customGenerating || listening || !topicText) return;
     if (!practiceAvailable()) { closeCustomTopic(); return; }
     setCustomError('');
     setCustomToast(null);
@@ -752,17 +756,25 @@ export function EnglishSpeaking({ onClose }: { onClose: () => void }) {
     {customOpen && <div className="es-overlay es-custom-overlay"><div className="es-dialog es-custom-dialog" role="dialog" aria-modal="true" aria-labelledby="es-custom-title" aria-busy={customGenerating}>
       <div className="es-line"><h2 id="es-custom-title">自定义话题</h2><button type="button" aria-label="关闭自定义话题" onClick={closeCustomTopic}><X size={21} /></button></div>
       <div className="es-custom-field">
-        <textarea id="es-custom-input" aria-label="话题内容" aria-invalid={Boolean(customError)} rows={3}
-          value={customDraft} disabled={customGenerating} placeholder="输入想练习的话题"
+        <textarea ref={topicInput} id="es-custom-input" aria-label="话题内容" aria-invalid={Boolean(customError)} rows={3}
+          value={customDraft} disabled={customGenerating} readOnly={listening} placeholder="输入或说出想练习的情景"
           onChange={event => updateCustomDraft(event.target.value)} />
+        <TopicVoiceInput disabled={customGenerating} onRecordingChange={setListening}
+          onResult={text => {
+            updateCustomDraft(customDraft + text);
+            requestAnimationFrame(() => {
+              const input = topicInput.current;
+              if (input) input.scrollTop = input.scrollHeight;
+            });
+          }} />
       </div>
       {customError && <p className="es-custom-error" role="alert">{customError}</p>}
       <div className="es-custom-actions">
-        <button type="button" className="es-custom-demo" disabled={customGenerating} onClick={() => {
+        <button type="button" className="es-custom-demo" disabled={customGenerating || listening} onClick={() => {
           setCustomDraft(RESTRICTED_TOPIC_DEMO);
           void generateCustomTopic(RESTRICTED_TOPIC_DEMO);
         }}>违禁词演示</button>
-        <button type="button" className="es-primary" disabled={customGenerating || !customTopicText} onClick={() => void generateCustomTopic(customTopicText)}>
+        <button type="button" className="es-primary" disabled={customGenerating || listening || !customTopicText} onClick={() => void generateCustomTopic(customTopicText)}>
           {customGenerating ? '正在生成…' : '生成话题'}
         </button>
       </div>
