@@ -2,7 +2,9 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Delete, Eraser, Keyboard, PenLine } from 'lucide-react';
 import { recognizeAnswer, type Ink, type Point } from './speedMathInk';
 
-function Handwriting({ locked, onRead }: { locked: boolean; onRead: (value: string | null) => void }) {
+function Handwriting({ locked, onRead, onClear }: {
+  locked: boolean; onRead: (value: string | null) => void; onClear: () => void;
+}) {
   const [ink, setInk] = useState<Ink>([]);
   const pointer = useRef<number | null>(null);
   function point(e: React.PointerEvent<SVGSVGElement>): Point {
@@ -42,6 +44,15 @@ function Handwriting({ locked, onRead }: { locked: boolean; onRead: (value: stri
       {ink.map((stroke, i) => <polyline key={i} points={stroke.join(' ')} fill="none"
         stroke="#123e5c" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round"/>)}
     </svg>
+    <button className="sm-erase" type="button" aria-label="清除手写答案"
+      disabled={locked || !ink.length}
+      onPointerDown={e => {
+        // 按下就清除，避免等到抬手时已自动提交。
+        if (e.isPrimary && e.button === 0) onClear();
+      }}
+      onClick={e => { if (e.detail === 0) onClear(); }}>
+      <Eraser aria-hidden="true"/>
+    </button>
   </div>;
 }
 
@@ -88,11 +99,11 @@ export function SpeedMathPad({ deadline, size, locked, keyboard, toggle, submit,
   });
 
   return <div className="sm-pad">
+    {!keyboard && <Handwriting key={revision} locked={locked} onRead={setReading} onClear={clear}/>}
     <div className="sm-tools">
-      {!keyboard && reading !== null
-        ? <output aria-label="手写识别结果">{reading ? '识别为 ' + reading : '没看清，请清除重写'}</output>
-        : <strong>{keyboard ? '数字键盘' : '手写答题'}</strong>}
-      {!keyboard && <button disabled={locked} onClick={clear}><Eraser size={17}/>清除</button>}
+      {keyboard ? <strong>数字键盘</strong> : <output aria-label="手写识别结果">
+        {reading === null ? null : reading ? <>识别为 <b>{reading}</b></> : '没看清，请清除重写'}
+      </output>}
       <button disabled={locked} onClick={() => { clear(); toggle(); }}>
         {keyboard ? <PenLine size={17}/> : <Keyboard size={18}/>}{keyboard ? '手写' : '键盘'}
       </button>
@@ -100,12 +111,12 @@ export function SpeedMathPad({ deadline, size, locked, keyboard, toggle, submit,
     {keyboard && <output className="sm-answer-row" aria-label="当前答案">
       <strong>{typed.padEnd(size, '_').split('').join(' ')}</strong>
     </output>}
-    {keyboard ? <div className="sm-keys">
+    {keyboard && <div className="sm-keys">
       {['1','2','3','4','5','6','7','8','9','清除','0','删除'].map(n =>
         <button key={n} disabled={locked} aria-label={n} onClick={() => n === '清除' ? clear() : type(n)}>
           {n === '删除' ? <Delete size={22}/> : n}
         </button>)}
-    </div> : <Handwriting key={revision} locked={locked} onRead={setReading}/>}
+    </div>}
     <button type="button" className="sm-demo-correct" disabled={locked}
       onClick={() => { clear(); onDemoCorrect(); }}>直接答对<small>（演示用）</small></button>
   </div>;

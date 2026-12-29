@@ -438,10 +438,13 @@
 }
 .speed-math .sm-pad .sm-tools {width:100%;gap:.9cqw}
 .sm-tools strong {font-size:2.45cqw;margin-right:auto}
-.sm-tools output {font-size:1.9cqw;color:#52698d;margin-right:auto;white-space:nowrap}
+.sm-tools output {font-size:2.15cqw;color:#52698d;margin-right:auto;white-space:nowrap;line-height:1}
+.sm-tools output b {font-size:3cqw;color:#0869da;font-weight:900;vertical-align:middle}
 .sm-pad button {background:#dcefff;color:#19579f;box-shadow:none;padding:.85cqw 1.3cqw;font-size:1.9cqw;border-radius:1.45cqw}
 .sm-tools button {gap:.65cqw}
 .sm-tools svg {width:2.25cqw;height:2.25cqw}
+.sm-writing + .sm-tools {flex:0 0 5cqw}
+.sm-writing + .sm-tools button {height:100%;padding:0 1.6cqw;border-radius:3cqw;font-size:2.15cqw}
 .sm-answer-row {
   display:grid;place-items:center;width:100%;min-height:5.2cqw;white-space:nowrap;
   background:white;border:1px solid #cfe4fa;border-radius:1.35cqw;
@@ -461,7 +464,21 @@
 }
 .sm-writing[data-locked="true"] {pointer-events:none}
 .sm-writing span {color:#677f9e;font-size:19px;font-weight:500;pointer-events:none}
-.sm-writing svg {display:block;width:100%;height:100%;position:absolute;inset:0;touch-action:none;cursor:crosshair}
+.sm-writing > svg {display:block;width:100%;height:100%;position:absolute;inset:0;touch-action:none;cursor:crosshair}
+.sm-writing .sm-erase {
+  position:absolute;top:1.1cqw;right:1.1cqw;width:max(48px,5.6cqw);aspect-ratio:1;
+  padding:0;border-radius:50%;background:#e3f3ff;color:#115bb3;
+  box-shadow:0 2px 4px #19579f26;touch-action:manipulation;
+}
+.sm-erase svg {width:22px;height:22px;pointer-events:none}
+.sm-erase:disabled {opacity:.42;box-shadow:none;cursor:default}
+/* 舞台缩小时扩大点击范围，图标和圆底保持原尺寸。 */
+@media (max-width:880px), (max-height:520px) {
+  .sm-writing .sm-erase {
+    top:0;right:0;width:64px;border:8px solid transparent;background-clip:padding-box;
+    box-shadow:none;
+  }
+}
 .sm-keys {display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(4,1fr)}
 .sm-keys button {font-size:23px;padding:0;background:linear-gradient(white,#eaf6ff);border:1px solid #cde6ff;box-shadow:0 3px #badbff}
 .sm-keys button[aria-label="清除"] {font-size:16px}
