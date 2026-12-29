@@ -1,16 +1,15 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import {
-  Anchor, CheckCircle2, ChevronRight, Crown, Feather, Flame, Gem, LockKeyhole,
-  Mountain, Orbit, Rocket, ShieldCheck, Sparkles, Star, Swords, Target, Telescope, Trophy, Zap,
+  Anchor, CheckCircle2, ChevronRight, Feather, Flame, LockKeyhole,
+  Orbit, Rocket, ShieldCheck, Star, Swords, Telescope,
 } from 'lucide-react';
 import { medals, streakMedals, nextTotalMedal, type EncyclopediaMedal } from '../../data/encyclopedia';
 
 const emblems = {
   anchor: [Anchor, '#098fad'], scope: [Telescope, '#475dca'], rocket: [Rocket, '#337ae4'],
-  orbit: [Orbit, '#8445d9'], gem: [Gem, '#af388a'], cup: [Trophy, '#ed700d'],
-  spark: [Sparkles, '#029885'], bolt: [Zap, '#139de0'],
-  swords: [Swords, '#1962bd'], wing: [Feather, '#505adf'], target: [Target, '#b24996'],
-  shield: [ShieldCheck, '#b22b4d'], peak: [Mountain, '#6427b4'], crown: [Crown, '#ea520b'],
+  orbit: [Orbit, '#8445d9'],
+  swords: [Swords, '#1962bd'], wing: [Feather, '#505adf'],
+  shield: [ShieldCheck, '#b22b4d'],
 } as const;
 
 export function MedalArt({ medal }: { medal: EncyclopediaMedal }) {
@@ -54,11 +53,11 @@ export function MedalWall({ total, bestStreak, start, onClear }: WallProps) {
         <Flame fill="currentColor"/>最高连对 <b>{bestStreak.toLocaleString('zh-CN')} 题</b>
       </button>
     </div>
-    <ul ref={grid} tabIndex={0} aria-label={streak ? '连对奖牌' : '累计答对奖牌'}>
+    <ul data-streak={streak} ref={grid} tabIndex={0} aria-label={streak ? '连对奖牌' : '累计答对奖牌'}>
       {series.map(medal => {
         const earned = value >= medal.target;
         const showProgress = !streak && medal === next;
-        return <li key={medal.name} data-earned={earned} aria-current={medal === next ? 'step' : undefined}>
+        return <li key={medal.name} data-earned={earned} aria-current={showProgress ? 'step' : undefined}>
           <MedalArt medal={medal}/>
           <strong>{medal.name}</strong>
           <span>

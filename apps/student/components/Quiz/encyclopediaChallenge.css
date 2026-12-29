@@ -4,6 +4,23 @@
   background:linear-gradient(#37acfc,#8bd5ff 56%,#c7ebff);
 }
 .enc-stage {position:absolute;inset:0}
+.enc-takeoff {position:absolute;inset:0;width:100%;height:100%;z-index:6;overflow:hidden}
+.enc-ribbon {
+  stroke-dasharray:100 100;
+  animation:enc-ribbon-wipe cubic-bezier(.35,0,.65,1) both;
+}
+@keyframes enc-ribbon-wipe {
+  0% {stroke-dashoffset:100}
+  44% {stroke-dashoffset:0}
+  56% {stroke-dashoffset:0}
+  100% {stroke-dashoffset:-100}
+}
+.enc-ribbon-glints {animation:enc-ribbon-shine linear both}
+@keyframes enc-ribbon-shine {
+  0%,30% {opacity:0;transform:translate(-160px,60px)}
+  50% {opacity:1}
+  70%,100% {opacity:0;transform:translate(160px,-60px)}
+}
 .enc-game .enc-offline {padding:4cqw 5cqw;text-align:center}
 .enc-offline>div {display:flex;justify-content:center;align-items:center;gap:5cqw;margin-top:3cqw;font-size:2.2cqw}
 .enc-game .enc-offline .enc-primary {margin:0;justify-content:center;min-width:13cqw}
@@ -482,8 +499,11 @@
   box-shadow:inset 0 .4cqw .45cqw #fff9b6,inset 0 -.55cqw #ff7b0b,0 .38cqw #e7bf90,0 .98cqw 1.45cqw #066baf54;
 }
 .enc-start svg {width:3.5cqw;height:3.5cqw}
-.enc-links {width:100%;gap:1.4cqw}
-.enc-links button {height:6.9cqw;gap:.6cqw;font-size:2.62cqw;flex:1}
+.enc-links {width:90%;gap:1.4cqw}
+.enc-links button {height:7.2cqw;width:7.2cqw;gap:.85cqw;font-size:2.75cqw}
+.enc-links .enc-book-link {flex:1}
+.enc-links .enc-cup,.enc-links .enc-medal {width:4.9cqw}
+.enc-links button:active {transform:translateY(.25cqw) scale(.97)}
 .enc-spot {position:absolute;border-radius:50%;background:transparent}
 .enc-spot:hover {background:radial-gradient(#fff8c72b,transparent 70%)}
 .enc-guide {left:36%;top:4%;width:16%;height:25%}
@@ -578,6 +598,8 @@
   scrollbar-width:thin;scrollbar-color:#a2c5ef #f2f8ff;overscroll-behavior:contain;
   touch-action:pan-y;scrollbar-gutter:stable both-edges;
 }
+.enc-medals ul[data-streak=true] {height:calc(var(--card-height) + .6cqw)}
+.enc-medals ul[data-streak=true] li[data-earned=false] .enc-medal {filter:grayscale(1)}
 .enc-medals ul:focus-visible {outline:2px solid #3989f4;border-radius:1cqw}
 .enc-medals li {
   display:flex;align-items:center;justify-content:center;flex-direction:column;

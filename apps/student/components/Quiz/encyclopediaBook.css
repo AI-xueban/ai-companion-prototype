@@ -1,0 +1,110 @@
+.enc-book-icon {width:4.5cqw;flex:none;filter:drop-shadow(0 .18cqw .12cqw #175abc38)}
+.enc-book {
+  position:absolute;inset:0;display:flex;flex-direction:column;overflow:hidden;
+  background:
+    radial-gradient(ellipse 37% 19% at 8% 106%,#fff 48%,transparent 49%),
+    radial-gradient(ellipse 29% 17% at 27% 107%,#ffffffb5 48%,transparent 49%),
+    radial-gradient(ellipse 34% 23% at 94% 105%,#fff 48%,transparent 49%),
+    radial-gradient(ellipse 34% 17% at 77% 106%,#ffffffb5 48%,transparent 49%),
+    linear-gradient(#7ad0ff,#d0f0ff 60%,#e0f5ff);
+}
+.enc-book .enc-book-top {
+  position:relative;inset:auto;flex:none;gap:1.4cqw;padding:1.55cqw 2.6cqw;
+}
+.enc-book h2,.enc-book-stats,.enc-book-caption {display:flex;align-items:center}
+.enc-book h2 {
+  gap:.9cqw;font-size:3.1cqw;font-weight:900;letter-spacing:.02em;
+  text-shadow:0 .14cqw white;color:#123f83;
+}
+.enc-book-top > .enc-music {margin-left:auto}
+.enc-book-stats + .enc-music {margin-left:0}
+.enc-book-stats {
+  gap:1cqw;margin-left:auto;border:1px solid white;background:#f3fbffeb;
+  height:4.65cqw;border-radius:3cqw;padding:0 1.65cqw;box-shadow:0 .24cqw .48cqw #19529525;
+}
+.enc-book-top .enc-book-count {white-space:nowrap;font-size:1.6cqw;color:#496890;font-variant-numeric:tabular-nums}
+.enc-book-top .enc-book-count b {font-size:1.9cqw;color:#1266df}
+.enc-book-topics {
+  flex:1;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;
+  gap:2.55cqw 2.25cqw;padding:0 4cqw 2.5cqw;
+}
+.enc-book-topics button {
+  width:27.6cqw;border:.4cqw solid white;border-radius:2.65cqw;overflow:hidden;
+  background:#fff;box-shadow:0 .47cqw #80bde8,0 1.2cqw 1.7cqw #1456aa30;
+  transition:transform .15s ease-out;
+}
+.enc-book-art {height:min(13.9cqw,24.5cqh);background:linear-gradient(#49bbff,#cfefff)}
+.enc-book-art svg {width:100%;height:100%}
+.enc-book-topics [data-topic="动物世界"] .enc-book-art {background:linear-gradient(#8eeaca,#e2ffbb)}
+.enc-book-topics [data-topic="人文历史"] .enc-book-art {background:linear-gradient(#ff9b60,#ffefac)}
+.enc-book-topics [data-topic="生活科学"] .enc-book-art {background:linear-gradient(#2bc6d5,#91f3ec)}
+.enc-book-topics [data-topic="太空探索"] .enc-book-art {background:linear-gradient(125deg,#2938a3,#8560e8)}
+.enc-book-caption {height:6.45cqw;gap:1.05cqw;padding:0 1cqw 0 1.25cqw}
+.enc-book-caption h3 {font-size:2.3cqw;font-weight:900;white-space:nowrap}
+.enc-book-meter {display:grid;justify-items:center;gap:.45cqw;flex:1;min-width:0}
+.enc-book-meter .enc-book-progress {width:100%;height:.68cqw}
+.enc-book-caption small {font-size:1.48cqw;line-height:1.3;color:#547095;font-weight:700;white-space:nowrap}
+.enc-book-caption svg {
+  flex:none;width:2.75cqw;height:2.75cqw;padding:.38cqw;
+  background:#e6f2ff;border-radius:50%;color:#2574df;
+}
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  .enc-book-topics button:hover {transform:translateY(-.32cqw)}
+}
+.enc-book-topics button:active {transform:translateY(.3cqw)}
+
+.enc-book-progress {
+  width:18cqw;height:.82cqw;appearance:none;border:0;border-radius:1cqw;overflow:hidden;
+  background:#cfe3f7;color:#398fee;
+}
+.enc-book-progress::-webkit-progress-bar {background:transparent}
+.enc-book-progress::-webkit-progress-value {border-radius:1cqw;background:linear-gradient(90deg,#4285f4,#43c2f6)}
+.enc-book-progress:not([value="0"])::-webkit-progress-value {min-width:2px}
+.enc-book-progress::-moz-progress-bar {border-radius:1cqw;background:linear-gradient(90deg,#4285f4,#43c2f6)}
+.enc-book-pages {
+  margin:.55cqw 3.5cqw 2.1cqw;min-height:0;flex:1;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;
+  scrollbar-color:#94bbf3 transparent;outline-offset:.2cqw;border-radius:1cqw;
+}
+.enc-book-pages ol {position:relative;list-style:none;margin:0;padding:0}
+.enc-book-pages li {position:absolute;padding:.6cqw}
+.enc-book-pages article,.enc-book-locked {
+  height:100%;border-radius:1.75cqw;display:flex;flex-direction:column;
+}
+.enc-book-pages article {
+  --ink:#2169c3;--tint:#e2f0ff;
+  align-items:flex-start;justify-content:center;padding:.8cqw 1.35cqw;gap:.6cqw;background:white;border:1px solid #ccdef6;
+  box-shadow:0 .22cqw .3cqw #29488214;
+}
+.enc-book-pages [data-topic="动物世界"] {--ink:#078163;--tint:#daf8ec}
+.enc-book-pages [data-topic="人文历史"] {--ink:#ac5506;--tint:#fff0cf}
+.enc-book-pages [data-topic="生活科学"] {--ink:#117891;--tint:#d8f7fd}
+.enc-book-pages [data-topic="太空探索"] {--ink:#7342ce;--tint:#f0e7ff}
+.enc-book-pages article svg {
+  flex:none;width:3.4cqw;height:3.4cqw;padding:.62cqw;background:var(--tint);color:var(--ink);
+  border-radius:50%;stroke-width:2.4;
+}
+.enc-book article p {font-size:1.72cqw;line-height:1.36;text-wrap:pretty;overflow-wrap:anywhere;color:#1a3967;margin:0}
+.enc-book article p[data-long=true] {font-size:1.55cqw}
+.enc-book-locked {
+  align-items:center;justify-content:center;gap:.65cqw;background:linear-gradient(#edf4fc,#e5effb);
+  border:.16cqw dashed #c4d6ee;color:#627fa8;font-size:1.55cqw;
+}
+.enc-book-locked svg {
+  width:4.6cqw;height:4.6cqw;color:#8ca9cf;fill:#d6e5fa;padding:.8cqw;
+  background:#ffffffb3;border-radius:50%;box-shadow:0 .22cqw .35cqw #27569514;
+}
+@container (aspect-ratio > 5/3) {
+  .enc-book-topics {gap:1.75cqw 2.25cqw;padding-bottom:1.65cqw}
+  .enc-book article p {font-size:1.63cqw;line-height:1.31}
+  .enc-book-pages article {padding-block:.4cqw}
+}
+
+.enc-book-link,.enc-book-topics button,.enc-book-pages article {position:relative}
+.enc-book-link .enc-book-new {top:-.75cqw;right:.05cqw}
+.enc-book-new {
+  position:absolute;top:.6cqw;right:.6cqw;background:linear-gradient(#ff7750,#f43645);color:white;
+  font-size:1.42cqw;font-weight:900;line-height:1.4;min-width:2.9cqw;text-align:center;
+  border:.14cqw solid white;border-radius:1.2cqw 1.2cqw 1.2cqw .3cqw;
+  box-shadow:0 .14cqw .28cqw #be3e3344;
+}
+.enc-book-pages .enc-book-new {top:-.32cqw;right:.35cqw}

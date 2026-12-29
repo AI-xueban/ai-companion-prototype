@@ -7,6 +7,7 @@ export type EncyclopediaProgress = {
   pending: string[];
   answered: string[];
   missed: string[];
+  unread: string[];
   previous?: string;
   cards?: string[];
 };
@@ -26,7 +27,7 @@ function previousBest(player: string): number {
   return 0;
 }
 
-export function readSession(player: string) {
+export function readProgress(player: string): EncyclopediaProgress {
   let raw;
   try {
     raw = JSON.parse(localStorage.getItem(prefix + player) ?? '0');
@@ -42,22 +43,45 @@ export function readSession(player: string) {
   const missed = validQuestionIds(raw?.missed).filter(id => seen.has(id));
   const previous = seen.has(raw?.previous) ? raw.previous : undefined;
   const progress: EncyclopediaProgress = {
-    total, streak, bestStreak: Math.min(total, Math.max(streak, count(best))),
+    total, streak: 0, bestStreak: Math.min(total, Math.max(streak, count(best))),
     answered, missed, previous,
+    unread: validQuestionIds(raw?.unread).filter(id => seen.has(id)),
     pending: questionQueue(answered, missed, previous, saved),
     cards: Array.isArray(raw?.cards) ? raw.cards : undefined,
   };
-  // 首次打开封面也会预排题目，只有存档中的待答题或作答记录才代表曾经开始过。
-  return { progress, canResume: saved.length > 0 || answered.length > 0 || total > 0 };
+  return progress;
 }
 
-export function readProgress(player: string): EncyclopediaProgress {
-  return readSession(player).progress;
+// 未提交的题仍留在当前批次，有其他候选时不让它成为下一局的首题。
+export function finishRound(progress: EncyclopediaProgress, submitted: boolean): EncyclopediaProgress {
+  const { pending } = progress;
+  return {
+    ...progress, streak: 0,
+    pending: !submitted && pending.length > 1 ? [...pending.slice(1), pending[0]] : pending,
+  };
 }
 
+export function markKnowledgeRead(progress: EncyclopediaProgress, ids: string[]) {
+  const seen = new Set(ids);
+  const unread = progress.unread.filter(id => !seen.has(id));
+  return unread.length === progress.unread.length ? progress : { ...progress, unread };
+}
+
+export const emptyRound = { attempts: 0, correct: 0, best: 0, unlocked: 0 };
+
+export function recordRoundAnswer(round: typeof emptyRound, correct: boolean, streak: number, unlocked: boolean) {
+  return {
+    attempts: round.attempts + 1,
+    correct: round.correct + Number(correct),
+    best: Math.max(round.best, streak),
+    unlocked: round.unlocked + Number(unlocked),
+  };
+}
+
+// 当前连对只在本局内有效，刷新、重新进入都从零开始。
 export function saveProgress(player: string, progress: EncyclopediaProgress) {
   try {
-    localStorage.setItem(prefix + player, JSON.stringify(progress));
+    localStorage.setItem(prefix + player, JSON.stringify({ ...progress, streak: 0 }));
   } catch { /* 本地存储不可用时仍可在当前会话中答题 */ }
 }
 
@@ -79,6 +103,7 @@ export function applyAnswer(progress: EncyclopediaProgress, correct: boolean): E
   const streak = !counts ? progress.streak : correct ? progress.streak + 1 : 0;
   return {
     ...progress, answered, missed, previous: id,
+    unread: first ? [...progress.unread, id] : progress.unread,
     total: progress.total + Number(correct && counts),
     streak, bestStreak: Math.max(progress.bestStreak, streak),
     pending: pending.length ? pending : questionQueue(answered, missed, id),

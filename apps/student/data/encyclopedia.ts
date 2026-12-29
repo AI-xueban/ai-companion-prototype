@@ -154,6 +154,17 @@ export function prepareQuestion(id: string) {
   return { ...q, options: shuffle([q.answer, ...q.others]) };
 }
 
+// 按首次提交顺序倒排。未答题只计入卡位总数，无需取出题干、答案或解析。
+export function knowledgeCollection(answered: string[]) {
+  const totals = new Map<string, number>();
+  for (const { topic } of byId.values()) totals.set(topic, (totals.get(topic) ?? 0) + 1);
+  const cards = validQuestionIds(answered).reverse().map(id => {
+    const { topic, fact } = byId.get(id)!;
+    return { id, topic, fact };
+  });
+  return { cards, totals, total: byId.size };
+}
+
 // 两组奖牌都由已有成绩推导，不另外保存解锁标记。
 export const medals = [
   { target: 10, name: '好奇新星', badge: 'star' },
@@ -166,8 +177,6 @@ export const medals = [
   { target: 3000, name: '星际旅行家', icon: 'rocket' },
   { target: 4500, name: '星际领航员', position: '50% 0%' },
   { target: 6000, name: '银河探索家', icon: 'orbit' },
-  { target: 8000, name: '宇宙领航员', icon: 'gem' },
-  { target: 10000, name: '万题全通', icon: 'cup' },
 ] as const;
 
 export const streakMedals = [
@@ -175,11 +184,6 @@ export const streakMedals = [
   { target: 30, name: '势如破竹', icon: 'swords' },
   { target: 60, name: '一路领先', icon: 'wing' },
   { target: 100, name: '百连大师', icon: 'shield' },
-  { target: 150, name: '闪电快手', icon: 'bolt' },
-  { target: 250, name: '连对达人', icon: 'target' },
-  { target: 400, name: '星光领航员', icon: 'spark' },
-  { target: 600, name: '巅峰挑战者', icon: 'peak' },
-  { target: 1000, name: '千连传奇', icon: 'crown' },
 ] as const;
 
 export type EncyclopediaMedal = (typeof medals | typeof streakMedals)[number];
