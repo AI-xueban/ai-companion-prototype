@@ -995,7 +995,7 @@ export const DashboardImmersive: React.FC<DashboardImmersiveProps> = ({
         <EncyclopediaEntry key={userName} player={userName} onClose={() => setActiveBuiltIn(null)} />,
         document.getElementById('app-viewport') || document.body
       )}
-      {activeBuiltIn === '速算闯关' && createPortal(<SpeedMathChallenge grade={userGrade} schoolSystem={schoolSystem} key={userName} player={userName} onClose={() => setActiveBuiltIn(null)} />, document.getElementById('app-viewport') || document.body)}
+      {activeBuiltIn === '速算闯关' && createPortal(<SpeedMathChallenge key={userName} player={userName} onClose={() => setActiveBuiltIn(null)} />, document.getElementById('app-viewport') || document.body)}
       {activeBuiltIn === '成语闯关' && createPortal(<React.Suspense fallback={<div role="status" className="fixed inset-0 z-[200] grid place-items-center bg-[#fff6db] text-xl text-[#20594e]">正在打开成语闯关…</div>}><IdiomGame key={userPersona} studentId={userPersona} player={userName} onClose={() => setActiveBuiltIn(null)} /></React.Suspense>, document.getElementById('app-viewport') || document.body)}
       {englishSpeakingOpen && createPortal(<EnglishSpeaking onClose={() => setEnglishSpeakingOpen(false)} />, document.getElementById('app-viewport') || document.body)}
       {worldLockToast && !worldLockDialogOpen && (

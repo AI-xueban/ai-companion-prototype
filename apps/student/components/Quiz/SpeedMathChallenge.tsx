@@ -1,10 +1,10 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, CircleHelp, PenLine, ChevronLeft, Play, Star, X, Flame, Timer, Trophy, Volume2, VolumeX } from 'lucide-react';
-import { defaultStage, stages, type Stage, createDeck, deadlineAfterAnswer, bonusSeconds, initialScore, milestones, phaseIndex, points, multiplier,
-  resumeDifficulty, nextDifficulty, scoreAnswer, seconds, type Score } from '../../data/speedMath';
+import { ArrowLeft, Check, MoveHorizontal, Map as MapIcon, ChevronRight, ChevronDown, CircleHelp, PenLine, ChevronLeft, Play, Star, X, Flame, Timer, Trophy, Volume2, VolumeX } from 'lucide-react';
+import { levels, levelFor, createDeck, canAnswer, initialScore, milestones, phaseIndex,
+  scoreAnswer, seconds, type Score } from '../../data/speedMath';
 import { ChallengeLeaderboard } from './ChallengeLeaderboard';
-import type { BoardCache, BoardMetric } from '../../data/challengeLeaderboard';
-import { getSpeedMathBoard, readStageRecord, updateRecord, type SpeedMathRecord } from '../../data/speedMathLeaderboard';
+import type { BoardCache } from '../../data/challengeLeaderboard';
+import { getSpeedMathBoard, bestKey, mathPrefix, selectionKey, levelScope, updateRecord } from '../../data/speedMathLeaderboard';
 import { MathPartyScene } from './SpeedMathSky';
 import { SpeedMathPad } from './SpeedMathPad';
 import correctUrl from '../../assets/speed-math-correct.wav';
@@ -137,28 +137,24 @@ function useAnswerSound(audio: AudioContext | null) {
   }, [audio]);
 }
 
-function startDeck(stage: Stage, key: string, levelKey: string) {
+function startDeck(key: string, level: number) {
   let previous: string[] = [];
   try {
     const saved = JSON.parse(localStorage.getItem(key) || '[]');
-    if (Array.isArray(saved)) previous = saved;
+    if (Array.isArray(saved)) previous = saved.filter(item => typeof item === 'string');
   } catch { /* 无有效记录时从完整题库开始 */ }
-  const deck = createDeck(stage, previous);
-  let startingDifficulty = resumeDifficulty(0);
-  try {
-    startingDifficulty = resumeDifficulty(JSON.parse(localStorage.getItem(levelKey) ?? '0'));
-  } catch { /* 无有效存档时从第一档开始 */ }
-  return { deck, first: deck.draw(startingDifficulty.level), startingDifficulty };
+  const deck = createDeck(level, previous);
+  return { deck, first: deck.draw() };
 }
 
 type PanelProps = {
-  kind: 'rules' | 'exit';
+  kind: 'rules' | 'exit' | 'map';
   close: () => void;
   children: React.ReactNode;
 };
 
 function SpeedMathPanel({ kind, close, children }: PanelProps) {
-  const title = { rules: '闯关规则', exit: '确定退出闯关吗？' }[kind];
+  const title = { rules: '闯关规则', exit: '确定退出闯关吗？', map: '等阶地图' }[kind];
   return <div className="sm-shade" onClick={event => {
     if (event.target === event.currentTarget) close();
   }} onKeyDown={event => {
@@ -167,7 +163,7 @@ function SpeedMathPanel({ kind, close, children }: PanelProps) {
       close();
     }
     if (event.key !== 'Tab') return;
-    const buttons = event.currentTarget.querySelectorAll('button');
+    const buttons = event.currentTarget.querySelectorAll<HTMLButtonElement>('button:not([inert] button)');
     const edge = event.shiftKey ? 0 : buttons.length - 1;
     if (document.activeElement === buttons[edge]) {
       event.preventDefault();
@@ -176,7 +172,7 @@ function SpeedMathPanel({ kind, close, children }: PanelProps) {
   }}>
     <section role="dialog" aria-modal="true" aria-label={title} className="sm-board" data-panel={kind}>
       <button autoFocus aria-label="关闭" onClick={close}><X strokeWidth={3}/></button>
-      <h2 aria-label={title}>{kind === 'rules' ? <SpeedMathTitle title="闯关规则"/> : title}</h2>
+      <h2 aria-label={title}>{kind === 'exit' ? title : <SpeedMathTitle title={kind === 'map' ? '等阶地图' : '闯关规则'}/>}</h2>
       {children}
     </section>
   </div>;
@@ -206,12 +202,9 @@ function useSpeedMathRules(deadline?: React.RefObject<number>) {
   </button>;
   const dialog = open && <SpeedMathPanel kind="rules" close={close}>
     <div className="sm-rule-list">
-      <div><Timer/><p><strong>限时 {seconds} 秒</strong>答对加 {bonusSeconds} 秒，最多 {seconds} 秒。答错不加时、不扣时。</p></div>
+      <div><Timer/><p><strong>限时 {seconds} 秒</strong>每答对一题记一题，答对不加时，答错不扣时。</p></div>
       <div><PenLine/><p><strong>手写或键盘答题</strong>手写停笔后自动识别，键盘输满位数自动提交。</p></div>
-      <div><Flame/><p>
-        <strong>每题 {points(1)} 分，连对有加成</strong>
-        连对 5 题起 <b>{points(5)} 分</b>，10 题起 <b>{points(10)} 分</b>，20 题起 <b>{points(20)} 分</b>。
-      </p></div>
+      <div><Trophy/><p><strong>按答对题数排名</strong>每阶只取你在 60 秒内答对最多的一局。</p></div>
     </div>
     <div className="sm-actions"><button className="sm-start" onClick={close}>{deadline ? '继续闯关' : '知道了'}</button></div>
   </SpeedMathPanel>;
@@ -219,18 +212,17 @@ function useSpeedMathRules(deadline?: React.RefObject<number>) {
 }
 
 type RoundProps = {
-  historyKey: string; levelKey: string;
-  stage: Stage; onFinish: (score: Score) => void; exit: () => void;
+  historyKey: string; level: number;
+  onFinish: (score: Score) => void; exit: () => void;
   audio: AudioContext | null; soundButton: React.ReactNode;
 };
 
-function TimedRound({ stage, historyKey, levelKey, onFinish, exit, audio, soundButton }: RoundProps) {
-  const [{ deck, first, startingDifficulty }] = useState(() => startDeck(stage, historyKey, levelKey));
+function TimedRound({ historyKey, level, onFinish, exit, audio, soundButton }: RoundProps) {
+  const [{ deck, first }] = useState(() => startDeck(historyKey, level));
   const deadline = useRef(Date.now() + (seconds + 3) * 1000);
   const rules = useSpeedMathRules(deadline);
   const quit = useSpeedMathPanel(deadline);
   const paused = rules.open || quit.open;
-  const [bonus, setBonus] = useState('');
   const [left, setLeft] = useState(seconds + 3);
   const [question, setQuestion] = useState(first);
   const [keyboard, setKeyboard] = useState(false);
@@ -247,7 +239,6 @@ function TimedRound({ stage, historyKey, levelKey, onFinish, exit, audio, soundB
   }, [deck, historyKey, ready]);
   const finish = useRef(onFinish);
   const latest = useRef(initialScore);
-  const difficulty = useRef(startingDifficulty);
   const locked = useRef(false);
   useEffect(() => { finish.current = onFinish; }, [onFinish]);
   useEffect(() => {
@@ -273,46 +264,27 @@ function TimedRound({ stage, historyKey, levelKey, onFinish, exit, audio, soundB
 
   const playAnswer = useAnswerSound(audio);
   const submit = useCallback((value: string) => {
-    if (locked.current) return;
-    const right = value === question.answer;
-    const now = Date.now();
-    const end = deadlineAfterAnswer(deadline.current, now, right);
-    if (end === null) return;
+    if (locked.current || paused || !canAnswer(deadline.current, Date.now())) return;
     locked.current = true;
-    deadline.current = end;
-    setLeft(Math.ceil((end - now) / 1000));
-    setBonus(right ? (end - now === seconds * 1000 ? '已回满' : '+' + bonusSeconds + ' 秒') : '');
+    const right = value === question.answer;
     const next = scoreAnswer(latest.current, right);
-    const adjusted = nextDifficulty(difficulty.current, right);
-    // 判题时一并保存档位与升档首题状态，首题通过后即使档位不变也要清除标记。
-    const { level, promotionPending } = adjusted;
-    if (level !== difficulty.current.level || promotionPending !== difficulty.current.promotionPending) {
-      try { localStorage.setItem(levelKey, JSON.stringify({ level, promotionPending })); } catch { /* 仍按本局档位出题 */ }
-    }
-    difficulty.current = adjusted;
     latest.current = next;
     setScore(next);
     setFeedback(right ? 'right' : 'wrong');
     playAnswer(right);
-  }, [playAnswer, question, levelKey]);
+  }, [playAnswer, question, paused]);
 
-  const changeTime = milestones.has(score.streak) ? 600 : 280;
+  const changeTime = 280;
   useEffect(() => {
     if (!feedback || paused) return;
     const next = window.setTimeout(() => {
       if (Date.now() >= deadline.current) return;
-      setQuestion(deck.draw(difficulty.current.level));
+      setQuestion(deck.draw());
       setFeedback(null);
       locked.current = false;
     }, changeTime);
     return () => window.clearTimeout(next);
   }, [feedback, deck, changeTime, paused]);
-
-  useEffect(() => {
-    if (!bonus) return;
-    const timer = window.setTimeout(() => setBonus(''), 1100);
-    return () => window.clearTimeout(timer);
-  }, [bonus, score.total]);
 
   const streak = score.streak;
   return <>
@@ -320,18 +292,18 @@ function TimedRound({ stage, historyKey, levelKey, onFinish, exit, audio, soundB
     <div className="sm-bar">
       <button {...quit.triggerProps} aria-label="退出闯关"><ArrowLeft strokeWidth={2.8}/></button>
       <div className="sm-clock" role="timer"><Timer size={25}/>{left >= seconds ? '01:00' : '00:' + String(left).padStart(2, '0')}
-        {bonus && <span key={score.total} className="sm-bonus" role="status">{bonus}</span>}
       </div>
-      <b className="sm-score"><Trophy size={23} color="#eb9a19" fill="#ffcf46"/>{score.score} 分</b>
+      <b className="sm-score"><Trophy size={23} color="#eb9a19" fill="#ffcf46"/>答对 {score.correct} 题</b>
       {rules.button}
       {soundButton}
     </div>
-    <div className="sm-track" data-restoring={feedback === 'right'}><div style={{ width: Math.min(100, left / seconds * 100) + '%' }}/></div>
+    <div className="sm-track"><div style={{ width: Math.min(100, left / seconds * 100) + '%' }}/></div>
     {ready ? <div className="sm-ready"><b key={left}>{left - seconds}</b></div> :
     <div className="sm-arena" data-answer={feedback} style={{ '--change-time': changeTime + 'ms' } as React.CSSProperties}>
       <div className="sm-left">
-        <h2 key={question.prompt} style={{ fontSize: Math.min(6.1, 72 / (question.prompt.length + 4)) + 'cqw' }}>
-          <Expression prompt={question.prompt}/> = <i>?</i>
+        <h2 key={question.prompt} style={{ fontSize: Math.min(6.1, 72 / (question.prompt.length + question.blank.length + 3)) + 'cqw' }}>
+          <Expression prompt={question.prompt}/> = <AnswerBlank blank={question.blank}/>
+          {question.blank !== '?' && <small className="sm-blank-hint">只填问号处的数字</small>}
         </h2>
         <div className="sm-feedback" role="status">
           {score.total > 0 && <AnswerFeedback key={score.total} streak={streak}/>}
@@ -345,11 +317,11 @@ function TimedRound({ stage, historyKey, levelKey, onFinish, exit, audio, soundB
   {rules.dialog}
   {quit.open && <SpeedMathPanel kind="exit" close={quit.close}>
     <div className="sm-summary">
-      <div>当前积分<b>{score.score} 分</b></div>
+      <div>已答题数<b>{score.total} 题</b></div>
       <div>当前连对<b>{streak} 题</b></div>
       <div>累计答对<b>{score.correct} 题</b></div>
     </div>
-    <p>{ready ? '退出后将返回速算首页，再次开始会重新倒数。' : '退出后保留当前难度，本局成绩不计入榜单。'}</p>
+    <p>{ready ? '退出后将返回速算首页，再次开始会重新倒数。' : '退出后保留所选等阶，本局成绩不计入榜单。'}</p>
     <div className="sm-actions">
       <button onClick={exit}>确认退出</button>
       <button className="sm-start" onClick={quit.close}>继续闯关</button>
@@ -376,7 +348,6 @@ function AnswerFeedback({ streak }: { streak: number }) {
     {combo && <span className="sm-combo">
       <Flame fill="#ff8b19" stroke="white" strokeWidth={2.1}/>
       <b>{streak}</b>连击
-      {streak >= 5 && <em>×{multiplier(streak)}</em>}
     </span>}
     {['left', 'right'].map(side => <svg key={side} className="sm-burst" viewBox="0 0 40 100" fill="none" aria-hidden="true">
       <path d="M21 40l-12 -6 M23 59l-16 6" stroke="white" strokeWidth="5" strokeLinecap="round"/>
@@ -386,18 +357,25 @@ function AnswerFeedback({ streak }: { streak: number }) {
   </div>;
 }
 
+function AnswerBlank({ blank }: { blank: string }) {
+  if (blank.startsWith('?/')) {
+    return <span className="sm-fraction"><span><i>?</i></span><span>{blank.slice(2)}</span></span>;
+  }
+  const [before, after] = blank.split('?');
+  return <>{before}<i>?</i>{after}</>;
+}
+
 function Expression({ prompt }: { prompt: string }) {
-  return <>{prompt.split(/(\d+\/\d+|√\d+)/).map((part, index) => {
+  return <>{prompt.split(/(\d+\/\d+)/).map((part, index) => {
     if (part.includes('/')) {
       const [top, bottom] = part.split('/');
       return <span className="sm-fraction" key={index}><span>{top}</span><span>{bottom}</span></span>;
     }
-    if (part.startsWith('√')) return <React.Fragment key={index}>√<span className="sm-root">{part.slice(1)}</span></React.Fragment>;
     return part;
   })}</>;
 }
 
-function SpeedMathTitle({ title }: { title: '速算闯关' | '闯关规则' | '积分榜单' }) {
+function SpeedMathTitle({ title }: { title: '速算闯关' | '闯关规则' | '速算榜单' | '等阶地图' }) {
   const id = React.useId();
   return (
     <span className="sm-logo" aria-hidden="true">
@@ -425,28 +403,169 @@ function SpeedMathTitle({ title }: { title: '速算闯关' | '闯关规则' | '�
   );
 }
 
-type Props = { player: string; grade?: string; schoolSystem?: string; onClose: () => void };
+function stepName(number: number) {
+  return '第 ' + String(number).padStart(2, '0') + ' 阶';
+}
 
-export function SpeedMathChallenge({ player, grade = '', schoolSystem, onClose }: Props) {
-  const prefix = 'ai-companion:speed-math:v3:';
-  const stage = defaultStage(grade, schoolSystem);
-  const scorePrefix = prefix + 'points:';
-  const scope = stage.id + ':' + player;
-  const historyKey = prefix + 'questions:' + scope;
-  const levelKey = prefix + 'level:' + scope;
-  const [records, setRecords] = useState(() => Object.fromEntries(
-    stages.map(item => [item.id, readStageRecord(item, player, key => readBest(prefix + key))] as const)));
-  const record: SpeedMathRecord = records[stage.id];
-  const best = record.score;
+type MapProps = {
+  current: number; forBoard: boolean; best: (number: number) => number;
+  select: (number: number) => void; close: () => void;
+};
+
+const pageSize = 3;
+const levelGroups = Array.from({ length: Math.ceil(levels.length / pageSize) }, (_, index) => {
+  const first = index * pageSize + 1;
+  return '第 ' + first + ' 至 ' + Math.min(first + pageSize - 1, levels.length) + ' 阶';
+});
+
+function LevelMap({ current, forBoard, best, select, close }: MapProps) {
+  const initialPage = Math.floor((current - 1) / pageSize);
+  const [page, setPage] = useState(initialPage);
+  const viewport = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ x: number; y: number; start: number; width: number; moving: boolean } | null>(null);
+
+  React.useLayoutEffect(() => {
+    const el = viewport.current!;
+    el.scrollLeft = initialPage * el.clientWidth;
+  }, [initialPage]);
+
+  function goTo(index: number) {
+    const el = viewport.current!;
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.scrollTo({ left: index * el.clientWidth, behavior: reduced ? 'instant' : 'smooth' });
+  }
+
+  // 触屏和触控板由浏览器滚动吸附。鼠标拖动按平板缩放后的宽度换算。
+  function moveMouse(event: React.PointerEvent<HTMLDivElement>) {
+    const state = drag.current;
+    if (!state || event.pointerType !== 'mouse') return;
+    const el = event.currentTarget;
+    const dx = state.x - event.clientX;
+    if (!state.moving) {
+      if (Math.abs(dx) < 6 || Math.abs(dx) < Math.abs(event.clientY - state.y)) return;
+      state.moving = true;
+      el.setPointerCapture(event.pointerId);
+      el.dataset.dragging = 'true';
+    }
+    el.scrollLeft = (state.start + dx / state.width) * el.clientWidth;
+  }
+
+  function finishMouse(event: React.PointerEvent<HTMLDivElement>) {
+    const state = drag.current;
+    drag.current = null;
+    if (!state?.moving) return;
+    const el = event.currentTarget;
+    const dx = (state.x - event.clientX) / state.width;
+    const step = event.type === 'pointerup' && Math.abs(dx) >= .12 ? Math.sign(dx) : 0;
+    delete el.dataset.dragging;
+    goTo(Math.max(0, Math.min(levelGroups.length - 1, state.start + step)));
+  }
+  return <SpeedMathPanel kind="map" close={close}>
+    <span className="sm-level-badge">{forBoard ? '查看榜单' : '共 ' + levels.length + ' 阶'}</span>
+    <span className="sm-map-swipe"><MoveHorizontal/>左右滑动</span>
+    <div className="sm-level-viewport" ref={viewport} role="group" aria-label="左右滑动查看等阶"
+      onScroll={event => {
+        const el = event.currentTarget;
+        if (el.clientWidth) setPage(Math.round(el.scrollLeft / el.clientWidth));
+      }}
+      onPointerDown={event => {
+        if (event.pointerType !== 'mouse' || event.button !== 0) return;
+        drag.current = { x: event.clientX, y: event.clientY, start: page,
+          width: event.currentTarget.getBoundingClientRect().width, moving: false };
+      }}
+      onPointerMove={moveMouse} onPointerUp={finishMouse} onPointerCancel={finishMouse}
+      onPointerLeave={event => { if (!drag.current?.moving) drag.current = null; }}>
+      {levelGroups.map((name, index) => {
+        const start = index * pageSize;
+        return <ol className="sm-level-list" key={name} inert={index !== page}
+          start={start + 1} aria-label={name}>
+          {levels.slice(start, start + pageSize).map(item => {
+            const active = current === item.number;
+            const high = best(item.number);
+            const example = item.cardExample ?? item.example;
+            const action = forBoard ? (active ? '当前榜单' : '查看榜单') : (active ? '已选择' : '选择此阶');
+            return <li key={item.number} aria-current={active ? 'true' : undefined}>
+              <div className="sm-level-name">
+                <b>{String(item.number).padStart(2, '0')}</b>
+                <div><h3>{item.name}</h3><small>{item.grade}</small></div>
+              </div>
+              <div className="sm-level-content">
+                <p>{item.description}</p>
+                <div className="sm-example" data-size={example.length > 9 ? 'small' : example.length > 6 ? 'medium' : undefined}>
+                  <span>例题</span><Expression prompt={example}/> = ?
+                </div>
+              </div>
+              <div className="sm-level-action">
+                <button type="button" aria-label={stepName(item.number) + ' ' + item.name + '，' + action}
+                  onClick={() => select(item.number)}>
+                  {active && <Check strokeWidth={3}/>}{action}
+                </button>
+                {high > 0 && <small><Star fill="#ffcf28" color="#ed9200"/>最佳 {high} 题</small>}
+              </div>
+            </li>;
+          })}
+        </ol>;
+      })}
+    </div>
+    <div className="sm-map-pages" role="group" aria-label="等阶分页">
+      {levelGroups.map((name, index) => (
+        <button key={name} type="button" aria-pressed={page === index}
+          aria-label={name} onClick={() => goTo(index)}/>
+      ))}
+    </div>
+  </SpeedMathPanel>;
+}
+
+type PickerProps = {
+  number: number; forBoard?: boolean;
+  change: (number: number) => void; open: () => void;
+};
+
+function LevelPicker({ number, forBoard, change, open }: PickerProps) {
+  const count = levels.length;
+  return <div className="sm-picker" role="group" aria-label={forBoard ? '切换等阶榜单' : '切换练习等阶'}>
+    <button type="button" aria-label="上一阶" onClick={() => change(number === 1 ? count : number - 1)}><ChevronLeft/></button>
+    <button type="button" aria-haspopup="dialog" onClick={open}>
+      <b>{stepName(number)}</b><span>{levelFor(number).name}</span><ChevronDown/>
+    </button>
+    <button type="button" aria-label="下一阶" onClick={() => change(number === count ? 1 : number + 1)}><ChevronRight/></button>
+  </div>;
+}
+
+type Props = { player: string; onClose: () => void };
+
+export function SpeedMathChallenge({ player, onClose }: Props) {
+  const key = selectionKey(player);
+  const [level, setLevel] = useState(() => levelFor(readBest(key)).number);
+  const [boardLevel, setBoardLevel] = useState(level);
+  const [panel, setPanel] = useState<'board' | 'map' | 'board-map' | null>(null);
+  const boardOpen = panel === 'board';
+  const scope = levelScope(level, player);
+  const historyKey = mathPrefix + 'questions:' + scope;
+  const [records, setRecords] = useState(() => Object.fromEntries(levels.map(item => {
+    const id = levelScope(item.number, player);
+    return [id, readBest(bestKey(id))];
+  })));
+  const recordFor = (number: number): number => records[levelScope(number, player)];
+  const best = recordFor(level);
   const boardCaches = useRef<Record<string, BoardCache>>({});
-  const cache = boardCaches.current[stage.id] ??= {};
-  const loadBoard = useCallback((metric: BoardMetric) =>
-    getSpeedMathBoard(stage, player, record, metric), [stage, player, record]);
+  const boardScope = levelScope(boardLevel, player);
+  const cache = boardCaches.current[boardScope] ??= {};
+  const boardRecord = recordFor(boardLevel);
+  const loadBoard = useCallback(() =>
+    getSpeedMathBoard(boardLevel, player, boardRecord), [boardLevel, player, boardRecord]);
   const [screen, show] = useState<'home' | 'play' | 'result'>('home');
-  const [boardOpen, setBoardOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement | null>(null);
+  function selectLevel(number: number) {
+    setLevel(number);
+    try { localStorage.setItem(key, String(number)); } catch { /* 本次打开期间仍可选阶 */ }
+  }
+  function openMap() {
+    if (document.activeElement instanceof HTMLButtonElement) trigger.current = document.activeElement;
+    setPanel('map');
+  }
   function closePanel() {
-    setBoardOpen(false);
+    setPanel(null);
     requestAnimationFrame(() => trigger.current?.focus());
   }
   const [result, setResult] = useState(initialScore);
@@ -455,19 +574,19 @@ export function SpeedMathChallenge({ player, grade = '', schoolSystem, onClose }
   const rules = useSpeedMathRules();
   const home = screen === 'home';
   const ctx = useSpeedMathAudio(sound, home);
-  const boardTitle = '积分榜单';
+  const boardTitle = '速算榜单';
 
   function start() {
     show('play');
   }
   function finish(score: Score) {
+    delete boardCaches.current[scope];
     setPrevious(best);
     setResult(score);
-    const next = updateRecord(record, score);
-    setRecords(prev => ({ ...prev, [stage.id]: next }));
+    const next = updateRecord(best, score);
+    setRecords(prev => ({ ...prev, [scope]: next }));
     try {
-      if (next.score > best) localStorage.setItem(scorePrefix + scope, String(next.score));
-      if (next.bestStreak > record.bestStreak) localStorage.setItem(prefix + 'streak:' + scope, String(next.bestStreak));
+      if (next > best) localStorage.setItem(bestKey(scope), String(next));
     } catch { /* 存储不可用时本次仍显示新纪录 */ }
     if (sound) [523, 659, 784, 1046].forEach((note, i) => tone(ctx.current, note, .25, i * .11));
     show('result');
@@ -479,33 +598,36 @@ export function SpeedMathChallenge({ player, grade = '', schoolSystem, onClose }
     <button className="sm-start" onClick={start}>{home ? '开始闯关' : '再来一局'}{home && <Play size={25} fill="currentColor"/>}</button>
     <button className="sm-ranking" aria-haspopup="dialog" aria-expanded={boardOpen} onClick={event => {
       trigger.current = event.currentTarget;
-      setBoardOpen(true);
+      setBoardLevel(level);
+      setPanel('board');
     }}>{home && <Trophy size={24} strokeWidth={2.5} color="#e68b00" fill="#ffd533"/>}{boardTitle}</button>
   </div>;
 
   return <section className="speed-math" data-screen={screen} role="dialog" aria-label="速算闯关">
-    {screen === 'play' ? <TimedRound key={scope} stage={stage} historyKey={historyKey} levelKey={levelKey} onFinish={finish} exit={() => show('home')}
+    {screen === 'play' ? <TimedRound key={scope} historyKey={historyKey} level={level} onFinish={finish} exit={() => show('home')}
       audio={sound ? ctx.current : null} soundButton={soundButton}/> : <>
-      <div className="sm-lobby" data-cover={home} inert={boardOpen || rules.open}>
+      <div className="sm-lobby" data-cover={home} inert={panel !== null || rules.open}>
         {home && <MathPartyScene/>}
         <div className="sm-bar">
           <button aria-label={home ? '返回更多应用' : '返回速算闯关'} onClick={home ? onClose : () => show('home')}>
             <ChevronLeft strokeWidth={3.5}/>
           </button>
-          {home && <b><span className="sm-current-stage">{stage.name}</span><Star size={21} fill="#ffcf28" color="#f19800"/> 个人最佳 <strong>{best}</strong> 分</b>}
+          {home && <button className="sm-map-link" aria-haspopup="dialog" onClick={openMap}><MapIcon/>等阶地图</button>}
+          {home && <b><Star size={21} fill="#ffcf28" color="#f19800"/> 本阶最佳 <strong>{best}</strong> 题</b>}
           {home && rules.button}
           {soundButton}
         </div>
         {home ? <div className="sm-launch">
           <h1 aria-label="速算闯关"><SpeedMathTitle title="速算闯关"/></h1>
+          <LevelPicker number={level} change={selectLevel} open={openMap}/>
           {actions}
         </div> : <div className="sm-result" role="dialog" aria-labelledby="sm-result-title">
-          <span className="sm-stage-badge">{stage.name}</span>
-          <h2 id="sm-result-title"><Trophy size={30} color="#dc8700" fill="#ffd443"/>{result.score > previous ? '刷新个人纪录！' : '挑战完成'}</h2>
-          <h1>{result.score} <small>分</small></h1>
-          <p>{result.score > previous ? '比原纪录多 ' + (result.score - previous) + ' 分' : '历史最高 ' + best + ' 分'}</p>
+          <span className="sm-level-badge">{stepName(level)}</span>
+          <h2 id="sm-result-title"><Trophy size={30} color="#dc8700" fill="#ffd443"/>{result.correct > previous ? '本阶新纪录' : '挑战完成'}</h2>
+          <h1><small>答对</small> {result.correct} <small>题</small></h1>
+          <p>{result.correct > previous ? '比原纪录多 ' + (result.correct - previous) + ' 题' : '本阶最佳 ' + best + ' 题'}</p>
           <div className="sm-summary">
-            <div><b>{result.correct} / {result.total}</b>答对题数</div>
+            <div><b>{result.total}</b>答题总数</div>
             <div><b>{result.total ? Math.round(result.correct * 100 / result.total) : 0}%</b>正确率</div>
             <div><b>{result.longest}</b>最高连击</div>
           </div>
@@ -514,9 +636,19 @@ export function SpeedMathChallenge({ player, grade = '', schoolSystem, onClose }
       </div>
       <ChallengeLeaderboard player={player} open={boardOpen} close={closePanel}
         cache={cache} load={loadBoard} firstMetric="score" singleMetric pinMine title={boardTitle}
-        titleArt={<SpeedMathTitle title={boardTitle}/>} scoreLabel={stage.name + '积分榜'} scoreUnit="分"
-        scoreColumnLabel="单局最高分"
-        badge={<span className="sm-current-stage">{stage.name}</span>}/>
+        titleArt={<SpeedMathTitle title={boardTitle}/>} scoreLabel={stepName(boardLevel) + '速算榜'} scoreUnit="题"
+        scoreColumnLabel="60 秒最多答对"
+        badge={<><span className="sm-platform">全平台</span>
+          <LevelPicker forBoard number={boardLevel} change={setBoardLevel} open={() => setPanel('board-map')}/>
+        </>}/>
+      {(panel === 'map' || panel === 'board-map') && <LevelMap
+        current={panel === 'map' ? level : boardLevel} forBoard={panel === 'board-map'}
+        best={recordFor}
+        close={panel === 'map' ? closePanel : () => setPanel('board')}
+        select={n => {
+          if (panel === 'map') { selectLevel(n); closePanel(); }
+          else { setBoardLevel(n); setPanel('board'); }
+        }}/>}
       {rules.dialog}
     </>}
   </section>;
